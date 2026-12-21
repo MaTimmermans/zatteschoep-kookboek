@@ -79,6 +79,12 @@ label small{font-weight:400;color:var(--muted)}
 .pick{list-style:none;padding:10px 12px;display:grid;gap:8px}
 .pick label{display:flex;gap:10px;align-items:center;font-weight:400;font-size:1rem}
 .pick input{width:22px;height:22px;min-height:0;accent-color:var(--basil);flex:none}
+.pick .opt{color:var(--muted);font-size:.8rem}
+.persons{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.persons label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);font-weight:700}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{min-width:40px;padding:4px 0;font-size:1.2rem;line-height:1}
+.stepper input,.persons label > input{width:64px;text-align:center}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);
   padding:10px 16px;border-radius:10px;font-weight:700;z-index:9;max-width:calc(100% - 32px)}
 .note{color:var(--muted);font-size:.85rem;margin:0}
@@ -357,7 +363,9 @@ a{color:var(--basil)}
   }
   async function loadRecipes(){
     // Recepten uit een draaiboek hebben gestructureerde ingrediënten; die halen we mee (en vallen terug als die tabellen er nog niet zijn).
-    let { data, error } = await sb.from("recipes").select("*, course_recipes(event_courses(events(slug, title)))").order("title");
+    const RI = "recipe_ingredients(position, qty, unit, scope, optional, label, ingredients(name))";
+    let { data, error } = await sb.from("recipes").select("*, " + RI + ", course_recipes(event_courses(events(slug, title)))").order("title");
+    if (error) ({ data, error } = await sb.from("recipes").select("*, " + RI).order("title"));
     if (error) ({ data, error } = await sb.from("recipes").select("*").order("title"));
     if (error){ $("recipe-list").replaceChildren(h("p",{class:"err",text:"Recepten laden mislukte: " + error.message})); return; }
     recipes = data; loadedR = true; renderRecipes();
@@ -483,6 +491,63 @@ a{color:var(--basil)}
   }
   $("search").oninput = renderRecipes;
   const isStructured = r => r.ingredients_source === "structured";
+
+  // ---------- hoeveelheden omrekenen ----------
+  // Gelijk aan fmt in project.html en fmt_qty in de database: naar boven afgerond.
+  const UNITS = {pc:["",""],bunch:["bos","bossen"],clove:["teen","tenen"],leaf:["blad","blaadjes"],bulb:["knol","knollen"],
+    el:["el","el"],tl:["tl","tl"],blik:["blik","blikken"],zak:["zak","zakken"],zakje:["zakje","zakjes"],pak:["pak","pakken"],pot:["pot","potten"],
+    potje:["potje","potjes"],plak:["plak","plakken"],takje:["takje","takjes"],snuf:["snuf","snufjes"],scheut:["scheut","scheutjes"],handje:["handje","handjes"]};
+  const trimNum = v => String(+v.toFixed(2)).replace(".", ",");
+  function fmtQty(q, u){
+    if (q <= 0) return "–";
+    if (u === "g" || u === "ml"){
+      if (q >= 1000) return trimNum(Math.ceil(q/50)*50/1000) + (u === "g" ? " kg" : " L");
+      return (q < 10 ? Math.ceil(q) : q < 100 ? Math.ceil(q/5)*5 : Math.ceil(q/10)*10) + " " + u;
+    }
+    const n = Math.ceil(q - 1e-9), names = UNITS[u] || [u, u];
+    return n + (names[0] ? " " + (n === 1 ? names[0] : names[1]) : "");
+  }
+  // Een getal uit een zelfgetypte regel: naar boven afgerond op een kwart (onder 1) of een half.
+  const FRAC = {"½":0.5, "¼":0.25, "¾":0.75};
+  function fmtLoose(x, metric){
+    if (metric) return x >= 100 ? String(Math.ceil(x/10)*10) : x >= 10 ? String(Math.ceil(x - 1e-9)) : trimNum(Math.ceil(x*10 - 1e-9)/10);
+    const r = x < 1 ? Math.ceil(x*4 - 1e-9)/4 : Math.ceil(x*2 - 1e-9)/2, whole = Math.floor(r), part = r - whole;
+    const p = part === 0.25 ? "¼" : part === 0.5 ? "½" : part === 0.75 ? "¾" : "";
+    return (whole || !p ? String(whole) : "") + p;
+  }
+  function scaleLine(line, f){
+    if (Math.abs(f - 1) < 1e-9) return line;
+    const m = /^\s*(\d+[.,]\d+|\d+ ?\/ ?\d+|\d+|½|¼|¾)(\s*)(.*)$/.exec(line);
+    if (!m) return line;
+    const raw = m[1].replace(/ /g, "");
+    const n = FRAC[raw] ?? (raw.includes("/") ? raw.split("/")[0] / raw.split("/")[1] : +raw.replace(",", "."));
+    if (!isFinite(n) || n <= 0) return line;
+    const metric = /^(g|gr|gram|kg|kilo|ml|cl|dl|l|liter)$/i.test(m[3].split(/\s/)[0]);
+    return fmtLoose(n * f, metric) + (m[2] || " ") + m[3];
+  }
+  // Hoeveel mensen een regel eten, net als in het draaiboek.
+  const scopeCount = (s, N, V, P) => ({all:N, nonveg:N-V, veg:V, preg:P, nonpreg:N-P, std:Math.max(0,N-V-P), vp:V+P})[s] ?? N;
+  const SCOPE_WHO = {nonveg:"vleeseters", veg:"vegetarische gasten", preg:"zwangere gasten", nonpreg:"niet-zwangere gasten", std:"gasten die het origineel eten", vp:"vegetarische en zwangere gasten"};
+  // De ingrediëntregels voor N personen (V vegetarisch, P zwanger): [{key, text, who, optional}]
+  function scaledLines(r, N, V, P){
+    const rows = (r.recipe_ingredients || []).slice().sort((a,b)=>a.position-b.position);
+    if (isStructured(r) && rows.length){
+      return rows.map((x,i)=>{
+        const n = scopeCount(x.scope, N, V, P), name = x.label || (x.ingredients && x.ingredients.name) || "";
+        if (x.qty != null && n <= 0) return null;
+        const text = x.qty == null ? name + " (naar smaak)" : fmtQty(x.qty * n, x.unit) + " " + name;
+        return { key: "s"+i, text, who: (V || P) && x.scope !== "all" && SCOPE_WHO[x.scope] ? SCOPE_WHO[x.scope] + " (" + n + ")" : "", optional: !!x.optional };
+      }).filter(Boolean);
+    }
+    const f = N / (r.servings || 4);
+    return (r.ingredients || []).map((line,i)=>({ key: "t"+i, text: scaleLine(line, f), who: "", optional: false }));
+  }
+  // Welke extra aantallen een recept nodig heeft (vegetarisch, zwanger).
+  function needsVP(r){
+    const sc = new Set((r.recipe_ingredients || []).map(x=>x.scope));
+    return { V: ["nonveg","veg","vp","std"].some(s=>sc.has(s)), P: ["preg","nonpreg","vp","std"].some(s=>sc.has(s)) };
+  }
+  let portion = { id: null, N: 4, V: 0, P: 0, off: new Set() };
   const projectUrl = (slug, hash) => "project.html?event=" + encodeURIComponent(slug) + (hash ? "#" + encodeURIComponent(hash) : "");
   // Projecten waarin dit recept zit (alleen projecten die met jou gedeeld zijn).
   function eventsOf(r){
@@ -526,10 +591,46 @@ a{color:var(--basil)}
     d.replaceChildren();
     if (!r){ d.append(h("p",{class:"empty"},"Dit recept bestaat niet meer."), h("button",{onclick:()=>show("recepten")},"Terug naar recepten")); return; }
     const src = safeUrl(r.source);
-    const picks = (r.ingredients||[]).map((ing,i)=>{
-      const id = "pick-"+i;
-      return h("li",{}, h("label",{for:id}, h("input",{type:"checkbox",id,checked:true,"data-ing":ing}), ing));
-    });
+    if (portion.id !== r.id){
+      const lines = scaledLines(r, r.servings || 4, 0, 0);
+      portion = { id: r.id, N: r.servings || 4, V: 0, P: 0, off: new Set(lines.filter(l=>l.optional).map(l=>l.key)) };
+    }
+    const need = needsVP(r), hasIng = (r.ingredients||[]).length > 0;
+    const pickList = h("ul",{class:"pick list"});
+    const drawPicks = () => {
+      const lines = scaledLines(r, portion.N, portion.V, portion.P);
+      pickList.replaceChildren(...lines.map(l=>{
+        const id = "pick-"+l.key;
+        const box = h("input",{type:"checkbox",id,checked:!portion.off.has(l.key),"data-ing":l.text});
+        box.onchange = () => { if (box.checked) portion.off.delete(l.key); else portion.off.add(l.key); };
+        return h("li",{}, h("label",{for:id}, box, h("span",{}, l.text,
+          l.optional ? h("span",{class:"opt"}," · optioneel") : null,
+          l.who ? h("span",{class:"opt"}," · voor "+l.who) : null)));
+      }));
+    };
+    const numField = (label, key, min, max, buttons) => {
+      const inp = h("input",{type:"number",min:String(min),inputmode:"numeric",value:String(portion[key]),"aria-label":label});
+      const set = v => {
+        v = Math.max(min, Math.min(max(), isNaN(v) ? min : v));
+        portion[key] = v; inp.value = String(v);
+        if (portion.V + portion.P > portion.N){ portion.P = Math.max(0, portion.N - portion.V); portion.V = Math.min(portion.V, portion.N); syncFields(); }
+        drawPicks();
+      };
+      inp.onchange = () => set(parseInt(inp.value,10));
+      inp.oninput = () => { const v = parseInt(inp.value,10); if (!isNaN(v) && v >= min && v <= max()) { portion[key] = v; drawPicks(); } };
+      fields[key] = inp;
+      return h("label",{}, label, buttons ? h("div",{class:"stepper"},
+        h("button",{type:"button","aria-label":label+" min één",onclick:()=>set(portion[key]-1)},"−"), inp,
+        h("button",{type:"button","aria-label":label+" plus één",onclick:()=>set(portion[key]+1)},"+")) : inp);
+    };
+    const fields = {};
+    const syncFields = () => { for (const k in fields) fields[k].value = String(portion[k]); };
+    const persons = hasIng ? h("div",{class:"persons"},
+      numField("Personen","N",1,()=>500,true),
+      need.V ? numField("vegetarisch","V",0,()=>portion.N - portion.P) : null,
+      need.P ? numField("zwanger","P",0,()=>portion.N - portion.V) : null) : null;
+    drawPicks();
+    const picks = hasIng ? [pickList] : [];
     let confirmDel;
     d.append(...[
       h("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},
@@ -555,15 +656,17 @@ a{color:var(--basil)}
       eventsOf(r).length ? h("p",{class:"note"}, "In project: ", eventsOf(r).flatMap((ev,i)=>[i?", ":null, h("a",{href:projectUrl(ev.slug, r.slug||r.id),text:ev.title})])) : null,
       h("div",{class:"section"},
         h("span",{class:"eyebrow",text:"Ingrediënten"}),
-        picks.length ? h("ul",{class:"pick list"}, picks) : h("p",{class:"note"},"Geen ingrediënten ingevuld."),
+        persons,
+        picks.length ? pickList : h("p",{class:"note"},"Geen ingrediënten ingevuld."),
         picks.length ? h("button",{class:"primary",type:"button",onclick:async()=>{
           const chosen = [...d.querySelectorAll("input[data-ing]:checked")].map(x=>x.getAttribute("data-ing"));
           if (!chosen.length){ toast("Vink eerst iets aan"); return; }
-          if (await addItems(chosen, r.title)) toast(chosen.length+" op je boodschappenlijst gezet");
+          const label = r.title + " (" + portion.N + " pers.)";
+          if (await addItems(chosen, label)) toast(chosen.length+" op je boodschappenlijst gezet, voor "+portion.N+" "+(portion.N===1?"persoon":"personen"));
         }},"Aangevinkte op boodschappenlijst") : null,
-        picks.length ? h("p",{class:"note"}, isStructured(r)
-          ? "Voor "+(r.servings||4)+" personen. In een project rekent het draaiboek alles om naar het aantal gasten. Vink uit wat je al in huis hebt."
-          : "Vink uit wat je al in huis hebt.") : null),
+        picks.length ? h("p",{class:"note"}, r.servings
+          ? "Het recept is voor "+r.servings+" personen; de hoeveelheden rekenen mee met het aantal hierboven, naar boven afgerond. Vink uit wat je al in huis hebt."
+          : "Bij dit recept staat geen aantal personen; we gaan uit van 4. Vink uit wat je al in huis hebt.") : null),
       (r.equipment||[]).length ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Keukenspullen"}), h("p",{style:"margin:0",text:r.equipment.join(" · ")})) : null,
       (r.steps||[]).length ? h("div",{class:"section"},
         h("span",{class:"eyebrow",text:"Bereiding"}),
