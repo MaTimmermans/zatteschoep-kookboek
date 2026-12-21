@@ -22,10 +22,17 @@ Je doet dit één keer en bent er ongeveer 15 minuten mee bezig.
 
 ## 3. GitHub Pages (de website)
 
-1. Maak een gratis account aan op https://github.com en maak een nieuwe repository, bijvoorbeeld `zatteschoep-kookboek`. Kies **Public**; dat is nodig voor gratis Pages. Je recepten staan niet in de code maar in Supabase achter je login.
-2. Klik op **uploading an existing file** en sleep deze bestanden erin: `index.html`, `config.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`. Upload **niet** het bestand `.env`.
-3. Ga naar **Settings > Pages**, kies bij Source **Deploy from a branch**, branch `main`, map `/ (root)`, en klik op **Save**.
-4. Na een minuut staat de app op `https://JOUWNAAM.github.io/zatteschoep-kookboek/`.
+De code staat in https://github.com/MaTimmermans/zatteschoep-kookboek. De repository moet **Public** zijn voor gratis Pages. Je recepten staan niet in de code maar in Supabase, achter je login.
+
+1. Ga op GitHub naar **Settings > Pages**, kies bij Source **Deploy from a branch**, branch `main`, map `/ (root)`, en klik op **Save**.
+2. Na een minuut staat de app op https://matimmermans.github.io/zatteschoep-kookboek/.
+3. Heb je `config.js` ingevuld? Zet de wijziging dan online:
+   ```
+   git add config.js
+   git commit -m "Supabase-gegevens ingevuld"
+   git push
+   ```
+   `.env` gaat nooit mee, want dat bestand staat in `.gitignore`.
 
 ## 4. Op je telefoon
 
