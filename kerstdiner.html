@@ -1,12 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kerstdiner Prep Book</title>
-<meta name="theme-color" content="#24493b">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Kerstdiner Draaiboek</title><meta name="theme-color" content="#24493b"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -18,7 +10,6 @@
   --f-display:"DM Serif Display", Georgia, "Times New Roman", serif;
   --f-body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
-  color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
@@ -29,11 +20,8 @@
   --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
   --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }
 *{box-sizing:border-box}
-img{max-width:100%}
-[hidden]{display:none!important}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--f-body);
-  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(4rem + env(safe-area-inset-bottom,0px))}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 var(--f-body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 4rem}
 .wrap{max-width:880px;margin:0 auto}
 a{color:var(--accent);text-underline-offset:3px}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -162,8 +150,6 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
 }
 @media (prefers-reduced-motion:no-preference){ main{animation:in .25s ease-out} @keyframes in{from{opacity:.4}to{opacity:1}} }
 </style>
-</head>
-<body>
 
 <div class="wrap">
   <header class="top">
@@ -171,400 +157,385 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
     <nav class="nav" id="nav">
       <a href="#menu" data-r="menu">Menu</a>
       <a href="#planning" data-r="planning">Planning</a>
-      <a href="#equipment" data-r="equipment">Equipment</a>
-      <a href="#shopping" data-r="shopping">Shopping list</a>
+      <a href="#equipment" data-r="equipment">Keukenspullen</a>
+      <a href="#shopping" data-r="shopping">Boodschappen</a>
     </nav>
   </header>
   <div class="guests">
-    <label for="g-n">Guests <input id="g-n" type="number" inputmode="numeric" min="1" max="60" value="20"></label>
-    <label for="g-v">of whom vegetarian <input id="g-v" type="number" inputmode="numeric" min="0" max="60" value="0"></label>
-    <label for="g-p">of whom pregnant <input id="g-p" type="number" inputmode="numeric" min="0" max="60" value="0"></label>
-    <label for="g-w">wine drinkers <input id="g-w" type="number" inputmode="numeric" min="0" max="60" value="20"></label>
-    <span class="note">All quantities and shopping lists follow these numbers; the wine bottles follow the number of wine drinkers. Fill in your vegetarian and pregnant guests to add their alternatives.</span>
+    <label for="g-n">Gasten <input id="g-n" type="number" inputmode="numeric" min="1" max="60" value="20"></label>
+    <label for="g-v">waarvan vegetarisch <input id="g-v" type="number" inputmode="numeric" min="0" max="60" value="0"></label>
+    <label for="g-p">waarvan zwanger <input id="g-p" type="number" inputmode="numeric" min="0" max="60" value="0"></label>
+    <label for="g-w">wijndrinkers <input id="g-w" type="number" inputmode="numeric" min="0" max="60" value="20"></label>
+    <span class="note">Alle hoeveelheden en boodschappenlijsten volgen deze aantallen; het aantal wijnflessen volgt het aantal wijndrinkers. Vul je vegetarische en zwangere gasten in om hun alternatieven toe te voegen.</span>
   </div>
-  <main id="app"><h1>Kerstdiner</h1><p>Loading the menu…</p></main>
+  <main id="app"><h1>Kerstdiner</h1><p>Menu laden…</p></main>
 </div>
 
 <script>
 /* ---------- data ---------- */
-const MEAT="Butcher & fishmonger", VEG="Vegetables & herbs", FRUIT="Fruit", DAIRY="Dairy & eggs", BAKERY="Bakery", PANTRY="Pantry", DRINK="Wine, port & beer for cooking";
-const CATS=[MEAT,VEG,FRUIT,DAIRY,BAKERY,PANTRY,DRINK];
+const MEAT="Slager & visboer", VEG="Groente & kruiden", FRUIT="Fruit", DAIRY="Zuivel & eieren", BAKERY="Bakker", PANTRY="Voorraadkast", DRINK="Wijn, port & bier om mee te koken", DISP="Wegwerpservies";
+const CATS=[MEAT,VEG,FRUIT,DAIRY,BAKERY,PANTRY,DRINK,DISP];
 const i=(n,q,u,c,s="all",o={})=>Object.assign({n,q,u,c,s},o);
-const BOTTLE={size:750,name:"bottle"}, BEER={size:330,name:"bottle"}, HEAD={size:10,name:"head"}, JAR={size:50,name:"jar"};
+const BOTTLE={size:750,name:"fles",pl:"flessen"}, BEER={size:330,name:"flesje",pl:"flesjes"}, HEAD={size:10,name:"bol",pl:"bollen"}, JAR={size:50,name:"potje",pl:"potjes"};
+const flessen=b=>b+" "+(b===1?"fles":"flessen");
 
 const DAYS=[
-  ["D-5","5 or more days before"],["D-4","4 days before"],["D-3","3 days before"],["D-2","2 days before"],
-  ["D-1","The day before"],["D0-morning","Dinner day, morning"],["D0-afternoon","Dinner day, afternoon"],["D0-service","Dinner day, during service"]];
-const DAYCODE={"D-5":"D-5","D-4":"D-4","D-3":"D-3","D-2":"D-2","D-1":"D-1","D0-morning":"D0 am","D0-afternoon":"D0 pm","D0-service":"Service"};
+  ["D-5","5 of meer dagen vooraf"],["D-4","4 dagen vooraf"],["D-3","3 dagen vooraf"],["D-2","2 dagen vooraf"],
+  ["D-1","De dag ervoor"],["D0-morning","Dinerdag, ochtend"],["D0-afternoon","Dinerdag, middag"],["D0-service","Dinerdag, tijdens het diner"]];
+const DAYCODE={"D-5":"D-5","D-4":"D-4","D-3":"D-3","D-2":"D-2","D-1":"D-1","D0-morning":"D0 ocht.","D0-afternoon":"D0 midd.","D0-service":"Service"};
 
 const ALL_COURSES=[
- {n:1,roman:"I",title:"Welcome: Comté gougères with Champagne",
-  desc:"Warm Comté gougères with a little truffle cream piped inside, handed round with a glass of Champagne as the guests arrive. They are baked ahead and only refreshed in the oven, so the kitchen is free while people take off their coats.",
-  wine:{name:"Champagne Brut",why:"Gougères with a glass of bubbles are the classic French aperitif. The acidity and fine mousse cut through the butter and cheese, and the toasty notes of the Champagne meet the truffle.",alt:["Crémant du Jura (Chardonnay), from the same region as the Comté","Crémant de Bourgogne (Chardonnay), widely available","Champagne Blanc de Blancs, for extra finesse"],na:"Alcohol-free sparkling Chardonnay, or apple and elderflower spritz",ml:125}},
- {n:2,roman:"II",title:"Rösti with smoked trout and trout roe",
-  desc:"The first course at the table: a warm, crisp potato rösti with cool crème fraîche, flakes of trout you hot-smoke yourself and a spoon of trout roe that pops with salt. Vegetarians get seaweed caviar instead of trout and roe.",
-  wine:{name:"Chablis Premier Cru",why:"Crisp, mineral Chardonnay without oak. Its acidity lifts the crème fraîche and the smoke, and its saline edge suits the roe. It also sits well between the Champagne and the light red that follows.",alt:["Petit Chablis or Chablis, more affordable","Sancerre (Sauvignon Blanc)","A second glass of the Champagne"],na:"Alcohol-free dry white, or sparkling water with cucumber and lemon",ml:100}},
- {n:3,roman:"III",title:"Beef and tomato tartare",
-  desc:"A cool, sharp course after the warm start. Hand-cut beef tenderloin tartare next to a tartare of slow oven-dried tomato with basil, served with toasted brioche, a Parmesan tuile and pickled mustard seeds. Vegetarian and pregnant guests get a double tomato tartare.",
-  wine:{name:"Morgon (Beaujolais cru, Gamay), lightly chilled to 14 °C",why:"Juicy red fruit, soft tannins and fresh acidity suit the raw beef and hold their own next to the sweet, concentrated oven-dried tomato and the mustard seeds. Served cool, it stays light enough to go before the oaked white Burgundy: by weight the wines still run from light to full (sparkling, crisp white, light red, fuller white, full red), even though the colour switches back once.",alt:["Fleurie, the same grape and a little more floral","Red Burgundy (Bourgogne Pinot Noir or Marsannay)","Bandol rosé or Tavel, if you prefer a dry rosé with body"],na:"Alcohol-free red, lightly chilled, or chilled hibiscus iced tea",ml:150}},
- {n:4,roman:"IV",title:"Chestnut velouté",
-  desc:"A silky chestnut soup poured at the table over a spoonful of wild mushroom duxelles, finished with crispy sage. The soup is made with vegetable stock, so one pot serves every guest.",
-  wine:{name:"White Burgundy with a little oak (Pouilly-Fuissé or Meursault)",why:"Round, nutty Chardonnay matches the chestnut and mushrooms, and its acidity lifts the cream.",alt:["Saint-Véran or Mâcon-Villages, more affordable white Burgundy","Jura Savagnin (ouillé), nutty","Dry Alsace Pinot Gris"],na:"Cloudy apple juice with a sprig of thyme",ml:150}},
- {n:5,roman:"V",title:"Duck confit",
-  desc:"Crisp-skinned duck leg confit with butter-roasted fennel finished with orange zest, creamy flageolet beans and a port and red wine jus. The duck and fennel finish in two hot ovens at the same time. Vegetarian guests get larger portions of fennel and beans with their own mushroom jus.",
-  wine:{name:"Madiran (Tannat), 5 to 8 years old",why:"From Gascony, the home of confit and white beans. Firm tannins and dark fruit cut through the duck fat and stand up to the port jus. Choose one with some bottle age or a softer modern style: young Tannat can be very firm.",alt:["Cahors (Malbec), also from the South-West","Saint-Émilion (Merlot-based Bordeaux), widely available","Red Burgundy (Pinot Noir), a lighter match"],na:"Alcohol-free red, or sour cherry juice with sparkling water",ml:150}},
- {n:6,roman:"VI",title:"Dark chocolate crémeux",
-  desc:"A smooth dark chocolate crémeux with raspberry coulis and fresh berries, crunchy salted hazelnut praline and a small scoop of the abbey's quadrupel ice cream.",
-  wine:{name:"Banyuls (fortified Grenache)",why:"Red-fruit sweetness that matches both the chocolate and the raspberry. A full dessert-wine glass is about 100 ml.",alt:["Maury, Banyuls' neighbour with the same grape","Late Bottled Vintage (LBV) port, widely available","A small glass of the quadrupel used in the ice cream"],na:"Raspberry shrub topped with sparkling water",ml:100}},
+ {n:1,roman:"I",title:"Welkom: Comté-gougères met champagne",
+  desc:"Warme Comté-gougères met een beetje truffelcrème erin gespoten, rondgedeeld met een glas champagne terwijl de gasten binnenkomen. Ze worden vooraf gebakken en alleen in de oven opgefrist, zodat de keuken vrij is terwijl iedereen zijn jas uittrekt.",
+  wine:{name:"Champagne Brut",why:"Gougères met een glas bubbels is het klassieke Franse aperitief. De frisse zuren en fijne mousse snijden door de boter en kaas, en de geroosterde tonen van de champagne vinden de truffel.",alt:["Crémant du Jura (chardonnay), uit dezelfde streek als de Comté","Crémant de Bourgogne (chardonnay), makkelijk verkrijgbaar","Champagne Blanc de Blancs, voor extra finesse"],na:"Alcoholvrije mousserende chardonnay, of een spritz van appel en vlierbloesem",ml:125}},
+ {n:2,roman:"II",title:"Rösti met gerookte forel en forelkuit",
+  desc:"Het eerste gerecht aan tafel: een warme, krokante aardappelrösti met koele crème fraîche, stukjes forel die je zelf warm rookt en een lepeltje forelkuit dat knapt van het zout. Vegetariërs krijgen zeewierkaviaar in plaats van forel en kuit.",
+  wine:{name:"Chablis Premier Cru",why:"Strakke, mineralige chardonnay zonder hout. De frisheid tilt de crème fraîche en de rook op, en de zilte toets past bij de kuit. Hij zit ook mooi tussen de champagne en de lichte rode wijn die volgt.",alt:["Petit Chablis of Chablis, betaalbaarder","Sancerre (sauvignon blanc)","Een tweede glas van de champagne"],na:"Alcoholvrije droge witte wijn, of bruiswater met komkommer en citroen",ml:100}},
+ {n:3,roman:"III",title:"Tartaar van rund en tomaat",
+  desc:"Een koel, fris gerecht na de warme start. Met de hand gesneden tartaar van ossenhaas naast een tartaar van langzaam in de oven gedroogde tomaat met basilicum, met geroosterde brioche, een tuile van Parmezaanse kaas en ingelegde mosterdzaadjes. Vegetarische en zwangere gasten krijgen een dubbele tomatentartaar.",
+  wine:{name:"Morgon (Beaujolais cru, gamay), licht gekoeld op 14 °C",why:"Sappig rood fruit, zachte tannines en frisse zuren passen bij het rauwe rundvlees en houden stand naast de zoete, geconcentreerde gedroogde tomaat en de mosterdzaadjes. Koel geschonken blijft hij licht genoeg om vóór de houtgerijpte witte Bourgogne te gaan: naar gewicht lopen de wijnen nog steeds van licht naar vol (mousserend, strak wit, licht rood, voller wit, vol rood), ook al wisselt de kleur één keer terug.",alt:["Fleurie, dezelfde druif en iets bloemiger","Rode Bourgogne (Bourgogne Pinot Noir of Marsannay)","Bandol rosé of Tavel, als je liever een droge rosé met body hebt"],na:"Alcoholvrije rode wijn, licht gekoeld, of gekoelde hibiscus-ijsthee",ml:150}},
+ {n:4,roman:"IV",title:"Kastanjevelouté",
+  desc:"Een zijdezachte kastanjesoep, aan tafel geschonken over een lepel duxelles van wilde paddenstoelen, afgemaakt met krokante salie. De soep wordt met groentebouillon gemaakt, dus één pan is voor alle gasten.",
+  wine:{name:"Witte Bourgogne met een beetje hout (Pouilly-Fuissé of Meursault)",why:"Ronde, nootachtige chardonnay past bij de kastanje en paddenstoelen, en de frisheid tilt de room op.",alt:["Saint-Véran of Mâcon-Villages, betaalbaardere witte Bourgogne","Savagnin uit de Jura (ouillé), nootachtig","Droge pinot gris uit de Elzas"],na:"Troebel appelsap met een takje tijm",ml:150}},
+ {n:5,roman:"V",title:"Eendenconfit",
+  desc:"Eendenbout confit met een krokant velletje, in boter geroosterde venkel met sinaasappelrasp, romige flageolets en een jus van port en rode wijn. De eend en de venkel gaan tegelijk af in twee hete ovens. Vegetarische gasten krijgen grotere porties venkel en bonen, zonder saus. Zwangere gasten krijgen ook geen saus.",
+  wine:{name:"Madiran (tannat), 5 tot 8 jaar oud",why:"Uit de Gascogne, de thuishaven van confit en witte bonen. Stevige tannines en donker fruit snijden door het eendenvet en kunnen de portjus aan. Kies er een met wat flesrijping of een zachtere moderne stijl: jonge tannat kan erg stroef zijn.",alt:["Cahors (malbec), ook uit Zuidwest-Frankrijk","Saint-Émilion (bordeaux op basis van merlot), makkelijk verkrijgbaar","Rode Bourgogne (pinot noir), een lichtere combinatie"],na:"Alcoholvrije rode wijn, of zure kersensap met bruiswater",ml:150}},
+ {n:6,roman:"VI",title:"Crémeux van pure chocolade",
+  desc:"Een gladde crémeux van pure chocolade met frambozencoulis en verse bessen, knapperige gezouten hazelnootpraline en een klein bolletje ijs van quadrupel abdijbier.",
+  wine:{name:"Banyuls (versterkte grenache)",why:"Zoetheid van rood fruit die zowel bij de chocolade als bij de framboos past. Een vol dessertwijnglas is ongeveer 100 ml.",alt:["Maury, de buurman van Banyuls met dezelfde druif","Late Bottled Vintage (LBV) port, makkelijk verkrijgbaar","Een klein glas van de quadrupel uit het ijs"],na:"Frambozenshrub aangevuld met bruiswater",ml:100}},
 ];
 
 const PORTIONS={
- 1:"Two gougères of about 4–5 cm per guest, each with a little truffle cream, and a glass of Champagne.",
- 2:"One rösti of about 7 cm with a spoon of crème fraîche, about 20 g smoked trout and about 5 g trout roe. Vegetarians: seaweed caviar instead of trout and roe.",
- 3:"About 45 g beef tartare and 40 g tomato tartare per plate, with 3 brioche fingers, 1 tuile and a few mustard seeds. Vegetarian and pregnant guests: about 80 g tomato tartare.",
- 4:"About 150 ml soup per bowl over a tablespoon of duxelles (about 20 g), with 3 sage leaves.",
- 5:"1 duck leg (about 150 g meat after cooking), 2 fennel quarters, about 100 g flageolet beans and 50 ml jus. Vegetarians: 4 fennel quarters and about 200 g beans.",
- 6:"About 70 g crémeux, a 35–40 g quenelle of ice cream, a spoon of coulis with 3 raspberries and about 10 g praline."
+ 1:"Eén grote gougère van ongeveer 7–8 cm per gast, gevuld met truffelcrème, en een glas champagne.",
+ 2:"Eén rösti van ongeveer 7 cm met een lepel crème fraîche, ongeveer 20 g gerookte forel en ongeveer 5 g forelkuit. Vegetariërs: zeewierkaviaar in plaats van forel en kuit.",
+ 3:"Ongeveer 45 g rundertartaar en 40 g tomatentartaar per bord, met 3 briochevingers, 1 tuile en wat mosterdzaadjes. Vegetarische en zwangere gasten: ongeveer 80 g tomatentartaar.",
+ 4:"Ongeveer 150 ml soep per kom over een eetlepel duxelles (ongeveer 20 g), met 3 salieblaadjes.",
+ 5:"1 eendenbout (ongeveer 150 g vlees na het garen), 2 venkelkwarten, ongeveer 100 g flageolets en 50 ml jus. Vegetariërs: 4 venkelkwarten en ongeveer 200 g bonen, zonder jus. Zwangere gasten: zonder jus.",
+ 6:"Ongeveer 70 g crémeux, een quenelle ijs van 35–40 g, een lepel coulis met 3 frambozen en ongeveer 10 g praline."
 };
 
 /* plated weight per guest in grams; duck bones excluded */
 const WEIGHTS={
- 1:{std:40,parts:"2 gougères with truffle cream, 20 g each"},
- 2:{std:100,veg:80,parts:"rösti 60 g, crème fraîche 15 g, smoked trout 20 g, trout roe 5 g, herbs"},
- 3:{std:130,vp:110,parts:"beef tartare with garnish 60 g, tomato tartare 40 g, brioche 20 g, tuile 6 g, mustard seeds 4 g"},
- 4:{std:175,parts:"soup 155 g, duxelles 20 g, sage"},
- 5:{std:420,veg:490,parts:"duck meat and skin 150 g, fennel 120 g, flageolet beans 100 g, jus 50 g"},
- 6:{std:150,parts:"crémeux 70 g, ice cream 38 g, coulis 20 g, raspberries 12 g, praline 10 g"}
+ 1:{std:40,parts:"1 grote gougère met truffelcrème, ongeveer 40 g"},
+ 2:{std:100,veg:80,parts:"rösti 60 g, crème fraîche 15 g, gerookte forel 20 g, forelkuit 5 g, kruiden"},
+ 3:{std:130,vp:110,parts:"rundertartaar met garnituur 60 g, tomatentartaar 40 g, brioche 20 g, tuile 6 g, mosterdzaadjes 4 g"},
+ 4:{std:175,parts:"soep 155 g, duxelles 20 g, salie"},
+ 5:{std:420,veg:440,parts:"eendenvlees met vel 150 g, venkel 120 g, flageolets 100 g, jus 50 g"},
+ 6:{std:150,parts:"crémeux 70 g, ijs 38 g, coulis 20 g, frambozen 12 g, praline 10 g"}
 };
 function courseWeight(n){ const w=WEIGHTS[n]; let t=w.std*S.N; if(w.vp!=null) t+=(w.vp-w.std)*(S.V+S.P); if(w.veg!=null) t+=(w.veg-w.std)*S.V; return t; }
-const kg=g=>(g/1000).toFixed(1)+" kg";
-function weightLine(n){ const w=WEIGHTS[n]; return `≈ ${w.std} g per guest${w.vp!=null?` (${w.vp} g for vegetarian and pregnant guests)`:""}${w.veg!=null?` (${w.veg} g for vegetarians)`:""} · <strong>${kg(courseWeight(n))} in total</strong> for ${S.N} guests<div class="muted" style="font-size:.85rem">${esc(w.parts)}</div>`; }
+const kg=g=>(g/1000).toFixed(1).replace(".",",")+" kg";
+function weightLine(n){ const w=WEIGHTS[n]; return `≈ ${w.std} g per gast${w.vp!=null?` (${w.vp} g voor vegetarische en zwangere gasten)`:""}${w.veg!=null?` (${w.veg} g voor vegetariërs)`:""} · <strong>${kg(courseWeight(n))} in totaal</strong> voor ${S.N} gasten<div class="muted" style="font-size:.85rem">${esc(w.parts)}</div>`; }
 
 const ALL_COMPS=[
 /* ---- course 1 ---- */
-{id:"comte-gougeres",course:1,name:"Comté gougères with truffle cream",
- about:"Light cheese choux puffs, baked ahead and refreshed in the oven, with a little truffle cream piped in just before serving.",
- yld:[2,"gougères of about 4–5 cm","all"],
- equip:["Oven 200 °C","Heavy saucepan","Stand mixer or wooden spoon","Piping bag, 1 cm nozzle","2 baking trays"],
- ing:[i("Water",10,"ml",PANTRY),i("Whole milk",10,"ml",DAIRY),i("Butter",8,"g",DAIRY),i("Plain flour",11,"g",PANTRY),
-  i("Eggs",0.3,"pc",DAIRY,"all",{k:"Eggs"}),i("Comté, aged 18 months",12,"g",DAIRY),
-  i("Whipping cream (35%)",10,"ml",DAIRY),i("Black truffle paste",1.5,"g",PANTRY),i("Nutmeg",null,"",PANTRY),i("Salt",null,"",PANTRY)],
- steps:["Heat the oven to 200 °C (180 °C fan) and line two trays with baking paper.",
-  "Bring the water, milk, butter and a good pinch of salt to the boil. Take the pan off the heat, add all the flour at once and stir hard. Return to a low heat and keep stirring for 1 to 2 minutes, until the dough comes away as a ball and leaves a film on the pan.",
-  "Move the dough to a bowl and let it cool for 3 minutes. Beat in the eggs one at a time until the dough is glossy and falls from the spoon in a thick V. You may not need the last egg.",
-  "Fold in three quarters of the grated Comté and a little nutmeg. Pipe mounds of about 4 cm, well spaced because they puff to 4–5 cm, and top them with the rest of the cheese.",
-  "Bake for 25 to 30 minutes until deep golden and dry. Keep the oven closed for the first 15 minutes. Pierce each gougère at the bottom with a skewer to let the steam out and cool on a rack.",
-  "Truffle cream: whip the cream to soft peaks, fold in the truffle paste and a pinch of salt. Keep it in a piping bag with a small nozzle in the fridge.",
-  "Service: refresh the gougères for 5 minutes at 180 °C (8 minutes from frozen), pipe a little truffle cream into the hole at the bottom and serve warm."],
- plan:[["D-2","Bake the gougères, cool and store airtight. They can also be frozen up to 2 weeks earlier."],["D0-afternoon","Whip the truffle cream and fill the piping bag."],["D0-service","Refresh 5 min at 180 °C, pipe in the truffle cream, serve."]],
- veg:"No change.",
- preg:"Comté is a hard cheese and is baked, so it is fine. Use pasteurised cream for the truffle cream and serve the gougères hot."},
+{id:"comte-gougeres",course:1,name:"Comté-gougères met truffelcrème",
+ about:"Luchtige kaassoesjes, vooraf gebakken en in de oven opgefrist, met vlak voor het serveren een beetje truffelcrème erin gespoten.",
+ yld:[1,"grote gougère van ongeveer 7–8 cm","all"],
+ equip:["Oven 200 °C","Pan met dikke bodem","Keukenmachine of houten lepel","Spuitzak, spuitmondje 1 cm","2 bakplaten"],
+ ing:[i("Water",10,"ml",PANTRY),i("Volle melk",10,"ml",DAIRY),i("Boter",8,"g",DAIRY),i("Bloem",11,"g",PANTRY),
+  i("Eieren",0.3,"pc",DAIRY,"all",{k:"Eieren"}),i("Comté, 18 maanden gerijpt",12,"g",DAIRY),
+  i("Slagroom (35%)",10,"ml",DAIRY),i("Zwarte truffelpasta",1.5,"g",PANTRY),i("Nootmuskaat",null,"",PANTRY),i("Zout",null,"",PANTRY),
+  i("Wegwerp champagneglazen (incl. ca. 10% reserve)",1.1,"pc",DISP)],
+ steps:["Verwarm de oven voor op 200 °C (180 °C hetelucht) en bekleed twee bakplaten met bakpapier.",
+  "Breng het water, de melk, de boter en een flinke snuf zout aan de kook. Haal de pan van het vuur, voeg alle bloem in één keer toe en roer stevig. Zet terug op laag vuur en blijf 1 tot 2 minuten roeren, tot het deeg als een bal loslaat en een vliesje op de pan achterlaat.",
+  "Doe het deeg in een kom en laat het 3 minuten afkoelen. Klop de eieren er een voor een door tot het deeg glanst en in een dikke V van de lepel valt. Het laatste ei heb je misschien niet nodig.",
+  "Spatel driekwart van de geraspte Comté en een beetje nootmuskaat erdoor. Spuit per gast één bergje van ongeveer 6 cm doorsnee, ongeveer 10 per bakplaat en minstens 4 cm uit elkaar omdat ze rijzen tot 7–8 cm, en bestrooi ze met de rest van de kaas.",
+  "Bak ze 30 tot 35 minuten tot ze diep goudbruin en droog zijn. Houd de oven de eerste 20 minuten dicht, anders zakken ze in. Ze moeten licht en hol aanvoelen; twijfel je, laat ze dan nog 5 minuten in de uitgezette oven met de deur op een kier staan. Prik elke gougère aan de onderkant in met een satéprikker zodat de stoom ontsnapt en laat afkoelen op een rooster.",
+  "Truffelcrème: klop de room tot zachte pieken en spatel de truffelpasta en een snuf zout erdoor. Bewaar in een spuitzak met een klein spuitmondje in de koelkast.",
+  "Serveren: fris de gougères 7 minuten op op 180 °C (10 minuten uit de vriezer), spuit de truffelcrème in het gaatje aan de onderkant tot ze goed gevuld zijn en serveer warm. Geef er een cocktailservet bij: ze zijn te groot voor één hap."],
+ plan:[["D-2","Bak de gougères, laat afkoelen en bewaar luchtdicht. Ze kunnen ook tot 2 weken eerder ingevroren worden."],["D0-afternoon","Klop de truffelcrème en vul de spuitzak."],["D0-service","7 min opfrissen op 180 °C, truffelcrème erin spuiten, serveren."]],
+ veg:"Geen aanpassing.",
+ preg:"Comté is harde kaas en wordt gebakken, dus dat is prima. Gebruik gepasteuriseerde room voor de truffelcrème en serveer de gougères warm."},
 
-{id:"potato-rosti",course:2,name:"Mini potato rösti with crème fraîche",
- about:"A crisp rösti made from par-cooked, chilled potatoes, fried the day before and crisped in the oven, then topped with crème fraîche lifted with a little fresh horseradish, the smoked trout and the trout roe.",
- yld:[1,"rösti of about 7 cm","all"],
- equip:["Large pot","Coarse grater","Large non-stick frying pan","Oven 200 °C","Wire rack"],
- ing:[i("Firm waxy potatoes",60,"g",VEG),i("Butter",6,"g",DAIRY),i("Crème fraîche",15,"g",DAIRY),i("Fresh horseradish root",1,"g",VEG),i("Chives",0.05,"bunch",VEG),i("Salt and pepper",null,"",PANTRY)],
- steps:["Boil the potatoes in their skins in salted water for 10 to 12 minutes, until only just cooked: a knife should meet resistance in the centre. Drain and refrigerate uncovered overnight. Dry, cold potatoes give the crispest rösti.",
-  "Peel and coarsely grate the potatoes. Season with salt and pepper.",
-  "Clarify the butter: melt it, skim off the foam and pour off the clear fat, leaving the milky part behind.",
-  "Heat a thin layer of clarified butter in the pan. Press heaped tablespoons of potato into rounds of about 7 cm and 1 cm thick. Fry over medium heat for 4 to 5 minutes per side until golden. Work in batches.",
-  "Cool on a rack, then refrigerate between sheets of baking paper.",
-  "Horseradish cream: peel the horseradish and grate it very finely into the crème fraîche, adding a little at a time, with a pinch of salt. It should taste fresh with only a gentle bite, so it does not drown the trout.",
-  "Service: crisp on a rack at 200 °C for about 10 minutes. Let them stand for a minute so the crème fraîche does not melt, then top each with a spoon of horseradish cream, the smoked trout, a small spoon of trout roe and a few chopped chives. Serve straight away, while the rösti is warm and the toppings are cool.",
-  "Vegetarian guests: top with crème fraîche, chives and a small spoon of seaweed caviar instead of trout and roe."],
- plan:[["D-2","Par-boil the potatoes and chill them uncovered overnight."],["D-1","Grate, fry the rösti, cool and refrigerate."],["D0-afternoon","Chop the chives and stir the horseradish into the crème fraîche."],["D0-service","Crisp 10 min at 200 °C, top with crème fraîche, trout and roe, serve."]],
- veg:"Crème fraîche, chives and seaweed caviar instead of trout and roe.",
- preg:"Use pasteurised crème fraîche. See the smoked trout for the trout and the roe."},
+{id:"potato-rosti",course:2,name:"Mini-aardappelrösti met crème fraîche",
+ about:"Een krokante rösti van voorgekookte, gekoelde aardappels, de dag ervoor gebakken en in de oven krokant gemaakt, met crème fraîche die is opgefrist met een beetje verse mierikswortel, de gerookte forel en de forelkuit.",
+ yld:[1,"rösti van ongeveer 7 cm","all"],
+ equip:["Grote pan","Grove rasp","Grote koekenpan met antiaanbaklaag","Oven 200 °C","Rooster"],
+ ing:[i("Vastkokende aardappels",60,"g",VEG),i("Boter",6,"g",DAIRY),i("Crème fraîche",15,"g",DAIRY),i("Verse mierikswortel",1,"g",VEG),i("Bieslook",0.05,"bunch",VEG),i("Zout en peper",null,"",PANTRY),
+  i("Kleine wegwerpbordjes voor de rösti (incl. ca. 10% reserve)",1.1,"pc",DISP,"all",{opt:true})],
+ steps:["Kook de aardappels in de schil in gezouten water in 10 tot 12 minuten net gaar: een mes moet in het midden nog weerstand voelen. Giet af en zet ze onafgedekt een nacht in de koelkast. Droge, koude aardappels geven de krokantste rösti.",
+  "Schil de aardappels en rasp ze grof. Breng op smaak met zout en peper.",
+  "Klaar de boter: smelt hem, schep het schuim eraf en giet het heldere vet af, het melkachtige deel blijft achter.",
+  "Verhit een dun laagje geklaarde boter in de pan. Druk volle eetlepels aardappel tot rondjes van ongeveer 7 cm en 1 cm dik. Bak ze op middelhoog vuur 4 tot 5 minuten per kant goudbruin. Werk in porties.",
+  "Laat afkoelen op een rooster en bewaar ze daarna tussen vellen bakpapier in de koelkast.",
+  "Mierikswortelcrème: schil de mierikswortel en rasp hem heel fijn in de crème fraîche, steeds een beetje, met een snuf zout. Het moet fris smaken met maar een zachte prikkel, zodat de forel niet wordt overstemd.",
+  "Serveren: maak ze ongeveer 10 minuten krokant op een rooster op 200 °C. Laat ze een minuut staan zodat de crème fraîche niet smelt, en leg op elke rösti een lepel mierikswortelcrème, de gerookte forel, een lepeltje forelkuit en wat gehakte bieslook. Serveer meteen, terwijl de rösti warm is en de toppings koel zijn.",
+  "Vegetarische gasten: crème fraîche, bieslook en een lepeltje zeewierkaviaar in plaats van forel en kuit."],
+ plan:[["D-2","Kook de aardappels voor en laat ze onafgedekt een nacht in de koelkast staan."],["D-1","Raspen, rösti bakken, laten afkoelen en in de koelkast zetten."],["D0-afternoon","Bieslook hakken en de mierikswortel door de crème fraîche roeren."],["D0-service","10 min krokant maken op 200 °C, crème fraîche, forel en kuit erop, serveren."]],
+ veg:"Crème fraîche, bieslook en zeewierkaviaar in plaats van forel en kuit.",
+ preg:"Gebruik gepasteuriseerde crème fraîche. Zie de gerookte forel voor de forel en de kuit."},
 
-{id:"smoked-trout",course:2,name:"Hot-smoked trout and trout roe",
- about:"Trout you hot-smoke yourself on the charcoal smoker, flaked into large pieces with a little lemon and dill, with a spoon of trout roe on top for salt and colour. Both go on the rösti.",
- yld:[20,"g smoked trout and 5 g roe per rösti","nonveg"],
- equip:["Charcoal smoker","Probe thermometer","Wire rack","Small oven dish (pregnant guests)"],
- ing:[i("Whole fresh trout (about 350 g), gutted",0.15,"pc",MEAT,"nonveg"),i("Water",50,"ml",PANTRY,"nonveg"),i("Coarse sea salt",3,"g",PANTRY,"nonveg"),i("Dark brown sugar",1.5,"g",PANTRY,"nonveg"),
-  i("Smoking wood chunks (alder, beech or fruitwood)",null,"",PANTRY),i("Lumpwood charcoal",null,"",PANTRY),
-  i("Trout roe",5,"g",MEAT,"std",{pack:JAR}),i("Lemon",0.05,"pc",FRUIT,"nonveg"),i("Dill",0.05,"bunch",VEG,"nonveg"),
-  i("Seaweed caviar (vegetarian)",5,"g",PANTRY,"vp",{pack:JAR})],
- steps:["Brine: fillet the trout, skin on, and remove the pin bones (or ask the fishmonger). Dissolve the salt and sugar in the water, add the fillets and refrigerate for 1 hour.",
-  "Rinse the fillets, pat them dry and leave them uncovered on a rack in the fridge overnight. The surface turns slightly tacky, which makes the smoke stick.",
-  "Smoke: set up the charcoal smoker for indirect heat at 90–110 °C with 2 or 3 wood chunks. Lay the fillets skin side down on an oiled grate and smoke for 45 to 75 minutes, until the core reaches at least 63 °C on the probe and the flesh flakes. Cool, wrap and refrigerate. It keeps for 3 days.",
-  "Service: take the trout out of the fridge 30 minutes before serving. Flake it into large pieces, discarding the skin and any bones, and toss gently with a little lemon zest, a few drops of lemon juice and chopped dill. Keep the roe cold until the last moment and spoon about 5 g onto each rösti just before serving.",
-  "Pregnant guests: put their share of flaked trout in a small oven dish, cover with foil and heat it alongside the rösti at 200 °C for 5 to 6 minutes until steaming hot. Top their rösti with the warm trout and seaweed caviar instead of roe."],
- plan:[["D-2","Fillet and brine the trout for 1 hour, then dry it uncovered in the fridge overnight."],["D-1","Hot-smoke the trout to a core of 63 °C, cool and refrigerate."],["D0-afternoon","Flake the trout and keep it cold. Pick the dill."],["D0-service","Dress the trout and top the rösti with trout and roe. Heat the pregnant guests' trout until steaming."]],
- veg:"No trout or roe. Seaweed caviar on the rösti instead.",
- preg:"Heat their share of the trout until steaming hot, which removes the listeria risk of smoked fish, and serve seaweed caviar instead of the roe."},
+{id:"smoked-trout",course:2,name:"Warm gerookte forel en forelkuit",
+ about:"Forel die je zelf warm rookt in de houtskoolrookoven, in grote stukken geplukt met een beetje citroen en dille, met een lepel forelkuit erop voor zout en kleur. Beide gaan op de rösti.",
+ yld:[20,"g gerookte forel en 5 g kuit per rösti","nonveg"],
+ equip:["Houtskoolrookoven","Kernthermometer","Rooster","Klein ovenschaaltje (zwangere gasten)"],
+ ing:[i("Hele verse forel (ca. 350 g), schoongemaakt",0.15,"pc",MEAT,"nonveg"),i("Water",50,"ml",PANTRY,"nonveg"),i("Grof zeezout",3,"g",PANTRY,"nonveg"),i("Donkerbruine basterdsuiker",1.5,"g",PANTRY,"nonveg"),
+  i("Rookhoutblokken (els, beuk of fruithout)",null,"",PANTRY),i("Houtskool (brokken)",null,"",PANTRY),
+  i("Forelkuit",5,"g",MEAT,"std",{pack:JAR}),i("Citroen",0.05,"pc",FRUIT,"nonveg"),i("Dille",0.05,"bunch",VEG,"nonveg"),
+  i("Zeewierkaviaar (vegetarisch)",5,"g",PANTRY,"vp",{pack:JAR})],
+ steps:["Pekel: fileer de forel met vel en verwijder de graatjes (of vraag het de visboer). Los het zout en de suiker op in het water, leg de filets erin en zet ze 1 uur in de koelkast.",
+  "Spoel de filets af, dep ze droog en leg ze onafgedekt een nacht op een rooster in de koelkast. Het oppervlak wordt een beetje plakkerig, waardoor de rook beter hecht.",
+  "Roken: zet de houtskoolrookoven op voor indirecte hitte op 90–110 °C met 2 of 3 rookhoutblokken. Leg de filets met het vel naar beneden op een ingevet rooster en rook ze 45 tot 75 minuten, tot de kerntemperatuur minstens 63 °C is en het vlees uit elkaar valt. Laat afkoelen, verpak en zet in de koelkast. Houdbaar 3 dagen.",
+  "Serveren: haal de forel 30 minuten voor het serveren uit de koelkast. Pluk hem in grote stukken, zonder vel en graatjes, en meng voorzichtig met een beetje citroenrasp, een paar druppels citroensap en gehakte dille. Houd de kuit tot het laatste moment koud en schep vlak voor het serveren ongeveer 5 g op elke rösti.",
+  "Zwangere gasten: doe hun deel van de geplukte forel in een klein ovenschaaltje, dek af met folie en verwarm het samen met de rösti 5 tot 6 minuten op 200 °C tot het stomend heet is. Leg de warme forel op hun rösti, met zeewierkaviaar in plaats van kuit."],
+ plan:[["D-2","Forel fileren en 1 uur pekelen, daarna onafgedekt een nacht in de koelkast laten drogen."],["D-1","Forel warm roken tot een kerntemperatuur van 63 °C, laten afkoelen en in de koelkast zetten."],["D0-afternoon","Forel plukken en koud houden. Dille plukken."],["D0-service","Forel aanmaken en de rösti met forel en kuit beleggen. De forel voor zwangere gasten stomend heet maken."]],
+ veg:"Geen forel of kuit. Zeewierkaviaar op de rösti.",
+ preg:"Verwarm hun deel van de forel tot het stomend heet is, dat neemt het listeriarisico van gerookte vis weg, en serveer zeewierkaviaar in plaats van kuit."},
 
-
-/* ---- course 2 ---- */
-{id:"beef-tartare",course:3,name:"Beef tartare",
- about:"Hand-cut beef tenderloin, diced shortly before serving and seasoned at the last moment with shallot, cornichons, capers and a mustard dressing. About 40–45 g per plate.",
- yld:[45,"g beef per plate","std"],
- equip:["Very sharp knife","Chilled board and bowls over ice","Ring mould 6–7 cm","Fridge space"],
- ing:[i("Beef tenderloin, centre cut",50,"g",MEAT,"std"),i("Shallots",5,"g",VEG,"std"),i("Cornichons",5,"g",PANTRY,"std"),i("Capers",2,"g",PANTRY,"std"),
-  i("Dijon mustard",3,"g",PANTRY,"std"),i("Worcestershire sauce",0.5,"ml",PANTRY,"std"),i("Extra virgin olive oil",2,"ml",PANTRY,"std"),i("Flat-leaf parsley",0.05,"bunch",VEG,"std"),i("Salt and pepper",null,"",PANTRY)],
- steps:["The day before: chop the shallot, cornichons, capers and parsley very finely and keep each covered in the fridge. Whisk the Dijon, Worcestershire and olive oil into a dressing.",
-  "Collect the beef from the butcher the day before: centre-cut tenderloin, trimmed of all sinew. Keep it at 0–4 °C on the bottom shelf of the fridge.",
-  "No more than 1 hour before serving, cut the cold beef into 3–4 mm slices, then strips, then small cubes. Never mince it. Keep it in a bowl set over ice in the fridge.",
-  "Just before plating, mix in the dressing, shallot, cornichons, capers, parsley, salt and pepper. Taste, then shape 40–45 g per plate with the ring mould."],
- plan:[["D-1","Chop the garnishes, make the dressing, collect the beef."],["D0-service","Dice the beef max 1 hour ahead, season at the last moment, plate."]],
- veg:"No beef. Serve a double portion of tomato tartare.",
- preg:"No raw beef. Serve a double portion of tomato tartare."},
-
-{id:"tomato-tartare",course:3,name:"Tomato tartare with brioche, Parmesan tuile and mustard seeds",
- about:"Peeled, seeded tomatoes slow-dried in the oven to concentrate the flavour of winter tomatoes, diced with a little raw tomato and dressed with basil, olive oil and Champagne vinegar. It comes with the garnishes for the whole course: toasted brioche, a Parmesan tuile and pickled mustard seeds.",
- yld:[40,"g prepared tomato per plate (80 g for vegetarian and pregnant guests), 3 brioche fingers, 1 tuile","all"],
- equip:["Pot of boiling water + ice bath","Sieve","Oven 100 °C and 180 °C","2 baking trays","Baking paper","Small saucepan","Ring mould"],
- ing:[i("Ripe plum or vine tomatoes",130,"g",VEG),i("Garlic",0.1,"clove",VEG,"all",{pack:HEAD}),i("Shallots",3,"g",VEG),i("Basil",0.05,"bunch",VEG),i("Extra virgin olive oil",8,"ml",PANTRY),i("Champagne vinegar",1.5,"ml",PANTRY),
-  i("Brioche loaf",25,"g",BAKERY),i("Parmesan",6,"g",DAIRY),
-  i("Yellow mustard seeds",2,"g",PANTRY),i("White wine vinegar",3,"ml",PANTRY),i("Caster sugar",2,"g",PANTRY,"all",{k:"Caster sugar"}),
-  i("Ripe plum or vine tomatoes",130,"g",VEG,"vp"),i("Shallots",3,"g",VEG,"vp"),i("Extra virgin olive oil",8,"ml",PANTRY,"vp")],
- steps:["Pickled mustard seeds: simmer the seeds in water for 5 minutes and drain, which removes bitterness. Bring the vinegar, sugar, an equal amount of water and a pinch of salt to the boil, add the seeds and simmer for 10 minutes until plump and glossy. Jar and refrigerate. They keep for weeks.",
-  "Parmesan tuiles: heat the oven to 180 °C. Sprinkle grated cheese into thin rounds of 6 cm on baking paper and bake for 5 to 7 minutes until lacy and golden. Cool on the tray and store airtight.",
-  "Oven-dried tomatoes: set about a quarter of the tomatoes aside, whole, for the day itself. Score a cross in the rest, blanch for 10 to 15 seconds, plunge into ice water and peel. Quarter them and remove the seeds.",
-  "Lay the quarters on trays lined with baking paper, drizzle with a little olive oil and sprinkle with salt, a pinch of sugar and thin slices of garlic. Dry at 100 °C for 1½ to 2½ hours, until shrunk by about half but still soft and juicy, not leathery. Cool and keep covered in a little olive oil in the fridge.",
-  "On the morning of the dinner, peel, seed and dice the tomatoes you kept aside into 5 mm cubes and drain them in a sieve in the fridge. Take the dried tomatoes out of the fridge 30 minutes before serving and dice them the same size.",
-  "Brioche: cut into 1 cm slices and then fingers. Toast in the oven at 180 °C for 6 to 8 minutes on the afternoon of the dinner. Cool on a rack and keep in an airtight tin, where they stay crisp.",
-  "No more than 15 minutes before plating, mix the dried and raw tomato with the finely chopped shallot, shredded basil, olive oil, vinegar, salt and pepper.",
-  "Plate the beef and tomato tartare side by side, stand a tuile against them, add a few mustard seeds and the brioche fingers. Vegetarian and pregnant guests get two rounds of tomato."],
- plan:[["D-3","Pickle the mustard seeds."],["D-2","Peel, seed and oven-dry most of the tomatoes at 100 °C for 1½–2½ h. Keep in oil in the fridge."],["D-1","Bake the cheese tuiles and store airtight."],["D0-morning","Peel, seed, dice and drain the tomatoes kept raw."],["D0-afternoon","Toast the brioche fingers, cool and store airtight."],["D0-service","Dice the dried tomatoes, mix with the raw ones, season, plate."]],
- veg:"Double portion.",
- preg:"Double portion. The dried tomatoes are cooked; wash the raw tomato and basil thoroughly. The Parmesan is a hard cheese and baked, so it is fine."},
 
 /* ---- course 3 ---- */
-{id:"chestnut-veloute",course:4,name:"Chestnut velouté",
- about:"A smooth, sieved chestnut soup made with vegetable stock and a little cream, finished with cold butter just before serving. About 150 ml per guest.",
- yld:[150,"ml per bowl","all"],
- equip:["Large pot (8 L)","Stick blender or blender","Fine sieve","Stove","Truffle slicer (optional)"],
- ing:[i("Cooked peeled chestnuts (vacuum-packed)",60,"g",PANTRY),i("Shallots",10,"g",VEG),i("Butter",8,"g",DAIRY),i("Vegetable stock",110,"ml",PANTRY),
-  i("Whipping cream (35%)",20,"ml",DAIRY),i("Black winter truffle (Périgord)",2.5,"g",VEG,"all",{opt:true}),i("Nutmeg",null,"",PANTRY),i("Salt and white pepper",null,"",PANTRY)],
- steps:["Sweat the sliced shallots in a third of the butter for 8 minutes without colour.",
-  "Add the crumbled chestnuts and the stock. Simmer for 25 minutes.",
-  "Add the cream and blend until completely smooth. Pass through a fine sieve. Season with salt, white pepper and nutmeg. It should coat a spoon; thin it with stock if needed.",
-  "Cool quickly in a sink of iced water and refrigerate covered.",
-  "Service: reheat gently until steaming, stirring because it catches. Adjust the thickness and whisk in the remaining butter, cold and diced, just before serving.",
-  "Optional: shave 2 to 3 g of black winter truffle thinly over each bowl at the table, after the soup is poured. Buy it 1 to 3 days ahead from a good delicatessen or truffle dealer and keep it wrapped in kitchen paper in a closed jar in the fridge, changing the paper daily."],
- plan:[["D-2","Make, blend, sieve and chill the soup."],["D-1","Optional: collect the black truffle and keep it in a jar with kitchen paper in the fridge."],["D0-afternoon","Dice the cold butter, check the thickness."],["D0-service","Reheat until steaming and finish with cold butter. Optional: shave truffle over each bowl at the table."]],
- veg:"Made with vegetable stock for everyone, so no separate pot.",
- preg:"Use pasteurised cream and reheat until steaming hot."},
+{id:"beef-tartare",course:3,name:"Rundertartaar",
+ about:"Met de hand gesneden ossenhaas, kort voor het serveren in blokjes gesneden en op het laatste moment op smaak gebracht met sjalot, augurkjes, kappertjes en een mosterddressing. Ongeveer 40–45 g per bord.",
+ yld:[45,"g rundvlees per bord","std"],
+ equip:["Heel scherp mes","Gekoelde snijplank en kommen op ijs","Ringvorm 6–7 cm","Ruimte in de koelkast"],
+ ing:[i("Ossenhaas, middenstuk",50,"g",MEAT,"std"),i("Sjalotten",5,"g",VEG,"std"),i("Augurkjes (cornichons)",5,"g",PANTRY,"std"),i("Kappertjes",2,"g",PANTRY,"std"),
+  i("Dijonmosterd",3,"g",PANTRY,"std"),i("Worcestershiresaus",0.5,"ml",PANTRY,"std"),i("Extra vierge olijfolie",2,"ml",PANTRY,"std"),i("Platte peterselie",0.05,"bunch",VEG,"std"),i("Zout en peper",null,"",PANTRY)],
+ steps:["De dag ervoor: hak de sjalot, augurkjes, kappertjes en peterselie heel fijn en bewaar elk afgedekt in de koelkast. Klop de dijonmosterd, worcestershiresaus en olijfolie tot een dressing.",
+  "Haal het vlees de dag ervoor op bij de slager: middenstuk van de ossenhaas, ontdaan van alle vliezen. Bewaar het op 0–4 °C op de onderste plank van de koelkast.",
+  "Snijd het koude vlees maximaal 1 uur voor het serveren in plakken van 3–4 mm, dan in reepjes, dan in kleine blokjes. Nooit malen. Bewaar het in een kom op ijs in de koelkast.",
+  "Meng vlak voor het opmaken de dressing, sjalot, augurkjes, kappertjes, peterselie, zout en peper erdoor. Proef, en vorm met de ringvorm 40–45 g per bord."],
+ plan:[["D-1","Garnituur hakken, dressing maken, vlees ophalen."],["D0-service","Vlees maximaal 1 uur van tevoren snijden, op het laatste moment op smaak brengen, opmaken."]],
+ veg:"Geen rundvlees. Serveer een dubbele portie tomatentartaar.",
+ preg:"Geen rauw rundvlees. Serveer een dubbele portie tomatentartaar."},
 
-{id:"mushroom-duxelles",course:4,name:"Wild mushroom duxelles",
- about:"Finely chopped wild mushrooms cooked dry with shallot, garlic and thyme. A spoonful goes in the centre of each bowl before the soup is poured around it.",
- yld:[1,"tablespoon per bowl (about 20 g)","all"],
- equip:["Food processor or sharp knife","Large wide frying pan"],
- ing:[i("Mixed wild mushrooms",30,"g",VEG),i("Shallots",5,"g",VEG),i("Garlic",0.15,"clove",VEG,"all",{pack:HEAD}),i("Butter",4,"g",DAIRY),i("Thyme",0.03,"bunch",VEG),i("Flat-leaf parsley",0.03,"bunch",VEG)],
- steps:["Clean the mushrooms with a brush rather than washing them. Chop very finely, pulsing a food processor in batches.",
-  "Sweat the shallot and garlic in half the butter. Add the mushrooms and thyme leaves and cook over medium-high heat for 15 to 20 minutes until all moisture has gone and the mixture holds together. Season.",
-  "Cool and refrigerate.",
-  "Service: reheat in a pan with the rest of the butter until steaming hot and stir in chopped parsley. Put a tablespoon in the centre of each warm bowl and pour the soup around it at the table."],
- plan:[["D-1","Cook the duxelles, cool and refrigerate."],["D0-service","Reheat until steaming, add parsley, spoon into warm bowls."]],
- veg:"No change.",
- preg:"Cook the mushrooms thoroughly and reheat until steaming hot."},
-
-{id:"crispy-sage",course:4,name:"Crispy sage",
- about:"Sage leaves fried for a few seconds until glassy and crisp, salted and stored dry. Three leaves on each bowl.",
- yld:[3,"leaves per bowl","all"],
- equip:["Small deep saucepan","Kitchen thermometer","Slotted spoon","Kitchen paper","Airtight container"],
- ing:[i("Fresh sage",0.15,"bunch",VEG),i("Neutral oil (sunflower)",25,"ml",PANTRY),i("Flaky sea salt",null,"",PANTRY)],
- steps:["Pick large, unblemished leaves, wipe them clean and make sure they are completely dry, because water makes the oil spit.",
-  "Heat the oil to 170 °C. Fry the leaves in small batches for 5 to 8 seconds, until the bubbling stops. They should stay green.",
-  "Drain on kitchen paper and sprinkle with flaky salt.",
-  "Cool and store airtight with a sheet of kitchen paper at room temperature.",
-  "Service: put three leaves on each bowl just before serving."],
- plan:[["D-1","Fry the sage and store airtight."],["D0-service","Garnish each bowl."]],
- veg:"No change.",preg:"No change."},
+{id:"tomato-tartare",course:3,name:"Tomatentartaar met brioche, Parmezaanse tuile en mosterdzaadjes",
+ about:"Gepelde tomaten zonder zaadjes, langzaam in de oven gedroogd om de smaak van wintertomaten te concentreren, in blokjes gesneden met een beetje rauwe tomaat en aangemaakt met basilicum, olijfolie en champagneazijn. Hierbij horen de garnituren voor het hele gerecht: geroosterde brioche, een Parmezaanse tuile en ingelegde mosterdzaadjes.",
+ yld:[40,"g bereide tomaat per bord (80 g voor vegetarische en zwangere gasten), 3 briochevingers, 1 tuile","all"],
+ equip:["Pan kokend water + ijsbad","Zeef","Oven 100 °C en 180 °C","2 bakplaten","Bakpapier","Klein steelpannetje","Ringvorm"],
+ ing:[i("Rijpe pruim- of trostomaten",130,"g",VEG),i("Knoflook",0.1,"clove",VEG,"all",{pack:HEAD}),i("Sjalotten",3,"g",VEG),i("Basilicum",0.05,"bunch",VEG),i("Extra vierge olijfolie",8,"ml",PANTRY),i("Champagneazijn",1.5,"ml",PANTRY),
+  i("Briochebrood",25,"g",BAKERY),i("Parmezaanse kaas",6,"g",DAIRY),
+  i("Gele mosterdzaadjes",2,"g",PANTRY),i("Witte wijnazijn",3,"ml",PANTRY),i("Fijne kristalsuiker",2,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),
+  i("Wegwerpborden voor de tartaar (incl. ca. 10% reserve)",1.1,"pc",DISP,"all",{opt:true}),
+  i("Rijpe pruim- of trostomaten",130,"g",VEG,"vp"),i("Sjalotten",3,"g",VEG,"vp"),i("Extra vierge olijfolie",8,"ml",PANTRY,"vp")],
+ steps:["Ingelegde mosterdzaadjes: laat de zaadjes 5 minuten in water sudderen en giet af, dat haalt de bitterheid weg. Breng de azijn, de suiker, een gelijke hoeveelheid water en een snuf zout aan de kook, voeg de zaadjes toe en laat 10 minuten sudderen tot ze vol en glanzend zijn. Doe ze in een pot en zet in de koelkast. Ze blijven weken goed.",
+  "Parmezaanse tuiles: verwarm de oven voor op 180 °C. Strooi geraspte kaas in dunne rondjes van 6 cm op bakpapier en bak 5 tot 7 minuten tot ze kanten en goudbruin zijn. Laat afkoelen op de plaat en bewaar luchtdicht.",
+  "Gedroogde tomaten: houd ongeveer een kwart van de tomaten heel apart voor de dag zelf. Snijd een kruisje in de rest, blancheer 10 tot 15 seconden, dompel in ijswater en pel ze. Snijd ze in vieren en verwijder de zaadjes.",
+  "Leg de kwarten op met bakpapier beklede bakplaten, besprenkel met een beetje olijfolie en bestrooi met zout, een snuf suiker en dunne plakjes knoflook. Droog ze 1½ tot 2½ uur op 100 °C, tot ze ongeveer de helft zijn gekrompen maar nog zacht en sappig zijn, niet leerachtig. Laat afkoelen en bewaar afgedekt in een beetje olijfolie in de koelkast.",
+  "Pel op de ochtend van het diner de apart gehouden tomaten, verwijder de zaadjes, snijd ze in blokjes van 5 mm en laat ze uitlekken in een zeef in de koelkast. Haal de gedroogde tomaten 30 minuten voor het serveren uit de koelkast en snijd ze even groot.",
+  "Brioche: snijd in plakken van 1 cm en dan in vingers. Rooster ze op de middag van het diner 6 tot 8 minuten in de oven op 180 °C. Laat afkoelen op een rooster en bewaar in een luchtdichte trommel, dan blijven ze krokant.",
+  "Meng maximaal 15 minuten voor het opmaken de gedroogde en rauwe tomaat met de fijngesneden sjalot, gesneden basilicum, olijfolie, azijn, zout en peper.",
+  "Leg de runder- en tomatentartaar naast elkaar op het bord, zet er een tuile tegenaan en leg er wat mosterdzaadjes en de briochevingers bij. Vegetarische en zwangere gasten krijgen twee rondjes tomaat."],
+ plan:[["D-3","Mosterdzaadjes inleggen."],["D-2","De meeste tomaten pellen, ontzaden en 1½–2½ uur drogen op 100 °C. In olie in de koelkast bewaren."],["D-1","Kaastuiles bakken en luchtdicht bewaren."],["D0-morning","De rauw gehouden tomaten pellen, ontzaden, in blokjes snijden en laten uitlekken."],["D0-afternoon","Briochevingers roosteren, laten afkoelen en luchtdicht bewaren."],["D0-service","Gedroogde tomaten in blokjes snijden, met de rauwe mengen, op smaak brengen, opmaken."]],
+ veg:"Dubbele portie.",
+ preg:"Dubbele portie. De gedroogde tomaten zijn verhit; was de rauwe tomaat en de basilicum grondig. De Parmezaanse kaas is harde kaas en wordt gebakken, dus dat is prima."},
 
 /* ---- course 4 ---- */
-{id:"duck-confit",course:5,name:"Duck confit",
- about:"Duck legs cured in salt and herbs, slowly cooked in their own fat, stored in that fat and roasted until crisp on the night.",
- yld:[1,"duck leg (about 250 g raw, 150 g meat after cooking)","nonveg"],
- equip:["Oven 130 °C, then 220 °C","2 deep roasting dishes","2 roasting trays with racks","Probe thermometer","Storage container"],
- ing:[i("Duck legs",1,"pc",MEAT,"nonveg"),i("Coarse sea salt",15,"g",PANTRY,"nonveg"),i("Duck fat",125,"g",MEAT,"nonveg"),
-  i("Garlic",0.5,"clove",VEG,"nonveg",{pack:HEAD}),i("Thyme",0.1,"bunch",VEG,"nonveg"),i("Bay leaves",0.2,"leaf",VEG,"nonveg"),i("Black peppercorns",null,"",PANTRY)],
- steps:["Cure: crush the salt with peppercorns, thyme leaves, bay leaves and half the garlic, sliced. Rub it over the legs, layer them in a dish, cover and refrigerate for 12 to 18 hours.",
-  "Confit: rinse off the salt and pat the legs very dry. Melt the duck fat. Arrange the legs snugly, skin side up, in the roasting dishes and cover them completely with fat (top up with a little oil if needed). Add the remaining garlic and thyme. Cover with foil and cook at 130 °C for 2½ to 3 hours, until the meat is very tender and the bone moves easily.",
-  "Cool the legs in the fat, then refrigerate them completely submerged. They keep for at least a week.",
-  "On the day: warm the dishes slightly to loosen the fat, lift out the legs, scrape off excess fat and set them skin side up on racks over trays. Keep them cool until roasting.",
-  "Service: roast at 220 °C for 20 to 25 minutes until the skin is crisp and the meat is piping hot (core at least 75 °C). Rest for 3 minutes and serve.",
-  "Strain and keep the duck fat. It freezes well and makes excellent roast potatoes."],
- plan:[["D-4","In the evening, salt-cure the legs."],["D-3","Rinse, confit for 2½–3 h at 130 °C, cool and store in the fat."],["D0-afternoon","Lift the legs out of the fat onto racks."],["D0-service","Roast 20–25 min at 220 °C in oven A, while the fennel goes in oven B."]],
- veg:"No duck. Serve a larger portion of fennel and flageolet beans with the mushroom jus.",
- preg:"Roast until piping hot all the way through (core at least 75 °C) and serve immediately."},
+{id:"chestnut-veloute",course:4,name:"Kastanjevelouté",
+ about:"Een gladde, gezeefde kastanjesoep gemaakt met groentebouillon en een beetje room, vlak voor het serveren afgemaakt met koude boter. Ongeveer 150 ml per gast.",
+ yld:[150,"ml per kom","all"],
+ equip:["Grote pan (8 L)","Staafmixer of blender","Fijne zeef","Fornuis","Truffelschaafje (optioneel)"],
+ ing:[i("Gekookte gepelde kastanjes (vacuüm)",60,"g",PANTRY),i("Sjalotten",10,"g",VEG),i("Boter",8,"g",DAIRY),i("Groentebouillon",110,"ml",PANTRY),
+  i("Slagroom (35%)",20,"ml",DAIRY),i("Zwarte wintertruffel (Périgord)",2.5,"g",VEG,"all",{opt:true}),i("Nootmuskaat",null,"",PANTRY),i("Zout en witte peper",null,"",PANTRY),
+  i("Wegwerp soepkommen, hittebestendig (incl. ca. 10% reserve)",1.1,"pc",DISP)],
+ steps:["Fruit de gesneden sjalotten 8 minuten zonder kleur in een derde van de boter.",
+  "Voeg de verkruimelde kastanjes en de bouillon toe. Laat 25 minuten sudderen.",
+  "Voeg de room toe en pureer helemaal glad. Wrijf door een fijne zeef. Breng op smaak met zout, witte peper en nootmuskaat. De soep moet een lepel bedekken; verdun zo nodig met bouillon.",
+  "Koel snel af in een gootsteen met ijswater en zet afgedekt in de koelkast.",
+  "Serveren: verwarm voorzichtig tot de soep stoomt, en blijf roeren want hij brandt snel aan. Stel de dikte bij en klop vlak voor het serveren de rest van de boter, koud en in blokjes, erdoor.",
+  "Optioneel: schaaf aan tafel 2 tot 3 g zwarte wintertruffel dun over elke kom, nadat de soep is geschonken. Koop hem 1 tot 3 dagen van tevoren bij een goede delicatessenzaak of truffelhandelaar en bewaar hem in keukenpapier in een gesloten pot in de koelkast, met elke dag vers papier."],
+ plan:[["D-2","Soep maken, pureren, zeven en koelen."],["D-1","Optioneel: de zwarte truffel ophalen en in een pot met keukenpapier in de koelkast bewaren."],["D0-afternoon","Koude boter in blokjes snijden, dikte controleren."],["D0-service","Verwarmen tot hij stoomt en afmaken met koude boter. Optioneel: aan tafel truffel over elke kom schaven."]],
+ veg:"Voor iedereen met groentebouillon gemaakt, dus geen aparte pan.",
+ preg:"Gebruik gepasteuriseerde room en verwarm tot de soep stomend heet is."},
 
-{id:"flageolet-beans",course:5,name:"Flageolet beans",
- about:"Pale green French flageolet beans, soaked and slowly cooked until creamy, then finished with olive oil, plenty of parsley and a few drops of sherry vinegar. White beans with duck confit is the Gascon classic, and they give vegetarians their protein.",
- yld:[100,"g cooked beans per guest, from 40 g dry (200 g for vegetarians)","all"],
- equip:["Large bowl for soaking","Large pot","Wide pan","Stove"],
- ing:[i("Dried flageolet beans",40,"g",PANTRY),i("Carrot",5,"g",VEG),i("Shallots",8,"g",VEG),i("Garlic",0.3,"clove",VEG,"all",{pack:HEAD}),i("Bay leaves",0.1,"leaf",VEG),
-  i("Vegetable stock",60,"ml",PANTRY),i("Extra virgin olive oil",5,"ml",PANTRY),i("Flat-leaf parsley",0.06,"bunch",VEG),i("Sherry vinegar",1.5,"ml",PANTRY),
-  i("Dried flageolet beans",40,"g",PANTRY,"veg"),i("Vegetable stock",60,"ml",PANTRY,"veg"),i("Extra virgin olive oil",5,"ml",PANTRY,"veg"),i("Flat-leaf parsley",0.06,"bunch",VEG,"veg")],
- steps:["Soak the beans overnight in plenty of cold water. They roughly double in size.",
-  "Drain, cover with fresh water by about 5 cm and add the carrot in large pieces, half the shallots halved, half the garlic crushed and the bay leaves. Do not salt yet.",
-  "Simmer very gently for 45 to 75 minutes, until creamy inside but still whole. Start checking after 40 minutes, as the time depends on the age of the beans. Add salt in the last 10 minutes.",
-  "Remove the carrot, shallot and bay. Cool the beans in their cooking liquid, which keeps the skins intact, and refrigerate them in it.",
-  "Afternoon of the dinner: lift the beans out of the liquid, keeping some of it. In a wide pan, soften the rest of the shallot and garlic, finely chopped, in half the olive oil. Add the beans and the stock and simmer for 5 minutes until creamy, crushing a few beans to thicken the sauce. Season. Keep covered in the fridge, or in the pan in a cool place if service is within 2 hours.",
-  "Service: reheat gently with a splash of the cooking liquid until steaming. Finish with the rest of the olive oil, plenty of chopped parsley and a few drops of sherry vinegar, and taste.",
-  "Short of time: use good jarred flageolets instead, about 100 g drained per guest. Rinse them and start at the afternoon step."],
- plan:[["D-2","In the evening, put the beans to soak."],["D-1","Cook the beans, cool and refrigerate in their liquid."],["D0-afternoon","Finish the beans with shallot, garlic and stock; keep covered."],["D0-service","Reheat until steaming; add olive oil, parsley and sherry vinegar."]],
- veg:"Already vegetarian. Serve a double portion.",
- preg:"No change. Reheat until steaming."},
+{id:"mushroom-duxelles",course:4,name:"Duxelles van wilde paddenstoelen",
+ about:"Fijngehakte wilde paddenstoelen, droog gebakken met sjalot, knoflook en tijm. Er gaat een lepel in het midden van elke kom voordat de soep eromheen wordt geschonken.",
+ yld:[1,"eetlepel per kom (ongeveer 20 g)","all"],
+ equip:["Keukenmachine of scherp mes","Grote, brede koekenpan"],
+ ing:[i("Gemengde wilde paddenstoelen",30,"g",VEG),i("Sjalotten",5,"g",VEG),i("Knoflook",0.15,"clove",VEG,"all",{pack:HEAD}),i("Boter",4,"g",DAIRY),i("Tijm",0.03,"bunch",VEG),i("Platte peterselie",0.03,"bunch",VEG)],
+ steps:["Maak de paddenstoelen schoon met een borsteltje in plaats van ze te wassen. Hak ze heel fijn, in porties met korte pulsen in de keukenmachine.",
+  "Fruit de sjalot en knoflook in de helft van de boter. Voeg de paddenstoelen en tijmblaadjes toe en bak 15 tot 20 minuten op middelhoog vuur tot al het vocht weg is en het mengsel samenhoudt. Breng op smaak.",
+  "Laat afkoelen en zet in de koelkast.",
+  "Serveren: verwarm in een pan met de rest van de boter tot het stomend heet is en roer er gehakte peterselie door. Leg een eetlepel in het midden van elke warme kom en schenk aan tafel de soep eromheen."],
+ plan:[["D-1","Duxelles bakken, laten afkoelen en in de koelkast zetten."],["D0-service","Verwarmen tot het stoomt, peterselie erdoor, in warme kommen scheppen."]],
+ veg:"Geen aanpassing.",
+ preg:"Bak de paddenstoelen goed gaar en verwarm tot ze stomend heet zijn."},
 
-{id:"pommes-sarladaises",course:5,name:"Pommes sarladaises (optional)",opt:true,
- about:"Potato slices roasted crisp in the fat left over from the duck confit, tossed with garlic and parsley at the end. A Gascon classic with confit, served as a small extra side in a dish on the table, next to the flageolet beans rather than instead of them.",
- yld:[80,"g per guest, a small side in a dish on the table","all"],
- equip:["Large pot","2 baking trays","Oven C at 220 °C","Spatula"],
- ing:[i("Firm waxy potatoes",80,"g",VEG,"all",{opt:true}),i("Garlic",0.2,"clove",VEG,"all",{pack:HEAD,opt:true}),i("Flat-leaf parsley",0.04,"bunch",VEG,"all",{opt:true}),
-  i("Duck fat, kept from the confit (no need to buy)",null,"",MEAT,"all",{opt:true}),i("Flaky sea salt",null,"",PANTRY),
-  i("Extra virgin olive oil",10,"ml",PANTRY,"veg",{opt:true})],
- steps:["Afternoon of the dinner: peel the potatoes and slice them 5 mm thick. Par-boil in salted water for 5 to 6 minutes, until the edges just soften. Drain and let them steam dry for a few minutes.",
-  "Spread them over the trays and toss with 3 to 4 tablespoons of strained confit fat per tray and some salt. Keep a small separate portion tossed in olive oil for vegetarian guests, on its own tray or a piece of baking paper.",
-  "Service: roast in oven C at 220 °C for about 25 minutes, turning once, until golden and crisp. Oven C then cannot warm the plates, so warm those in the dishwasher on a short hot cycle.",
-  "In the last 2 minutes, scatter over the finely chopped garlic and parsley. Earlier, the garlic would burn.",
-  "Season with flaky salt and serve in a warm dish on the table."],
- plan:[["D0-afternoon","Optional: slice and par-boil the potatoes, toss with confit fat on the trays."],["D0-service","Roast 25 min at 220 °C in oven C, add garlic and parsley at the end."]],
- veg:"Roast their portion separately in olive oil instead of duck fat.",
- preg:"No change. Serve hot."},
-
-{id:"butter-roasted-fennel",course:5,name:"Butter-roasted fennel",
- about:"Fennel quarters roasted the day before while basted with butter, then caramelised in fresh foaming butter in the oven alongside the duck.",
- yld:[2,"fennel quarters, about 120 g (4 quarters for vegetarians)","all"],
- equip:["Oven 190 °C, then 220 °C","2–3 large roasting dishes","Foil","Basting spoon"],
- ing:[i("Fennel bulbs",0.5,"bulb",VEG),i("Butter",11,"g",DAIRY),i("Vegetable stock",15,"ml",PANTRY),i("Garlic",0.2,"clove",VEG,"all",{pack:HEAD}),i("Lemon",0.1,"pc",FRUIT),i("Orange (unwaxed)",0.1,"pc",FRUIT),
-  i("Fennel bulbs",0.5,"bulb",VEG,"veg"),i("Butter",11,"g",DAIRY,"veg"),i("Vegetable stock",15,"ml",PANTRY,"veg")],
- steps:["Trim the fennel, keep the fronds, and cut each bulb into quarters through the root so the pieces hold together. Lay them cut side down in the roasting dishes.",
-  "Add about three quarters of the butter in pieces, a splash of stock, crushed garlic and strips of lemon peel.",
-  "Cover with foil and roast at 190 °C for 25 minutes. Uncover and roast for another 20 to 25 minutes, spooning the melted butter over the fennel every 10 minutes, until tender and golden.",
-  "Cool in the buttery juices and refrigerate in the same dishes.",
-  "Service: add the rest of the butter, cold, and put the dishes in the oven at 220 °C for about 15 minutes alongside the duck. Baste twice while the butter foams and starts to brown.",
-  "Finish with a squeeze of lemon, finely grated orange zest and the chopped fennel fronds. The lemon juice gives acidity, the orange zest a festive scent that links the fennel to the duck and the port jus."],
- plan:[["D-1","Roast with butter basting, cool in the juices, refrigerate."],["D0-service","15 min at 220 °C with fresh butter, baste twice, finish with lemon, orange zest and fronds."]],
- veg:"Already vegetarian (vegetable stock). Serve a double portion.",
- preg:"No change."},
-
-{id:"port-jus",course:5,name:"Port and red wine jus",
- about:"Red wine and port reduced with shallots, then reduced again with duck stock into a glossy jus, finished with cold butter. About 50 ml per guest.",
- yld:[50,"ml per plate","nonveg"],
- equip:["Wide heavy saucepan","Small saucepans for the alternatives","Fine sieve","Oven 220 °C (vegetarian mushrooms)"],
- ing:[i("Red wine, fruity and dry",75,"ml",DRINK,"nonveg",{pack:BOTTLE}),i("Ruby port",25,"ml",DRINK,"nonveg",{pack:BOTTLE}),i("Duck stock (or dark chicken stock)",150,"ml",MEAT,"nonveg"),
-  i("Shallots",8,"g",VEG,"nonveg"),i("Thyme",0.03,"bunch",VEG,"nonveg"),i("Butter",3,"g",DAIRY,"nonveg"),
-  i("Chestnut mushrooms",40,"g",VEG,"veg"),i("Vegetable stock",150,"ml",PANTRY,"veg"),i("Red wine, fruity and dry",75,"ml",DRINK,"veg",{pack:BOTTLE}),i("Ruby port",25,"ml",DRINK,"veg",{pack:BOTTLE}),
-  i("Tomato purée",3,"g",PANTRY,"veg"),i("Shallots",8,"g",VEG,"veg"),i("Butter",3,"g",DAIRY,"veg"),
-  i("Red grape juice",75,"ml",PANTRY,"preg"),i("Red wine vinegar",2,"ml",PANTRY,"preg")],
- steps:["Sweat the sliced shallots in a little butter until golden. Add the red wine, port and thyme and reduce by three quarters to a syrup, about 30 to 40 minutes.",
-  "Add the duck stock and reduce by about two thirds until the jus coats a spoon, 45 to 60 minutes. Skim now and then.",
-  "Sieve, season, cool and refrigerate.",
-  "Vegetarian jus: roast the sliced mushrooms at 220 °C for 20 minutes until deep brown. Sweat the shallot, cook the tomato purée for a minute, add wine and port and reduce to a syrup. Add the vegetable stock and mushrooms, reduce by half and sieve. Store separately and label it.",
-  "Pregnant guests: take a small amount of reduced duck stock before the wine goes in, or make a small separate pot with grape juice and a dash of red wine vinegar in place of the wine and port, reduced with duck stock the same way.",
-  "Service: reheat gently and whisk in the cold butter off the heat. Do not boil it after that."],
- plan:[["D-3","Make the jus, the vegetarian mushroom jus and the grape juice version. Refrigerate."],["D0-service","Reheat and finish with cold butter."]],
- veg:"Separate jus made with vegetable stock and roasted mushrooms.",
- preg:"Long reduction removes most, not all, of the alcohol. Serve the grape juice reduction instead."},
+{id:"crispy-sage",course:4,name:"Krokante salie",
+ about:"Salieblaadjes een paar seconden gefrituurd tot ze glazig en krokant zijn, gezouten en droog bewaard. Drie blaadjes op elke kom.",
+ yld:[3,"blaadjes per kom","all"],
+ equip:["Klein diep steelpannetje","Keukenthermometer","Schuimspaan","Keukenpapier","Luchtdichte bak"],
+ ing:[i("Verse salie",0.15,"bunch",VEG),i("Neutrale olie (zonnebloem)",25,"ml",PANTRY),i("Zeezoutvlokken",null,"",PANTRY)],
+ steps:["Kies grote, gave blaadjes, veeg ze schoon en zorg dat ze helemaal droog zijn, want water laat de olie spatten.",
+  "Verhit de olie tot 170 °C. Frituur de blaadjes in kleine porties 5 tot 8 seconden, tot het bubbelen stopt. Ze moeten groen blijven.",
+  "Laat uitlekken op keukenpapier en bestrooi met zeezoutvlokken.",
+  "Laat afkoelen en bewaar luchtdicht met een vel keukenpapier op kamertemperatuur.",
+  "Serveren: leg vlak voor het serveren drie blaadjes op elke kom."],
+ plan:[["D-1","Salie frituren en luchtdicht bewaren."],["D0-service","Elke kom garneren."]],
+ veg:"Geen aanpassing.",preg:"Geen aanpassing."},
 
 /* ---- course 5 ---- */
-{id:"chocolate-cremeux",course:6,name:"Dark chocolate crémeux",
- about:"A silky set chocolate cream made on a crème anglaise base cooked to 82 °C, so it is safe for every guest. About 70 g per guest.",
- yld:[70,"g per guest","all"],
- equip:["Saucepan","Thermometer","Fine sieve","Stick blender","20 glasses or a tray"],
- ing:[i("Dark chocolate 70%",20,"g",PANTRY),i("Whipping cream (35%)",25,"ml",DAIRY),i("Whole milk",25,"ml",DAIRY),
-  i("Egg yolks",0.4,"pc",DAIRY,"all",{k:"Eggs"}),i("Caster sugar",4,"g",PANTRY,"all",{k:"Caster sugar"}),i("Salt",null,"",PANTRY)],
- steps:["Chop the chocolate finely into a heatproof jug.",
-  "Heat the milk and cream. Whisk the yolks with the sugar and a pinch of salt, pour on a third of the hot milk while whisking, and return everything to the pan.",
-  "Cook over low heat, stirring constantly, to 82–84 °C.",
-  "Pour through a sieve over the chocolate in three additions and blend with a stick blender, blade fully submerged, until glossy.",
-  "Divide over the glasses or pour into a tray for quenelles. Press cling film onto the surface and refrigerate for at least 6 hours.",
-  "Service: take it out 15 minutes before serving so it is silky rather than stiff."],
- plan:[["D-2","Make the crémeux and set it in the glasses."],["D0-service","Out of the fridge 15 min before serving."]],
- veg:"No change.",
- preg:"Safe as written: the yolks are cooked to 82 °C."},
+{id:"duck-confit",course:5,name:"Eendenconfit",
+ about:"Eendenbouten gezouten met kruiden, langzaam gegaard in hun eigen vet, in dat vet bewaard en op de avond zelf krokant geroosterd.",
+ yld:[1,"eendenbout (ongeveer 250 g rauw, 150 g vlees na het garen)","nonveg"],
+ equip:["Oven 130 °C, daarna 220 °C","2 diepe ovenschalen","2 braadsleden met rooster","Kernthermometer","Bewaarbak"],
+ ing:[i("Eendenbouten",1,"pc",MEAT,"nonveg"),i("Grof zeezout",15,"g",PANTRY,"nonveg"),i("Eendenvet",125,"g",MEAT,"nonveg"),
+  i("Knoflook",0.5,"clove",VEG,"nonveg",{pack:HEAD}),i("Tijm",0.1,"bunch",VEG,"nonveg"),i("Laurierblaadjes",0.2,"leaf",VEG,"nonveg"),i("Zwarte peperkorrels",null,"",PANTRY)],
+ steps:["Zouten: kneus het zout met peperkorrels, tijmblaadjes, laurier en de helft van de knoflook in plakjes. Wrijf de bouten ermee in, leg ze in lagen in een schaal, dek af en zet 12 tot 18 uur in de koelkast.",
+  "Confijten: spoel het zout eraf en dep de bouten heel droog. Smelt het eendenvet. Leg de bouten dicht tegen elkaar, met het vel naar boven, in de ovenschalen en bedek ze helemaal met vet (vul zo nodig aan met een beetje olie). Voeg de rest van de knoflook en tijm toe. Dek af met folie en gaar 2½ tot 3 uur op 130 °C, tot het vlees heel mals is en het bot makkelijk beweegt.",
+  "Laat de bouten in het vet afkoelen en bewaar ze daarna helemaal ondergedompeld in de koelkast. Ze blijven minstens een week goed.",
+  "Op de dag zelf: verwarm de schalen een beetje zodat het vet loslaat, haal de bouten eruit, schraap overtollig vet eraf en leg ze met het vel naar boven op roosters boven braadsleden. Houd ze koel tot het roosteren.",
+  "Serveren: rooster 20 tot 25 minuten op 220 °C tot het vel krokant is en het vlees gloeiend heet (kerntemperatuur minstens 75 °C). Laat 3 minuten rusten en serveer.",
+  "Zeef het eendenvet en bewaar het. Het is goed in te vriezen en geeft heerlijke geroosterde aardappels."],
+ plan:[["D-4","'s Avonds de bouten zouten."],["D-3","Afspoelen, 2½–3 uur confijten op 130 °C, laten afkoelen en in het vet bewaren."],["D0-afternoon","De bouten uit het vet op de roosters leggen."],["D0-service","20–25 min roosteren op 220 °C in oven A, terwijl de venkel in oven B gaat."]],
+ veg:"Geen eend. Serveer een grotere portie venkel en flageolets, zonder saus.",
+ preg:"Rooster tot hij helemaal gloeiend heet is (kerntemperatuur minstens 75 °C) en serveer meteen."},
 
-{id:"raspberry",course:6,name:"Raspberry coulis and fresh berries",
- about:"A sharp raspberry coulis from frozen fruit plus a few fresh berries per plate, against the richness of the chocolate.",
- yld:[3,"fresh berries and about 20 ml coulis","all"],
- equip:["Small saucepan","Fine sieve","Squeeze bottle"],
- ing:[i("Frozen raspberries",30,"g",FRUIT),i("Fresh raspberries",15,"g",FRUIT),i("Caster sugar",4,"g",PANTRY,"all",{k:"Caster sugar"}),i("Lemon",0.05,"pc",FRUIT)],
- steps:["Coulis: simmer the frozen raspberries with the sugar for 5 minutes. Press through a fine sieve and add lemon juice to taste. Cool and refrigerate in a squeeze bottle.",
-  "Fresh berries: rinse gently in cold water, drain on kitchen paper and refrigerate in a single layer.",
-  "Service: a few dots or a swoosh of coulis and three fresh berries per plate."],
- plan:[["D-1","Make the coulis."],["D0-morning","Rinse and dry the fresh raspberries."],["D0-service","Plate the coulis and berries."]],
- veg:"No change.",
- preg:"Rinse the fresh berries thoroughly, or serve only the cooked coulis."},
+{id:"flageolet-beans",course:5,name:"Flageolets",
+ about:"Lichtgroene Franse flageolets, geweekt en langzaam romig gekookt, afgemaakt met olijfolie, veel peterselie en een paar druppels sherryazijn. Witte bonen bij eendenconfit is de klassieker uit de Gascogne, en ze geven vegetariërs hun eiwitten.",
+ yld:[100,"g gekookte bonen per gast, van 40 g gedroogd (200 g voor vegetariërs)","all"],
+ equip:["Grote kom om te weken","Grote pan","Brede pan","Fornuis"],
+ ing:[i("Gedroogde flageolets",40,"g",PANTRY),i("Wortel",5,"g",VEG),i("Sjalotten",8,"g",VEG),i("Knoflook",0.3,"clove",VEG,"all",{pack:HEAD}),i("Laurierblaadjes",0.1,"leaf",VEG),
+  i("Groentebouillon",60,"ml",PANTRY),i("Extra vierge olijfolie",5,"ml",PANTRY),i("Platte peterselie",0.06,"bunch",VEG),i("Sherryazijn",1.5,"ml",PANTRY),
+  i("Grote wegwerp dinerborden, stevig en ovenbestendig (incl. ca. 10% reserve)",1.1,"pc",DISP,"all",{opt:true}),
+  i("Gedroogde flageolets",40,"g",PANTRY,"veg"),i("Groentebouillon",60,"ml",PANTRY,"veg"),i("Extra vierge olijfolie",5,"ml",PANTRY,"veg"),i("Platte peterselie",0.06,"bunch",VEG,"veg")],
+ steps:["Week de bonen een nacht in ruim koud water. Ze worden ongeveer twee keer zo groot.",
+  "Giet af, bedek met vers water tot ongeveer 5 cm erboven en voeg de wortel in grote stukken, de helft van de sjalotten gehalveerd, de helft van de knoflook gekneusd en de laurier toe. Nog geen zout.",
+  "Laat heel zachtjes 45 tot 75 minuten sudderen, tot ze vanbinnen romig maar nog heel zijn. Begin na 40 minuten te proeven, de tijd hangt af van hoe oud de bonen zijn. Voeg in de laatste 10 minuten zout toe.",
+  "Haal de wortel, sjalot en laurier eruit. Laat de bonen in hun kookvocht afkoelen, zo blijven de velletjes heel, en bewaar ze daarin in de koelkast.",
+  "Middag van het diner: schep de bonen uit het vocht en houd wat ervan apart. Fruit in een brede pan de rest van de sjalot en knoflook, fijngehakt, in de helft van de olijfolie. Voeg de bonen en de bouillon toe en laat 5 minuten sudderen tot het romig is; prak een paar bonen om de saus te binden. Breng op smaak. Bewaar afgedekt in de koelkast, of in de pan op een koele plek als het diner binnen 2 uur begint.",
+  "Serveren: verwarm voorzichtig met een scheutje kookvocht tot het stoomt. Maak af met de rest van de olijfolie, veel gehakte peterselie en een paar druppels sherryazijn, en proef.",
+  "Weinig tijd: gebruik in plaats daarvan goede flageolets uit pot, ongeveer 100 g uitgelekt per gast. Spoel ze af en begin bij de stap van de middag."],
+ plan:[["D-2","'s Avonds de bonen in de week zetten."],["D-1","Bonen koken, laten afkoelen en in hun vocht in de koelkast zetten."],["D0-afternoon","Bonen afmaken met sjalot, knoflook en bouillon; afgedekt bewaren."],["D0-service","Verwarmen tot het stoomt; olijfolie, peterselie en sherryazijn erbij."]],
+ veg:"Al vegetarisch. Serveer een dubbele portie.",
+ preg:"Geen aanpassing. Verwarmen tot het stoomt."},
 
-{id:"hazelnut-praline",course:6,name:"Hazelnut praline",
- about:"Toasted hazelnuts in an amber caramel with flaky salt, crushed into a coarse crumble for crunch under the ice cream and over the crémeux.",
- yld:[10,"g, about a heaped teaspoon","all"],
- equip:["Oven 160 °C","Heavy saucepan","Baking paper or silicone mat","Food processor or rolling pin","Airtight jar"],
- ing:[i("Hazelnuts",10,"g",PANTRY),i("Caster sugar",8,"g",PANTRY,"all",{k:"Caster sugar"}),i("Flaky sea salt",null,"",PANTRY)],
- steps:["Toast the hazelnuts at 160 °C for 12 to 15 minutes and rub off the skins in a tea towel.",
-  "Melt the sugar in a heavy pan to an amber caramel without stirring, swirling the pan. Stir in the warm nuts, pour onto baking paper and sprinkle with flaky salt.",
-  "Cool completely, break up and pulse or crush into a coarse crumble, not a paste.",
-  "Store airtight in a dry place. It keeps for 2 weeks.",
-  "Service: a spoonful under the ice cream and a little over the crémeux."],
- plan:[["D-5","Make the praline and store airtight (up to 2 weeks ahead)."],["D0-service","Sprinkle at plating."]],
- veg:"No change.",preg:"No change."},
+{id:"butter-roasted-fennel",course:5,name:"In boter geroosterde venkel",
+ about:"Venkelkwarten de dag ervoor geroosterd terwijl ze met boter worden overgoten, en daarna in verse schuimende boter in de oven gekarameliseerd naast de eend.",
+ yld:[2,"venkelkwarten, ongeveer 120 g (4 kwarten voor vegetariërs)","all"],
+ equip:["Oven 190 °C, daarna 220 °C","2–3 grote ovenschalen","Aluminiumfolie","Arroseerlepel"],
+ ing:[i("Venkelknollen",0.5,"bulb",VEG),i("Boter",11,"g",DAIRY),i("Groentebouillon",15,"ml",PANTRY),i("Knoflook",0.2,"clove",VEG,"all",{pack:HEAD}),i("Citroen",0.1,"pc",FRUIT),i("Sinaasappel (onbehandeld)",0.1,"pc",FRUIT),
+  i("Venkelknollen",0.5,"bulb",VEG,"veg"),i("Boter",11,"g",DAIRY,"veg"),i("Groentebouillon",15,"ml",PANTRY,"veg")],
+ steps:["Maak de venkel schoon, bewaar het groen, en snijd elke knol in vieren door de wortel zodat de stukken bij elkaar blijven. Leg ze met de snijkant naar beneden in de ovenschalen.",
+  "Voeg ongeveer driekwart van de boter in stukjes toe, een scheutje bouillon, gekneusde knoflook en reepjes citroenschil.",
+  "Dek af met folie en rooster 25 minuten op 190 °C. Haal de folie eraf en rooster nog 20 tot 25 minuten, en schep elke 10 minuten de gesmolten boter over de venkel, tot hij zacht en goudbruin is.",
+  "Laat afkoelen in het boterige vocht en zet in dezelfde schalen in de koelkast.",
+  "Serveren: voeg de rest van de boter koud toe en zet de schalen ongeveer 15 minuten op 220 °C in de oven naast de eend. Overgiet twee keer terwijl de boter schuimt en begint te kleuren.",
+  "Maak af met een kneepje citroen, fijn geraspte sinaasappelschil en het gehakte venkelgroen. Het citroensap geeft frisheid, de sinaasappelrasp een feestelijke geur die de venkel verbindt met de eend en de portjus."],
+ plan:[["D-1","Roosteren en met boter overgieten, laten afkoelen in het vocht, in de koelkast zetten."],["D0-service","15 min op 220 °C met verse boter, twee keer overgieten, afmaken met citroen, sinaasappelrasp en venkelgroen."]],
+ veg:"Al vegetarisch (groentebouillon). Serveer een dubbele portie.",
+ preg:"Geen aanpassing."},
 
-{id:"quadrupel-ice-cream",course:6,name:"Quadrupel ice cream",
- about:"A custard ice cream flavoured with reduced Trappist quadrupel: caramel, dried fruit and a light bitterness next to the dark chocolate. A small quenelle of 35–40 g per guest.",
- yld:[1,"quenelle of 35–40 g","all"],
- equip:["Wide pan for reducing","Saucepan","Thermometer","Ice cream machine","Tray in the freezer"],
- ing:[i("Trappist quadrupel",16.5,"ml",DRINK,"nonpreg",{pack:BEER}),i("Whole milk",12.5,"ml",DAIRY),i("Whipping cream (35%)",12.5,"ml",DAIRY),
-  i("Egg yolks",0.25,"pc",DAIRY,"all",{k:"Eggs"}),i("Light muscovado sugar",4.5,"g",PANTRY),i("Golden syrup",1,"g",PANTRY),i("Sea salt",null,"",PANTRY),
-  i("Alcohol-free dark beer",16.5,"ml",DRINK,"preg",{pack:BEER})],
- steps:["Reduce the beer: simmer the quadrupel gently in a wide pan for 15 to 20 minutes, to about a third of its volume. Do not boil hard or it turns bitter. Cool.",
-  "Heat the milk, cream, golden syrup, a pinch of salt and half the sugar until steaming.",
-  "Whisk the yolks with the rest of the sugar until pale. Pour on a third of the hot milk while whisking and return everything to the pan.",
-  "Cook over low heat, stirring constantly, to 82 °C, until it coats the back of a spoon.",
-  "Strain into a bowl set over ice and stir in the reduced beer. Chill overnight.",
-  "Churn, then freeze for at least 4 hours. Without a machine, freeze in a shallow tray and stir thoroughly every 30 to 45 minutes, 3 or 4 times.",
-  "Pregnant guests: make a separate small batch the same way with reduced alcohol-free dark beer. A half batch is about the smallest that churns well.",
-  "On the afternoon of the dinner, shape quenelles onto a frozen tray lined with baking paper and keep them frozen. At plating, set each one on a little praline."],
- plan:[["D-3","Reduce the beer, make the custard, chill overnight."],["D-2","Churn and freeze."],["D0-afternoon","Shape quenelles onto a frozen tray."],["D0-service","Plate straight from the freezer on a little praline."]],
- veg:"No change.",
- preg:"Reduced beer still contains some alcohol. Serve the alcohol-free dark beer version."},
+{id:"port-jus",course:5,name:"Jus van port en rode wijn",
+ about:"Rode wijn en port ingekookt met sjalotten, daarna opnieuw ingekookt met eendenfond tot een glanzende jus, afgemaakt met koude boter. Ongeveer 50 ml per gast.",
+ yld:[50,"ml per bord, gerekend voor alle gasten","all"],
+ equip:["Brede pan met dikke bodem","Fijne zeef"],
+ ing:[i("Rode wijn, fruitig en droog",75,"ml",DRINK,"all",{pack:BOTTLE}),i("Ruby port",25,"ml",DRINK,"all",{pack:BOTTLE}),i("Eendenfond (of donkere kippenfond)",150,"ml",MEAT),
+  i("Sjalotten",8,"g",VEG),i("Tijm",0.03,"bunch",VEG),i("Boter",3,"g",DAIRY)],
+ steps:["Fruit de gesneden sjalotten in een beetje boter goudbruin. Voeg de rode wijn, port en tijm toe en kook in tot een kwart, een siroop, in ongeveer 30 tot 40 minuten.",
+  "Voeg de eendenfond toe en kook in met ongeveer twee derde, tot de jus een lepel bedekt, in 45 tot 60 minuten. Schep af en toe het schuim eraf.",
+  "Zeef, breng op smaak, laat afkoelen en zet in de koelkast.",
+  "Serveren: verwarm voorzichtig en klop van het vuur af de koude boter erdoor. Laat het daarna niet meer koken."],
+ plan:[["D-3","De jus maken. In de koelkast zetten."],["D0-service","Verwarmen en afmaken met koude boter."]],
+ veg:"Geen saus. De hoeveelheid jus is wel voor alle gasten gerekend.",
+ preg:"Geen saus: de jus bevat nog wat alcohol. De hoeveelheid is wel voor alle gasten gerekend."},
+
+/* ---- course 6 ---- */
+{id:"chocolate-cremeux",course:6,name:"Crémeux van pure chocolade",
+ about:"Een zijdezachte, opgestijfde chocoladecrème op basis van een crème anglaise die tot 82 °C wordt verhit, zodat hij veilig is voor alle gasten. Ongeveer 70 g per gast.",
+ yld:[70,"g per gast","all"],
+ equip:["Steelpan","Thermometer","Fijne zeef","Staafmixer","20 glaasjes of een bak"],
+ ing:[i("Pure chocolade 70%",20,"g",PANTRY),i("Slagroom (35%)",25,"ml",DAIRY),i("Volle melk",25,"ml",DAIRY),
+  i("Eidooiers",0.4,"pc",DAIRY,"all",{k:"Eieren"}),i("Fijne kristalsuiker",4,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),i("Zout",null,"",PANTRY)],
+ steps:["Hak de chocolade fijn in een hittebestendige kan.",
+  "Verwarm de melk en room. Klop de dooiers met de suiker en een snuf zout, schenk al kloppend een derde van de hete melk erbij en doe alles terug in de pan.",
+  "Verhit op laag vuur, al roerend, tot 82–84 °C.",
+  "Schenk in drie delen door een zeef over de chocolade en mix met een staafmixer, het mes helemaal onder, tot het glanst.",
+  "Verdeel over de glaasjes of giet in een bak voor quenelles. Druk vershoudfolie op het oppervlak en zet minstens 6 uur in de koelkast.",
+  "Serveren: haal hem 15 minuten voor het serveren uit de koelkast zodat hij zijdezacht is in plaats van stijf."],
+ plan:[["D-2","De crémeux maken en in de glaasjes laten opstijven."],["D0-service","15 min voor het serveren uit de koelkast."]],
+ veg:"Geen aanpassing.",
+ preg:"Veilig zoals beschreven: de dooiers worden verhit tot 82 °C."},
+
+{id:"raspberry",course:6,name:"Frambozencoulis en verse bessen",
+ about:"Een frisse frambozencoulis van diepvriesfruit plus een paar verse bessen per bord, tegenover de rijkheid van de chocolade.",
+ yld:[3,"verse bessen en ongeveer 20 ml coulis","all"],
+ equip:["Klein steelpannetje","Fijne zeef","Knijpfles"],
+ ing:[i("Diepvriesframbozen",30,"g",FRUIT),i("Verse frambozen",15,"g",FRUIT),i("Fijne kristalsuiker",4,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),i("Citroen",0.05,"pc",FRUIT)],
+ steps:["Coulis: laat de diepvriesframbozen 5 minuten met de suiker sudderen. Wrijf door een fijne zeef en voeg naar smaak citroensap toe. Laat afkoelen en bewaar in een knijpfles in de koelkast.",
+  "Verse bessen: spoel voorzichtig in koud water, laat uitlekken op keukenpapier en bewaar in één laag in de koelkast.",
+  "Serveren: een paar stippen of een veeg coulis en drie verse bessen per bord."],
+ plan:[["D-1","De coulis maken."],["D0-morning","De verse frambozen spoelen en drogen."],["D0-service","Coulis en bessen op het bord."]],
+ veg:"Geen aanpassing.",
+ preg:"Spoel de verse bessen grondig, of serveer alleen de gekookte coulis."},
+
+{id:"hazelnut-praline",course:6,name:"Hazelnootpraline",
+ about:"Geroosterde hazelnoten in een amberkleurige karamel met zeezoutvlokken, fijngestampt tot een grove crumble voor knapperigheid onder het ijs en over de crémeux.",
+ yld:[10,"g, ongeveer een volle theelepel","all"],
+ equip:["Oven 160 °C","Pan met dikke bodem","Bakpapier of siliconen bakmat","Keukenmachine of deegroller","Luchtdichte pot"],
+ ing:[i("Hazelnoten",10,"g",PANTRY),i("Fijne kristalsuiker",8,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),i("Zeezoutvlokken",null,"",PANTRY)],
+ steps:["Rooster de hazelnoten 12 tot 15 minuten op 160 °C en wrijf de velletjes eraf in een theedoek.",
+  "Smelt de suiker in een pan met dikke bodem tot een amberkleurige karamel, zonder te roeren maar door de pan te zwenken. Roer de warme noten erdoor, giet uit op bakpapier en bestrooi met zeezoutvlokken.",
+  "Laat helemaal afkoelen, breek in stukken en maal of stamp tot een grove crumble, geen pasta.",
+  "Bewaar luchtdicht op een droge plek. Blijft 2 weken goed.",
+  "Serveren: een lepel onder het ijs en een beetje over de crémeux."],
+ plan:[["D-5","De praline maken en luchtdicht bewaren (tot 2 weken van tevoren)."],["D0-service","Bij het opmaken erover strooien."]],
+ veg:"Geen aanpassing.",preg:"Geen aanpassing."},
+
+{id:"quadrupel-ice-cream",course:6,name:"Quadrupel-ijs",
+ about:"Een custardijs op smaak gebracht met ingekookte trappist quadrupel: karamel, gedroogd fruit en een lichte bitterheid naast de pure chocolade. Een kleine quenelle van 35–40 g per gast.",
+ yld:[1,"quenelle van 35–40 g","all"],
+ equip:["Brede pan om in te koken","Steelpan","Thermometer","IJsmachine","Bakplaat in de vriezer"],
+ ing:[i("Trappist quadrupel",16.5,"ml",DRINK,"nonpreg",{pack:BEER}),i("Volle melk",12.5,"ml",DAIRY),i("Slagroom (35%)",12.5,"ml",DAIRY),
+  i("Eidooiers",0.25,"pc",DAIRY,"all",{k:"Eieren"}),i("Lichte muscovadosuiker",4.5,"g",PANTRY),i("Goudsiroop (golden syrup)",1,"g",PANTRY),i("Zeezout",null,"",PANTRY),
+  i("Alcoholvrij donker bier",16.5,"ml",DRINK,"preg",{pack:BEER})],
+ steps:["Bier inkoken: laat de quadrupel 15 tot 20 minuten zachtjes sudderen in een brede pan, tot ongeveer een derde van het volume. Niet hard laten koken, anders wordt het bitter. Laat afkoelen.",
+  "Verwarm de melk, room, goudsiroop, een snuf zout en de helft van de suiker tot het stoomt.",
+  "Klop de dooiers met de rest van de suiker bleek. Schenk al kloppend een derde van de hete melk erbij en doe alles terug in de pan.",
+  "Verhit op laag vuur, al roerend, tot 82 °C, tot het de achterkant van een lepel bedekt.",
+  "Zeef in een kom op ijs en roer het ingekookte bier erdoor. Een nacht laten koelen.",
+  "Draai in de ijsmachine en vries daarna minstens 4 uur in. Zonder machine: vries in in een ondiepe bak en roer elke 30 tot 45 minuten goed door, 3 of 4 keer.",
+  "Zwangere gasten: maak op dezelfde manier een kleine aparte portie met ingekookt alcoholvrij donker bier. Een halve portie is ongeveer het kleinste dat goed draait.",
+  "Schep op de middag van het diner quenelles op een bevroren bakplaat met bakpapier en houd ze bevroren. Zet bij het opmaken elke quenelle op een beetje praline."],
+ plan:[["D-3","Bier inkoken, custard maken, een nacht laten koelen."],["D-2","Draaien en invriezen."],["D0-afternoon","Quenelles op een bevroren bakplaat scheppen."],["D0-service","Direct uit de vriezer op een beetje praline zetten."]],
+ veg:"Geen aanpassing.",
+ preg:"Ingekookt bier bevat nog wat alcohol. Serveer de versie met alcoholvrij donker bier."},
 ];
 
 /* The dessert (course 6) is made by someone else this year. It stays here and comes back by taking 6 out of PARKED; until then it is left out of the menu, planning, equipment and shopping list. */
 const PARKED=[6];
-const EXTRA_WINES=[{for:"Dessert, made by someone else; to be matched later",name:"A good port: Late Bottled Vintage (LBV) or a 10-year-old tawny",ml:100}];
+const EXTRA_WINES=[{for:"Dessert, gemaakt door iemand anders; later af te stemmen",name:"Een goede port: Late Bottled Vintage (LBV) of een 10 jaar oude tawny",ml:100}];
 const COURSES=ALL_COURSES.filter(k=>!PARKED.includes(k.n));
 const COMPS=ALL_COMPS.filter(c=>!PARKED.includes(c.course));
 const DESSERT_IDEAS=[
- ["Dark chocolate and red fruit","Bitter chocolate with raspberry or cherry and something crunchy, such as hazelnut praline. The original plan in this book was a dark chocolate crémeux in this style.","LBV port or Banyuls"],
- ["Caramel, nuts and baked fruit","Tarte tatin, poached or roasted pear with salted caramel, or a pecan or walnut tart. Warm, comforting and very Christmas.","10-year-old tawny port"],
- ["Winter spice and orange","Speculaas, cinnamon, clove and orange zest: a spiced cake or parfait with orange, or a compote of dried fruit.","10-year-old tawny port, or a quadrupel"],
- ["Coffee, caramel and abbey beer","A tiramisu-style dessert or a parfait with reduced quadrupel: roast, caramel, dried fruit and a gentle bitterness.","Tawny port, or a small glass of the quadrupel"],
- ["Fresh and light","Citrus, blood orange, yoghurt, or white chocolate with passion fruit: a lighter ending after the rich duck. Port is too heavy for this direction.","Change the wine: Sauternes or a late-harvest Riesling"]
+ ["Pure chocolade en rood fruit","Bittere chocolade met framboos of kers en iets knapperigs, zoals hazelnootpraline. Het oorspronkelijke plan in dit draaiboek was een crémeux van pure chocolade in deze stijl.","LBV-port of Banyuls"],
+ ["Karamel, noten en gebakken fruit","Tarte tatin, gepocheerde of geroosterde peer met gezouten karamel, of een pecan- of walnotentaart. Warm, troostend en echt kerst.","10 jaar oude tawny port"],
+ ["Winterspecerijen en sinaasappel","Speculaas, kaneel, kruidnagel en sinaasappelrasp: een kruidige cake of parfait met sinaasappel, of een compote van gedroogd fruit.","10 jaar oude tawny port, of een quadrupel"],
+ ["Koffie, karamel en abdijbier","Een dessert in tiramisustijl of een parfait met ingekookte quadrupel: geroosterd, karamel, gedroogd fruit en een zachte bitterheid.","Tawny port, of een klein glas van de quadrupel"],
+ ["Fris en licht","Citrus, bloedsinaasappel, yoghurt, of witte chocolade met passievrucht: een lichter einde na de rijke eend. Port is te zwaar voor deze richting.","Andere wijn: Sauternes of een late-oogst riesling"]
 ];
 const DESSERT_NOTES=[
- "It follows duck confit, beans and a creamy soup, so some acidity, freshness or a modest portion is welcome. Chestnut and truffle are already on the menu.",
- "Pregnant guests: no raw or lightly cooked eggs (classic mousse, tiramisu, raw-yolk parfait) unless the eggs are pasteurised, and no alcohol in parts that are not cooked.",
- "Vegetarian guests: gelatine is not vegetarian. Use agar-agar or a dessert that sets without it.",
- "The ovens are busy with the main course and the fridges are full on the day, so something made ahead that needs little space and no oven is easiest for the kitchen."
+ "Het volgt na eendenconfit, bonen en een romige soep, dus wat zuren, frisheid of een bescheiden portie is welkom. Kastanje en truffel staan al op het menu.",
+ "Zwangere gasten: geen rauwe of licht verhitte eieren (klassieke mousse, tiramisu, parfait met rauwe dooiers), tenzij de eieren gepasteuriseerd zijn, en geen alcohol in onderdelen die niet verhit worden.",
+ "Vegetarische gasten: gelatine is niet vegetarisch. Gebruik agar-agar of een dessert dat zonder opstijft.",
+ "De ovens zijn bezet met het hoofdgerecht en de koelkasten zijn op de dag zelf vol, dus iets dat vooraf gemaakt wordt, weinig ruimte inneemt en geen oven nodig heeft, is het makkelijkst voor de keuken."
 ];
 function parkedNote(){
   if(!PARKED.length) return "";
   const w=EXTRA_WINES[0], d=wineN(), b=Math.ceil(d*w.ml/750);
   return `<article class="course"><div class="numeral" aria-hidden="true">VI</div><div class="course-body">
-    <span class="eyebrow">Course 6 · placeholder · made by someone else</span>
+    <span class="eyebrow">Gang 6 · placeholder · gemaakt door iemand anders</span>
     <h2>Dessert</h2>
-    <p style="margin:0;max-width:64ch">The dessert is made by someone else, who decides what it will be. It is not in the planning, the equipment or the shopping list. Below are flavour directions that fit the rest of the menu, each with a matching wine.</p>
-    <div class="row"><span class="k">Ideas</span><div>${DESSERT_IDEAS.map(([t,x,wn])=>`<p style="margin:0 0 10px"><strong>${esc(t)}.</strong> ${esc(x)}<br><span class="muted">Wine: ${esc(wn)}</span></p>`).join("")}</div></div>
-    <div class="row"><span class="k">For the maker</span><ul style="margin:0;padding-left:1.2em"><li>For ${S.N} guests, of whom ${S.V} vegetarian and ${S.P} pregnant.</li>${DESSERT_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>
-    <div class="wine"><span class="k">Wine</span><div><strong>${esc(w.name)}</strong><span class="tag o">placeholder</span><br>To be matched once the dessert is known.</div><span class="k">Pour</span><div class="mono">${w.ml} ml × ${d} wine drinkers ≈ ${b} bottle${b===1?"":"s"}</div></div>
+    <p style="margin:0;max-width:64ch">Het dessert wordt gemaakt door iemand anders, die ook bepaalt wat het wordt. Het staat niet in de planning, de keukenspullen of de boodschappenlijst. Hieronder staan smaakrichtingen die bij de rest van het menu passen, elk met een bijpassende wijn.</p>
+    <div class="row"><span class="k">Ideeën</span><div>${DESSERT_IDEAS.map(([t,x,wn])=>`<p style="margin:0 0 10px"><strong>${esc(t)}.</strong> ${esc(x)}<br><span class="muted">Wijn: ${esc(wn)}</span></p>`).join("")}</div></div>
+    <div class="row"><span class="k">Voor de maker</span><ul style="margin:0;padding-left:1.2em"><li>Voor ${S.N} gasten, waarvan ${S.V} vegetarisch en ${S.P} zwanger.</li>${DESSERT_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>
+    <div class="wine"><span class="k">Wijn</span><div><strong>${esc(w.name)}</strong><span class="tag o">placeholder</span><br>Af te stemmen zodra het dessert bekend is.</div><span class="k">Schenken</span><div class="mono">${w.ml} ml × ${d} wijndrinkers ≈ ${flessen(b)}</div></div>
   </div></article>`;
 }
 
 /* ---------- state ---------- */
 const S={N:20,V:0,P:0,W:null,view:"agg",checked:{}};
 const wineN=()=>S.W==null?Math.max(0,S.N-S.P):Math.min(S.W,S.N);
-function load(){ try{ const d=JSON.parse(localStorage.getItem("kd-state")||"{}"); Object.assign(S,d); }catch(e){} }
-function save(){ try{ localStorage.setItem("kd-state",JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const d=JSON.parse(localStorage.getItem("kd-state-nl")||"{}"); Object.assign(S,d); }catch(e){} }
+function save(){ try{ localStorage.setItem("kd-state-nl",JSON.stringify(S)); }catch(e){} }
 function count(s){ const {N,V,P}=S; return ({all:N,nonveg:N-V,veg:V,preg:P,nonpreg:N-P,std:Math.max(0,N-V-P),vp:V+P})[s]; }
-const SCOPE_LABEL={nonveg:"guests eating meat",std:"guests eating the original",nonpreg:"guests who are not pregnant",veg:"vegetarian guests",preg:"pregnant guests",vp:"vegetarian and pregnant guests",all:"guests"};
+const SCOPE_LABEL={nonveg:"vleeseters",std:"gasten die het origineel eten",nonpreg:"gasten die niet zwanger zijn",veg:"vegetarische gasten",preg:"zwangere gasten",vp:"vegetarische en zwangere gasten",all:"gasten"};
 
 /* ---------- formatting ---------- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const trim=v=>String(+v.toFixed(2));
+const trim=v=>String(+v.toFixed(2)).replace(".",",");
 function fmt(q,u){
-  if(q==null) return "to taste";
+  if(q==null) return "naar smaak";
   if(q<=0) return "–";
   if(u==="g"||u==="ml"){
     if(q>=1000) return trim(Math.ceil(q/50)*50/1000)+(u==="g"?" kg":" L");
@@ -572,10 +543,10 @@ function fmt(q,u){
     return r+" "+u;
   }
   const n=Math.ceil(q-1e-9);
-  const names={pc:["",""],bunch:["bunch","bunches"],clove:["clove","cloves"],leaf:["leaf","leaves"],bulb:["bulb","bulbs"]}[u]||[u,u];
+  const names={pc:["",""],bunch:["bos","bossen"],clove:["teen","tenen"],leaf:["blad","blaadjes"],bulb:["knol","knollen"]}[u]||[u,u];
   return n+(names[0]?" "+(n===1?names[0]:names[1]):"");
 }
-function packHint(q,pack){ if(!pack||!q) return ""; const n=Math.ceil(q/pack.size-1e-9); return "≈ "+n+" "+pack.name+(n===1?"":"s"); }
+function packHint(q,pack){ if(!pack||!q) return ""; const n=Math.ceil(q/pack.size-1e-9); return "≈ "+n+" "+(n===1?pack.name:pack.pl); }
 const compById=id=>COMPS.find(c=>c.id===id);
 const courseOf=c=>COURSES.find(k=>k.n===c.course);
 const dayLabel=d=>(DAYS.find(x=>x[0]===d)||[d,d])[1];
@@ -583,65 +554,65 @@ const dayLabel=d=>(DAYS.find(x=>x[0]===d)||[d,d])[1];
 /* ---------- views ---------- */
 function vMenu(){
   const drinkers=wineN();
-  return `<div class="hero"><span class="eyebrow">Christmas dinner · ${COURSES.length} courses and dessert · ${S.N} guests · ≈ ${kg(COURSES.reduce((t,k)=>t+courseWeight(k.n),0))} of food</span>
+  return `<div class="hero"><span class="eyebrow">Kerstdiner · ${COURSES.length} gangen en dessert · ${S.N} gasten · ≈ ${kg(COURSES.reduce((t,k)=>t+courseWeight(k.n),0))} eten</span>
     <h1>Kerstdiner</h1>
-    <p class="lede">Almost everything on this menu is made one to four days ahead, so the evening itself is mostly reheating, crisping and plating. Open a course for its components, and a component for the full recipe, its timing and its own shopping list.</p></div>
+    <p class="lede">Bijna alles op dit menu wordt één tot vier dagen van tevoren gemaakt, dus de avond zelf is vooral opwarmen, krokant maken en opmaken. Open een gang voor de onderdelen, en een onderdeel voor het volledige recept, de timing en de eigen boodschappenlijst.</p></div>
   <div>${COURSES.map(k=>{
     const parts=COMPS.filter(c=>c.course===k.n);
     const bottles=Math.ceil(drinkers*k.wine.ml/750);
     return `<article class="course">
       <div class="numeral" aria-hidden="true">${k.roman}</div>
       <div class="course-body">
-        <span class="eyebrow">Course ${k.n}</span>
+        <span class="eyebrow">Gang ${k.n}</span>
         <h2><a href="#course-${k.n}">${esc(k.title)}</a></h2>
         <p style="margin:0;max-width:64ch">${esc(k.desc)}</p>
-        <div class="row"><span class="k">Portion</span><div>${esc(PORTIONS[k.n])}</div></div>
-        <div class="row"><span class="k">Weight</span><div>${weightLine(k.n)}</div></div>
+        <div class="row"><span class="k">Portie</span><div>${esc(PORTIONS[k.n])}</div></div>
+        <div class="row"><span class="k">Gewicht</span><div>${weightLine(k.n)}</div></div>
         <div class="parts">${parts.map(c=>`<a href="#${c.id}">${esc(c.name)}</a>`).join("")}</div>
         <div class="wine">
-          <span class="k">Wine</span><div><strong>${esc(k.wine.name)}</strong><br>${esc(k.wine.why)}</div>
-          <span class="k">If unavailable</span><div>${k.wine.alt.map(esc).join("<br>")}</div>
-          <span class="k">Pour</span><div class="mono">${k.wine.ml} ml × ${drinkers} wine drinkers ≈ ${bottles} bottle${bottles===1?"":"s"}</div>
+          <span class="k">Wijn</span><div><strong>${esc(k.wine.name)}</strong><br>${esc(k.wine.why)}</div>
+          <span class="k">Niet te krijgen</span><div>${k.wine.alt.map(esc).join("<br>")}</div>
+          <span class="k">Schenken</span><div class="mono">${k.wine.ml} ml × ${drinkers} wijndrinkers ≈ ${flessen(bottles)}</div>
         </div>
-        <a class="more" href="#course-${k.n}">Open course ${k.roman} →</a>
+        <a class="more" href="#course-${k.n}">Open gang ${k.roman} →</a>
       </div></article>`;}).join("")}</div>${parkedNote()}`;
 }
 
 function timeline(plan){ return `<ul class="timeline">${plan.map(([d,t])=>`<li><span class="day">${DAYCODE[d]}</span><span>${esc(t)}</span></li>`).join("")}</ul>`; }
-function adj(c){ return `<div class="adj"><div class="v"><b>Vegetarian</b>${esc(c.veg)}</div><div class="p"><b>Pregnant</b>${esc(c.preg)}</div></div>`; }
+function adj(c){ return `<div class="adj"><div class="v"><b>Vegetarisch</b>${esc(c.veg)}</div><div class="p"><b>Zwanger</b>${esc(c.preg)}</div></div>`; }
 
 function vCourse(n){
   const k=COURSES.find(x=>x.n===n); if(!k) return vMenu();
   const parts=COMPS.filter(c=>c.course===n);
   const prev=COURSES.find(x=>x.n===n-1), next=COURSES.find(x=>x.n===n+1);
-  return `<div class="crumbs"><a href="#menu">Menu</a> / Course ${k.roman}</div>
-  <div class="hero"><span class="eyebrow">Course ${k.n} of ${COURSES.length} · ${parts.length} components</span><h1>${esc(k.title)}</h1><p class="lede">${esc(k.desc)}</p></div>
-  <div class="row"><span class="k">Portion per guest</span><div>${esc(PORTIONS[k.n])}</div></div>
-  <div class="row"><span class="k">Weight</span><div>${weightLine(k.n)}</div></div>
-  <div class="wine"><span class="k">Wine</span><div><strong>${esc(k.wine.name)}</strong>. ${esc(k.wine.why)} If you can't find it: ${k.wine.alt.map(esc).join("; ")}.</div></div>
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Gang ${k.roman}</div>
+  <div class="hero"><span class="eyebrow">Gang ${k.n} van ${COURSES.length} · ${parts.length} onderdelen</span><h1>${esc(k.title)}</h1><p class="lede">${esc(k.desc)}</p></div>
+  <div class="row"><span class="k">Portie per gast</span><div>${esc(PORTIONS[k.n])}</div></div>
+  <div class="row"><span class="k">Gewicht</span><div>${weightLine(k.n)}</div></div>
+  <div class="wine"><span class="k">Wijn</span><div><strong>${esc(k.wine.name)}</strong>. ${esc(k.wine.why)} Niet te krijgen: ${k.wine.alt.map(esc).join("; ")}.</div></div>
   ${parts.map(c=>`<article class="comp">
-      <h3><a href="#${c.id}">${esc(c.name)} →</a>${c.opt?'<span class="tag o">optional</span>':""}</h3>
+      <h3><a href="#${c.id}">${esc(c.name)} →</a>${c.opt?'<span class="tag o">optioneel</span>':""}</h3>
       <p style="margin:0">${esc(c.about)}</p>
-      <div class="row"><span class="k">Portion</span><div>${esc(c.yld[0]+" "+c.yld[1])}</div></div>
-      <div class="row"><span class="k">When</span>${timeline(c.plan)}</div>
-      <div class="row"><span class="k">Equipment</span><div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div></div>
-      <div class="row"><span class="k">Main items</span><div>${[...new Set(c.ing.filter(x=>x.q!=null&&!x.opt&&!["veg","preg","vp"].includes(x.s)).map(x=>x.n))].map(esc).join(", ")}</div></div>
+      <div class="row"><span class="k">Portie</span><div>${esc(c.yld[0]+" "+c.yld[1])}</div></div>
+      <div class="row"><span class="k">Wanneer</span>${timeline(c.plan)}</div>
+      <div class="row"><span class="k">Keukenspullen</span><div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div></div>
+      <div class="row"><span class="k">Hoofdingrediënten</span><div>${[...new Set(c.ing.filter(x=>x.q!=null&&!x.opt&&x.c!==DISP&&!["veg","preg","vp"].includes(x.s)).map(x=>x.n))].map(esc).join(", ")}</div></div>
       ${adj(c)}
     </article>`).join("")}
-  <div class="pager">${prev?`<a href="#course-${prev.n}">← ${esc(prev.title)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#course-${next.n}">${esc(next.title)} →</a>`:`<a href="#planning">Full planning →</a>`}</div>`;
+  <div class="pager">${prev?`<a href="#course-${prev.n}">← ${esc(prev.title)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#course-${next.n}">${esc(next.title)} →</a>`:`<a href="#planning">Volledige planning →</a>`}</div>`;
 }
 
 function ingTable(c){
-  const groups=[["base",x=>!["veg","preg","vp"].includes(x.s),"Ingredients",""],["vp",x=>x.s==="vp","Extra for vegetarian and pregnant guests","v"],["veg",x=>x.s==="veg","Extra for vegetarian guests","v"],["preg",x=>x.s==="preg","For pregnant guests","p"]];
+  const groups=[["base",x=>!["veg","preg","vp"].includes(x.s),"Ingrediënten",""],["vp",x=>x.s==="vp","Extra voor vegetarische en zwangere gasten","v"],["veg",x=>x.s==="veg","Extra voor vegetarische gasten","v"],["preg",x=>x.s==="preg","Voor zwangere gasten","p"]];
   let rows="";
   for(const [key,f,label,cls] of groups){
     const items=c.ing.filter(f); if(!items.length) continue;
     if(key!=="base"){ const n=count(key); rows+=`<tr class="grp ${cls}"><td colspan="2">${label} (${n})</td></tr>`; }
     for(const x of items){
       const n=count(x.s), tot=x.q==null?null:x.q*n;
-      let q=x.q==null?"to taste":(n>0?fmt(tot,x.u):fmt(x.q,x.u)+" per guest");
+      let q=x.q==null?"naar smaak":(n>0?fmt(tot,x.u):fmt(x.q,x.u)+" per gast");
       const hint=x.pack&&n>0?packHint(tot,x.pack):"";
-      const sub=[x.opt?"optional":"",(key==="base"&&x.s!=="all")?`only for the ${n} ${SCOPE_LABEL[x.s]}`:"",hint].filter(Boolean).join(" · ");
+      const sub=[x.opt?"optioneel":"",(key==="base"&&x.s!=="all")?`alleen voor de ${n} ${SCOPE_LABEL[x.s]}`:"",hint].filter(Boolean).join(" · ");
       rows+=`<tr><td>${esc(x.n)}${sub?`<div class="sub">${esc(sub)}</div>`:""}</td><td class="q">${q}</td></tr>`;
     }
   }
@@ -654,34 +625,34 @@ function vComp(id){
   const yn=count(c.yld[2]);
   const steps=c.steps.map(s=>{
     let tag="";
-    if(/^Vegetarian/.test(s)) tag=`<span class="tag v">veg</span>`;
-    if(/^Pregnant/.test(s)) tag=`<span class="tag p">pregnant</span>`;
+    if(/^Vegetari/.test(s)) tag=`<span class="tag v">veg</span>`;
+    if(/^Zwanger/.test(s)) tag=`<span class="tag p">zwanger</span>`;
     return `<li>${tag}${esc(s)}</li>`;}).join("");
-  return `<div class="crumbs"><a href="#menu">Menu</a> / <a href="#course-${k.n}">Course ${k.roman} · ${esc(k.title)}</a> / ${esc(c.name)}</div>
-  <div class="hero"><span class="eyebrow">Recipe · course ${k.n}</span><h1>${esc(c.name)}</h1><p class="lede">${esc(c.about)}</p></div>
+  return `<div class="crumbs"><a href="#menu">Menu</a> / <a href="#course-${k.n}">Gang ${k.roman} · ${esc(k.title)}</a> / ${esc(c.name)}</div>
+  <div class="hero"><span class="eyebrow">Recept · gang ${k.n}</span><h1>${esc(c.name)}</h1><p class="lede">${esc(c.about)}</p></div>
   <div class="facts">
-    <div><span class="eyebrow">Serves</span><span>${yn} guests</span></div>
-    <div><span class="eyebrow">Portion</span><span>${esc(c.yld[0]+" "+c.yld[1])}</span></div>
-    <div><span class="eyebrow">Starts</span><span class="mono">${DAYCODE[c.plan[0][0]]}</span></div>
+    <div><span class="eyebrow">Voor</span><span>${yn} gasten</span></div>
+    <div><span class="eyebrow">Portie</span><span>${esc(c.yld[0]+" "+c.yld[1])}</span></div>
+    <div><span class="eyebrow">Begint</span><span class="mono">${DAYCODE[c.plan[0][0]]}</span></div>
   </div>
   <div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>
   <div class="two">
-    <section><h2>Shopping list</h2><p class="muted" style="margin:0;font-size:.85rem">For ${S.N} guests, ${S.V} vegetarian, ${S.P} pregnant. Rounded up.</p>${ingTable(c)}</section>
-    <section><h2>Day by day</h2>${c.plan.map(([d,t])=>`<div><div class="eyebrow" style="color:var(--accent)">${esc(dayLabel(d))}</div><div>${esc(t)}</div></div>`).join("")}</section>
+    <section><h2>Boodschappenlijst</h2><p class="muted" style="margin:0;font-size:.85rem">Voor ${S.N} gasten, ${S.V} vegetarisch, ${S.P} zwanger. Naar boven afgerond.</p>${ingTable(c)}</section>
+    <section><h2>Per dag</h2>${c.plan.map(([d,t])=>`<div><div class="eyebrow" style="color:var(--accent)">${esc(dayLabel(d))}</div><div>${esc(t)}</div></div>`).join("")}</section>
   </div>
-  <section><h2>Method</h2><ol class="steps">${steps}</ol></section>
-  <section><h2>Adjustments</h2>${adj(c)}</section>
-  <div class="pager">${prev?`<a href="#${prev.id}">← ${esc(prev.name)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#${next.id}">${esc(next.name)} →</a>`:`<a href="#shopping">Shopping list →</a>`}</div>`;
+  <section><h2>Bereiding</h2><ol class="steps">${steps}</ol></section>
+  <section><h2>Aanpassingen</h2>${adj(c)}</section>
+  <div class="pager">${prev?`<a href="#${prev.id}">← ${esc(prev.name)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#${next.id}">${esc(next.name)} →</a>`:`<a href="#shopping">Boodschappenlijst →</a>`}</div>`;
 }
 
 function vPlanning(){
   const byDay=DAYS.map(([d,l])=>[d,l,COMPS.flatMap(c=>c.plan.filter(p=>p[0]===d).map(p=>({c,t:p[1]})))]).filter(x=>x[2].length);
   return `<div class="crumbs"><a href="#menu">Menu</a> / Planning</div>
-  <div class="hero"><span class="eyebrow">Every component, by day</span><h1>Planning</h1>
-  <p class="lede">D0 is the day of the dinner. The busiest prep days are D-3 (confit and jus) and D-1 (most garnishes and sides). D-1 is a full day, so start early.</p></div>
+  <div class="hero"><span class="eyebrow">Alle onderdelen, per dag</span><h1>Planning</h1>
+  <p class="lede">D0 is de dag van het diner. De drukste voorbereidingsdagen zijn D-3 (confit en jus) en D-1 (de meeste garnituren en bijgerechten). D-1 is een volle dag, dus begin vroeg.</p></div>
   ${byDay.map(([d,l,tasks])=>`<div class="dayblock"><h3><span class="mono">${DAYCODE[d]}</span>${esc(l)}</h3>
     <ul class="tasks">${tasks.map(({c,t})=>`<li><a href="#${c.id}">${esc(c.name)}</a><span>${esc(t)}</span></li>`).join("")}</ul>
-    ${d==="D0-service"?`<div class="callout"><strong>Ovens during service.</strong> The welcome gougères and the rösti follow each other in two ovens, and the main course needs two ovens at once. The minute-by-minute oven planning is on the <a href="#equipment">Equipment</a> page.</div>`:""}
+    ${d==="D0-service"?`<div class="callout"><strong>Ovens tijdens het diner.</strong> De gougères bij binnenkomst en de rösti volgen elkaar op in twee ovens, en het hoofdgerecht heeft twee ovens tegelijk nodig. De ovenplanning per minuut staat op de pagina <a href="#equipment">Keukenspullen</a>.</div>`:""}
   </div>`).join("")}`;
 }
 
@@ -705,131 +676,129 @@ function vShopping(){
   if(S.view==="agg"){
     const all=aggregate();
     for(const cat of CATS){
-      const items=all.filter(a=>a.c===cat).sort((a,b)=>(a.q===null)-(b.q===null)||a.n.localeCompare(b.n));
+      const items=all.filter(a=>a.c===cat).sort((a,b)=>(a.q===null)-(b.q===null)||a.n.localeCompare(b.n,"nl"));
       if(!items.length) continue;
       body+=`<tr><td colspan="3" class="cat">${esc(cat)}</td></tr>`;
       for(const a of items){
         const key="agg:"+a.n+"|"+a.u, done=!!S.checked[key];
-        body+=`<tr class="${done?"done":""}"><td class="c"><input type="checkbox" data-key="${esc(key)}" ${done?"checked":""} aria-label="Bought ${esc(a.n)}"></td>
-          <td>${esc(a.n)}${a.opt?'<span class="tag o">optional</span>':""}<div class="used">${usesText(a)}</div></td>
+        body+=`<tr class="${done?"done":""}"><td class="c"><input type="checkbox" data-key="${esc(key)}" ${done?"checked":""} aria-label="${esc(a.n)} gekocht"></td>
+          <td>${esc(a.n)}${a.opt?'<span class="tag o">optioneel</span>':""}<div class="used">${usesText(a)}</div></td>
           <td class="q">${fmt(a.q,a.u)}${a.pack&&a.q?`<div class="used">${packHint(a.q,a.pack)}</div>`:""}</td></tr>`;
       }
     }
   } else {
     for(const k of COURSES){
-      body+=`<tr><td colspan="3" class="cat">Course ${k.roman} · ${esc(k.title)}</td></tr>`;
+      body+=`<tr><td colspan="3" class="cat">Gang ${k.roman} · ${esc(k.title)}</td></tr>`;
       for(const c of COMPS.filter(c=>c.course===k.n)){
         body+=`<tr><td colspan="3" style="padding-top:14px"><a href="#${c.id}"><strong>${esc(c.name)}</strong></a></td></tr>`;
         for(const x of c.ing){
           const n=count(x.s); if(x.q!=null&&n<=0) continue;
           const key="cmp:"+c.id+":"+x.n+":"+x.s, done=!!S.checked[key];
           const who=x.s==="all"?"":`<div class="used">${esc(SCOPE_LABEL[x.s])} (${n})</div>`;
-          body+=`<tr class="${done?"done":""}"><td class="c"><input type="checkbox" data-key="${esc(key)}" ${done?"checked":""} aria-label="Bought ${esc(x.n)}"></td>
-            <td>${esc(x.n)}${x.opt?'<span class="tag o">optional</span>':""}${who}</td><td class="q">${x.q==null?"to taste":fmt(x.q*n,x.u)}</td></tr>`;
+          body+=`<tr class="${done?"done":""}"><td class="c"><input type="checkbox" data-key="${esc(key)}" ${done?"checked":""} aria-label="${esc(x.n)} gekocht"></td>
+            <td>${esc(x.n)}${x.opt?'<span class="tag o">optioneel</span>':""}${who}</td><td class="q">${x.q==null?"naar smaak":fmt(x.q*n,x.u)}</td></tr>`;
         }
       }
     }
   }
-  const wine=COURSES.map(k=>{const b=Math.ceil(drinkers*k.wine.ml/750);return `<tr><td class="c"></td><td>${esc(k.wine.name)}<div class="used">Course ${k.roman} · ${k.wine.ml} ml per glass · ${drinkers} wine drinkers</div></td><td class="q">${b} bottle${b===1?"":"s"}</td></tr>`;}).join("")+EXTRA_WINES.map(x=>{const b=Math.ceil(drinkers*x.ml/750);return `<tr><td class="c"></td><td>${esc(x.name)}<span class="tag o">placeholder</span><div class="used">${esc(x.for)} · ${x.ml} ml per glass · ${drinkers} wine drinkers</div></td><td class="q">${b} bottle${b===1?"":"s"}</td></tr>`;}).join("");
-  return `<div class="crumbs"><a href="#menu">Menu</a> / Shopping list</div>
-  <div class="hero"><span class="eyebrow">${S.N} guests · ${S.V} vegetarian · ${S.P} pregnant</span><h1>Shopping list</h1>
-  <p class="lede">Everything for the whole menu, rounded up. Tick items off as you buy them; the ticks are remembered in this browser.</p></div>
+  const wine=COURSES.map(k=>{const b=Math.ceil(drinkers*k.wine.ml/750);return `<tr><td class="c"></td><td>${esc(k.wine.name)}<div class="used">Gang ${k.roman} · ${k.wine.ml} ml per glas · ${drinkers} wijndrinkers</div></td><td class="q">${flessen(b)}</td></tr>`;}).join("")+EXTRA_WINES.map(x=>{const b=Math.ceil(drinkers*x.ml/750);return `<tr><td class="c"></td><td>${esc(x.name)}<span class="tag o">placeholder</span><div class="used">${esc(x.for)} · ${x.ml} ml per glas · ${drinkers} wijndrinkers</div></td><td class="q">${flessen(b)}</td></tr>`;}).join("");
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Boodschappenlijst</div>
+  <div class="hero"><span class="eyebrow">${S.N} gasten · ${S.V} vegetarisch · ${S.P} zwanger</span><h1>Boodschappenlijst</h1>
+  <p class="lede">Alles voor het hele menu, naar boven afgerond. Vink af wat je gekocht hebt; de vinkjes worden in deze browser onthouden.</p></div>
   <div class="toolbar">
-    <div class="seg" role="group" aria-label="Group the list">
-      <button type="button" data-view="agg" aria-pressed="${S.view==="agg"}">By ingredient</button>
-      <button type="button" data-view="cmp" aria-pressed="${S.view==="cmp"}">By component</button>
+    <div class="seg" role="group" aria-label="Lijst groeperen">
+      <button type="button" data-view="agg" aria-pressed="${S.view==="agg"}">Per ingrediënt</button>
+      <button type="button" data-view="cmp" aria-pressed="${S.view==="cmp"}">Per onderdeel</button>
     </div>
-    <button type="button" class="linkbtn" id="clear">Clear all ticks</button>
+    <button type="button" class="linkbtn" id="clear">Alle vinkjes wissen</button>
   </div>
   <div class="tablewrap"><table class="shop">${body}</table></div>
-  <section><h2>Wine for the table</h2><p class="muted" style="margin:0;font-size:.88rem">Based on ${drinkers} wine drinkers, set in the guest bar. Add a bottle per course if you like a margin.</p>
+  <section><h2>Wijn voor aan tafel</h2><p class="muted" style="margin:0;font-size:.88rem">Gebaseerd op ${drinkers} wijndrinkers, ingesteld in de gastenbalk. Neem eventueel een fles per gang extra als marge.</p>
   <div class="tablewrap"><table class="shop">${wine}</table></div></section>`;
 }
 
 /* ---------- equipment ---------- */
 const EQUIP=[
- ["Heat and cold",[
-  ["Home ovens","3 (minimum 2)","See the oven planning above.",[]],
-  ["Hob burners","4 at once, 6 is comfortable","Course IV: velouté and duxelles. Course V: flageolet beans, jus, vegetarian jus and grape jus. A plug-in induction plate solves a shortage.",["chestnut-veloute","mushroom-duxelles","flageolet-beans","port-jus"]],
-  ["Fridge space","about 2 full fridges","From D-3 on: duck in its fat, 3 L of soup, fennel dishes, beans in their liquid, jus and the beef. A cold garage or cool boxes with ice packs help.",["duck-confit","chestnut-veloute","butter-roasted-fennel"]],
-  ["Charcoal smoker","1","Hot-smoking the trout on D-1 at 90–110 °C.",["smoked-trout"]],
-  ["Freezer space","1 shelf, optional","The gougères, if you bake and freeze them ahead.",["comte-gougeres"]]]],
- ["Pots and pans",[
-  ["Large pot, 8 L","1","Velouté. On other days also for the potatoes and blanching tomatoes.",["chestnut-veloute","potato-rosti","tomato-tartare"]],
-  ["Heavy saucepan, 2–3 L","1","Choux dough.",["comte-gougeres"]],
-  ["Wide heavy saucepan (sauteuse)","1","Reducing the jus.",["port-jus"]],
-  ["Small saucepans","3","Vegetarian jus, grape jus, mustard seeds, frying sage.",["port-jus","tomato-tartare","crispy-sage"]],
-  ["Large frying pans, 28 cm","2","Rösti and duxelles.",["potato-rosti","mushroom-duxelles"]]]],
- ["Oven ware",[
-  ["Baking trays","4","Gougères (2), rösti, later brioche. Also tuiles.",["comte-gougeres","potato-rosti","tomato-tartare"]],
-  ["Wire racks that fit the trays","3","Rösti and duck (2).",["potato-rosti","duck-confit"]],
-  ["Deep roasting dishes","2","Duck confit, legs fully covered in fat.",["duck-confit"]],
-  ["Large roasting dishes","3","Fennel, 15–20 quarters per dish.",["butter-roasted-fennel"]]]],
- ["Tools",[
-  ["Probe thermometer","1","Trout core 63 °C, duck core 75 °C.",["smoked-trout","duck-confit"]],
-  ["Frying or sugar thermometer","1","Oil at 170 °C for the sage.",["crispy-sage"]],
-  ["Stick blender","1","Velouté.",["chestnut-veloute"]],
-  ["Food processor","1","Duxelles.",["mushroom-duxelles"]],
-  ["Stand mixer","optional","Beating the eggs into the choux.",["comte-gougeres"]],
-  ["Fine sieves","2","Velouté and jus.",["chestnut-veloute","port-jus"]],
-  ["Coarse grater","1","Rösti.",["potato-rosti"]],
-  ["Piping bags, 1 cm and small nozzle","3","Gougères and truffle cream.",["comte-gougeres"]],
-  ["Ring moulds, 6–7 cm","2","Beef and tomato tartare.",["beef-tartare","tomato-tartare"]],
-  ["Separate board and knife for raw beef","1","Food safety.",["beef-tartare"]],
-  ["Airtight containers and jars","6","Gougères, tuiles, sage, mustard seeds.",["comte-gougeres","tomato-tartare","crispy-sage"]],
-  ["Baking paper, foil, cling film, kitchen paper","rolls","",[]]]],
- ["Serving",[
-  ["Trays and cocktail napkins for the welcome gougères","#","",[]],
-  ["Small plates for the rösti","#","",[]],
-  ["Plates for the tartare","#","",[]],
-  ["Soup bowls","#","Warmed in oven C. Plus a jug to pour the soup at the table.",[]],
-  ["Dinner plates","#","Warmed in oven C.",[]],
-  ["Wine glasses","W","Per wine drinker: flute, white and red. Or fewer types, rinsed between courses.",[]],
-  ["Water glasses","#","",[]]]]
+ ["Warmte en kou",[
+  ["Ovens","3 (minimaal 2)","Zie de ovenplanning hierboven.",[]],
+  ["Kookpitten","4 tegelijk, 6 is comfortabel","Gang IV: velouté en duxelles. Gang V: flageolets en jus. Een losse inductieplaat lost een tekort op.",["chestnut-veloute","mushroom-duxelles","flageolet-beans","port-jus"]],
+  ["Koelkastruimte","ongeveer 2 volle koelkasten","Vanaf D-3: eend in het vet, 3 L soep, schalen venkel, bonen in hun vocht, jus en het rundvlees. Een koude garage of koelboxen met koelelementen helpen.",["duck-confit","chestnut-veloute","butter-roasted-fennel"]],
+  ["Houtskoolrookoven","1","De forel warm roken op D-1 op 90–110 °C.",["smoked-trout"]],
+  ["Vriezerruimte","1 plank, optioneel","De gougères, als je ze vooraf bakt en invriest.",["comte-gougeres"]]]],
+ ["Pannen",[
+  ["Grote pan, 8 L","1","Velouté. Op andere dagen ook voor de aardappels en het blancheren van tomaten.",["chestnut-veloute","potato-rosti","tomato-tartare"]],
+  ["Pan met dikke bodem, 2–3 L","1","Soezendeeg.",["comte-gougeres"]],
+  ["Brede pan met dikke bodem (sauteuse)","1","De jus inkoken.",["port-jus"]],
+  ["Kleine steelpannetjes","2","Mosterdzaadjes, salie frituren.",["tomato-tartare","crispy-sage"]],
+  ["Grote koekenpannen, 28 cm","2","Rösti en duxelles.",["potato-rosti","mushroom-duxelles"]]]],
+ ["Ovenspullen",[
+  ["Bakplaten","4","Gougères (2), rösti, later brioche. Ook de tuiles.",["comte-gougeres","potato-rosti","tomato-tartare"]],
+  ["Roosters die op de bakplaten passen","3","Rösti en eend (2).",["potato-rosti","duck-confit"]],
+  ["Diepe ovenschalen","2","Eendenconfit, bouten helemaal onder het vet.",["duck-confit"]],
+  ["Grote ovenschalen","3","Venkel, 15–20 kwarten per schaal.",["butter-roasted-fennel"]]]],
+ ["Gereedschap",[
+  ["Kernthermometer","1","Forel kern 63 °C, eend kern 75 °C.",["smoked-trout","duck-confit"]],
+  ["Frituur- of suikerthermometer","1","Olie op 170 °C voor de salie.",["crispy-sage"]],
+  ["Staafmixer","1","Velouté.",["chestnut-veloute"]],
+  ["Keukenmachine","1","Duxelles.",["mushroom-duxelles"]],
+  ["Standmixer","optioneel","De eieren door het soezendeeg kloppen.",["comte-gougeres"]],
+  ["Fijne zeven","2","Velouté en jus.",["chestnut-veloute","port-jus"]],
+  ["Grove rasp","1","Rösti.",["potato-rosti"]],
+  ["Spuitzakken, spuitmondje 1 cm en klein","3","Gougères en truffelcrème.",["comte-gougeres"]],
+  ["Ringvormen, 6–7 cm","2","Runder- en tomatentartaar.",["beef-tartare","tomato-tartare"]],
+  ["Aparte snijplank en mes voor rauw rundvlees","1","Voedselveiligheid.",["beef-tartare"]],
+  ["Luchtdichte bakken en potten","6","Gougères, tuiles, salie, mosterdzaadjes.",["comte-gougeres","tomato-tartare","crispy-sage"]],
+  ["Bakpapier, aluminiumfolie, vershoudfolie, keukenpapier","rollen","",[]]]],
+ ["Serveren",[
+  ["Dienbladen en cocktailservetten voor de gougères bij binnenkomst","#","",[]],
+  ["Kleine bordjes voor de rösti","#","Of wegwerp: staat optioneel op de boodschappenlijst.",["potato-rosti"]],
+  ["Borden voor de tartaar","#","Of wegwerp: staat optioneel op de boodschappenlijst.",["tomato-tartare"]],
+  ["Soepkommen","wegwerp","Staan op de boodschappenlijst. Wil je ze in oven C op 70 °C voorverwarmen, kies dan een ovenbestendige soort (bijvoorbeeld bagasse/suikerriet), geen plastic of gecoat karton. Plus een kan om de soep aan tafel te schenken.",["chestnut-veloute"]],
+  ["Dinerborden","#","Opgewarmd in oven C. Of wegwerp (optioneel op de boodschappenlijst): kies dan een stevige, ovenbestendige soort zoals bagasse, want de eend met jus is zwaar en vet, en de borden gaan op 70 °C de oven in.",["flageolet-beans"]],
+  ["Wijnglazen","W","Per wijndrinker: wit en rood, of één soort die tussen de gangen wordt omgespoeld. De champagneglazen zijn wegwerp en staan op de boodschappenlijst.",["comte-gougeres"]],
+  ["Waterglazen","#","",[]]]]
 ];
 const OVENPLAN=[
- ["T−25","","Heat to 180 °C","","Guests arrive around T0",false],
- ["T−5","","Gougères, 5 min","","",true],
- ["T0","Heat to 200 °C","Keep at 180 °C for a second round","","Welcome: gougères with Champagne",false],
- ["T+15","Rösti on a rack, 10 min, with the pregnant guests' trout","","","Guests sit down",true],
- ["T+25","Off","Off","","Top the rösti and serve course II",false],
- ["T+55","","","70 °C, soup bowls in","Serve course III (brioche toasted in the afternoon)",false],
- ["T+85","Heat to 220 °C","Heat to 220 °C","Bowls out, dinner plates in","Serve course IV",false],
- ["T+100","Duck, 2 trays on 2 shelves, 25 min","","Dinner plates","Swap the duck trays halfway",true],
- ["T+110","Duck","Fennel, 2–3 dishes, 15 min, baste twice","Dinner plates","",true],
- ["T+125","Duck out, rest 3 min","Fennel out","Plates out","Plate the main course",true],
- ["T+130","Off","Off","Off","Serve course V.",false]
+ ["T−25","","Opwarmen tot 180 °C","","Gasten komen rond T0",false],
+ ["T−7","","Gougères, 7 min","","",true],
+ ["T0","Opwarmen tot 200 °C","Op 180 °C houden voor late gasten en de reserve","","Welkom: gougères met champagne",false],
+ ["T+15","Rösti op een rooster, 10 min, met de forel voor zwangere gasten","","","Gasten gaan aan tafel",true],
+ ["T+25","Uit","Uit","","Rösti beleggen en gang II serveren",false],
+ ["T+55","","","70 °C, soepkommen erin","Gang III serveren (brioche 's middags geroosterd)",false],
+ ["T+85","Opwarmen tot 220 °C","Opwarmen tot 220 °C","Kommen eruit, dinerborden erin","Gang IV serveren",false],
+ ["T+100","Eend, 2 braadsleden op 2 richels, 25 min","","Dinerborden","Braadsleden halverwege wisselen",true],
+ ["T+110","Eend","Venkel, 2–3 schalen, 15 min, twee keer overgieten","Dinerborden","",true],
+ ["T+125","Eend eruit, 3 min rusten","Venkel eruit","Borden eruit","Hoofdgerecht opmaken",true],
+ ["T+130","Uit","Uit","Uit","Gang V serveren.",false]
 ];
 function vEquipment(){
   const q=s=>s==="#"?String(S.N+2):s==="W"?String(wineN())+" sets":s;
-  const lists=EQUIP.map(([cat,items])=>`<tr><td colspan="3" class="cat">${esc(cat)}${cat==="Serving"?` · ${S.N} guests plus 2 spares`:""}</td></tr>`+items.map(([n,qty,note,uses])=>`<tr><td>${esc(n)}${note||uses.length?`<div class="used">${esc(note)}${uses.length?" · "+uses.map(id=>`<a href="#${id}">${esc(compById(id).name)}</a>`).join(", "):""}</div>`:""}</td><td></td><td class="q">${esc(q(qty))}</td></tr>`).join("")).join("");
+  const lists=EQUIP.map(([cat,items])=>`<tr><td colspan="3" class="cat">${esc(cat)}${cat==="Serveren"?` · ${S.N} gasten plus 2 reserve`:""}</td></tr>`+items.map(([n,qty,note,uses])=>`<tr><td>${esc(n)}${note||uses.length?`<div class="used">${esc(note)}${uses.length?" · "+uses.map(id=>`<a href="#${id}">${esc(compById(id).name)}</a>`).join(", "):""}</div>`:""}</td><td></td><td class="q">${esc(q(qty))}</td></tr>`).join("")).join("");
   const plan=OVENPLAN.map(([t,a,b,c,n,peak])=>`<tr class="${peak?"peak":""}"><td class="t">${t}</td>${[a,b,c].map(x=>`<td class="${x?"":"idle"}">${x?esc(x):"–"}</td>`).join("")}<td>${esc(n)}</td></tr>`).join("");
-  return `<div class="crumbs"><a href="#menu">Menu</a> / Equipment</div>
-  <div class="hero"><span class="eyebrow">Ovens, hob, pans, tools and tableware</span><h1>Equipment</h1>
-  <p class="lede">The prep days need only one oven. On the evening itself, the main course needs several ovens at the same time. With normal home ovens that means at least two, and three is safer.</p></div>
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Keukenspullen</div>
+  <div class="hero"><span class="eyebrow">Ovens, kookplaat, pannen, gereedschap en servies</span><h1>Keukenspullen</h1>
+  <p class="lede">Op de voorbereidingsdagen heb je maar één oven nodig. Op de avond zelf heeft het hoofdgerecht meerdere ovens tegelijk nodig. Met gewone ovens thuis betekent dat minstens twee, en drie is veiliger.</p></div>
   <div class="verdict">
-    <div><div class="eyebrow">Minimum</div><div class="big">2 ovens</div><p style="margin:8px 0 0">Duck and fennel both need 220 °C, but 20 duck legs fill two shelves of a home oven on their own. The fennel needs another 2–3 dishes at the same time.</p></div>
-    <div><div class="eyebrow">Recommended</div><div class="big">3 ovens</div><p style="margin:8px 0 0">The third oven warms the soup bowls and dinner plates at 70 °C, and is a spare if the duck skin needs longer or an oven heats unevenly.</p></div>
+    <div><div class="eyebrow">Minimaal</div><div class="big">2 ovens</div><p style="margin:8px 0 0">Eend en venkel hebben allebei 220 °C nodig, maar 20 eendenbouten vullen in hun eentje al twee richels van een oven thuis. De venkel heeft tegelijk nog 2–3 schalen nodig.</p></div>
+    <div><div class="eyebrow">Aangeraden</div><div class="big">3 ovens</div><p style="margin:8px 0 0">De derde oven verwarmt de soepkommen en dinerborden op 70 °C, en is reserve als het eendenvel langer nodig heeft of een oven ongelijk verwarmt.</p></div>
   </div>
-  <section><h2>Oven planning on the evening</h2>
-  <p class="muted" style="margin:0;font-size:.88rem">T0 is the moment the welcome gougères go round. The timings assume about 30–40 minutes per course; shift the rows if your pace differs. Shaded rows are the busy moments. A home oven takes 15–20 minutes to heat up, so start heating on time.</p>
-  <div class="tablewrap"><table class="ovens"><thead><tr><th>Time</th><th>Oven A</th><th>Oven B</th><th>Oven C (plates)</th><th>Note</th></tr></thead><tbody>${plan}</tbody></table></div>
-  <div class="callout"><strong>With the optional <a href="#pommes-sarladaises">pommes sarladaises</a></strong><ul>
-    <li>Oven C goes to 220 °C at T+85 and takes the potatoes from T+100 to T+125, together with the duck.</li>
-    <li>Warm the dinner plates in the dishwasher instead. With only 2 ovens, skip the potatoes.</li></ul></div>
-  <div class="callout"><strong>With only 2 ovens</strong><ul>
-    <li>Warm the bowls and plates in the dishwasher on a short hot cycle, or with hot water.</li>
-    <li>Refresh the gougères in oven B and crisp the rösti in oven A, as in the table.</li>
-    <li>Do not try to fit the fennel in with the duck. Two duck trays on two shelves already fill a home oven.</li></ul></div>
+  <section><h2>Ovenplanning op de avond</h2>
+  <p class="muted" style="margin:0;font-size:.88rem">T0 is het moment dat de gougères bij binnenkomst rondgaan. De tijden gaan uit van ongeveer 30–40 minuten per gang; schuif de rijen op als jullie tempo anders is. Gearceerde rijen zijn de drukke momenten. Een oven thuis heeft 15–20 minuten nodig om op te warmen, dus begin op tijd.</p>
+  <div class="tablewrap"><table class="ovens"><thead><tr><th>Tijd</th><th>Oven A</th><th>Oven B</th><th>Oven C (borden)</th><th>Opmerking</th></tr></thead><tbody>${plan}</tbody></table></div>
+  <div class="callout"><strong>Met maar 2 ovens</strong><ul>
+    <li>Verwarm de kommen en borden in de vaatwasser op een kort heet programma, of met heet water.</li>
+    <li>Fris de gougères op in oven B en maak de rösti krokant in oven A, zoals in de tabel.</li>
+    <li>Probeer de venkel niet bij de eend te passen. Twee braadsleden eend op twee richels vullen een oven thuis al.</li></ul></div>
   </section>
-  <section><h2>Oven use on the prep days</h2>
+  <section><h2>Ovengebruik op de voorbereidingsdagen</h2>
   <ul class="tasks">
-    <li><span class="mono">D-3</span><span>Mushrooms for the vegetarian jus, 220 °C, 20 min, then the duck confit at 130 °C for 2½–3 h, two dishes on two shelves. The oven is busy all afternoon.</span></li>
-    <li><span class="mono">D-2</span><span>Gougères, 200 °C, about 30 min, two trays. Then the <a href="#tomato-tartare">tomatoes</a> at 100 °C for 1½–2½ h, two trays on two shelves.</span></li>
-    <li><span class="mono">D-1</span><span>Parmesan tuiles, 180 °C, 7 min, then the fennel at 190 °C for about 50 min. Three fennel dishes rarely fit one home oven: use a second oven or roast in two rounds.</span></li>
-    <li><span class="mono">D0 pm</span><span>Brioche fingers, 180 °C, 6–8 min (<a href="#tomato-tartare">tomato tartare</a>).</span></li>
+
+    <li><span class="mono">D-3</span><span>De eendenconfit op 130 °C, 2½–3 uur, twee schalen op twee richels. De oven is de hele middag bezet.</span></li>
+    <li><span class="mono">D-2</span><span>Gougères, 200 °C, ongeveer 35 min, twee bakplaten. Daarna de <a href="#tomato-tartare">tomaten</a> op 100 °C, 1½–2½ uur, twee bakplaten op twee richels.</span></li>
+    <li><span class="mono">D-1</span><span>Parmezaanse tuiles, 180 °C, 7 min, daarna de venkel op 190 °C, ongeveer 50 min. Drie schalen venkel passen zelden in één oven thuis: gebruik een tweede oven of rooster in twee rondes.</span></li>
+    <li><span class="mono">D0 midd.</span><span>Briochevingers, 180 °C, 6–8 min (<a href="#tomato-tartare">tomatentartaar</a>).</span></li>
   </ul></section>
-  <section><h2>Everything you need</h2>
+  <section><h2>Alles wat je nodig hebt</h2>
   <div class="tablewrap"><table class="shop">${lists}</table></div></section>`;
 }
 
@@ -871,5 +840,4 @@ window.addEventListener("hashchange",()=>{ route(); window.scrollTo(0,0); });
 load(); syncInputs(); route();
 </script>
 
-</body>
-</html>
+</body></html>
