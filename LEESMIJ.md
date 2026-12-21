@@ -1,7 +1,7 @@
 # ZatteSchoep Kookboek
 
 Boodschappenlijst en receptenboek als webapp. Op je telefoon zet je hem als icoon op je beginscherm.
-De gegevens staan in Supabase. Claude kan vanaf je computer recepten toevoegen met `tools/kookboek.py`.
+De gegevens staan in Supabase. Claude kan vanaf elke computer recepten toevoegen met `tools/kookboek.py` (zie onderaan).
 
 Je doet dit één keer en bent er ongeveer 15 minuten mee bezig.
 
@@ -86,14 +86,32 @@ Hoe het in de database zit:
 
 ## Recepten laten toevoegen door Claude
 
-Open deze map in Claude Code op je computer en vraag bijvoorbeeld:
-"Zoek een recept voor een snelle Thaise curry voor 2 en zet het in mijn ZatteSchoep Kookboek."
-Claude maakt dan een recept-JSON en voert `python tools/kookboek.py recept recept.json` uit.
+`tools/kookboek.py` is één los bestand. Het werkt ook op een computer zonder deze repo, met Python 3.6 of nieuwer.
+
+**Op een andere computer, één keer:**
+
+1. Download het script:
+   ```
+   curl -O https://raw.githubusercontent.com/MaTimmermans/zatteschoep-kookboek/main/tools/kookboek.py
+   ```
+2. Log in. Dit doe je zelf in een terminal, zodat je wachtwoord niet in een chat met Claude komt:
+   ```
+   python kookboek.py instellen
+   ```
+   Je inloggegevens komen in `.zatteschoep-kookboek` in je gebruikersmap. Met `python kookboek.py uitloggen` wis je ze weer.
+   Gebruikt iemand anders die computer? Geef diegene dan een eigen account via een uitnodiging.
+
+**Daarna vraag je Claude bijvoorbeeld:**
+"Zoek een recept voor een snelle Thaise curry voor 2. Lees eerst `python kookboek.py formaat` en zet het recept dan met dat script in mijn ZatteSchoep Kookboek."
+
+Claude maakt dan een recept-JSON en voert `python kookboek.py recept recept.json` uit (of `recept -` om de JSON direct door te geven). Bestaat er al een recept met dezelfde titel, dan slaat het script het over, tenzij je `--vervang` meegeeft. Recepten uit een draaiboek, zoals het kerstdiner, vervangt het nooit.
 
 Andere opdrachten:
 
 ```
-python tools/kookboek.py recepten
-python tools/kookboek.py boodschap "1 liter melk" "6 eieren"
-python tools/kookboek.py lijst
+python kookboek.py recepten
+python kookboek.py boodschap "1 liter melk" "6 eieren"
+python kookboek.py lijst
 ```
+
+In deze repo kan het ook met `python tools/kookboek.py ...`. Dan gebruikt het script ook een ingevulde `.env` (zie stap 2).
