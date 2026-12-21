@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ZatteSchoep Kookboek</title>
+<meta name="theme-color" content="#2f5d34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZatteSchoep">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: één smalle kolom als een notitieboekje; tabbalk onderin op de telefoon, bovenin op de computer. */
+:root{
+  --bg:#f3f5ee; --paper:#ffffff; --ink:#1d2618; --muted:#5f6b57; --line:#d8dece;
+  --basil:#2f5d34; --basil-soft:#e2ecd9; --mustard:#c99a12; --danger:#a8321f;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131a12; --paper:#1b2419; --ink:#e7eddf; --muted:#9fab95; --line:#2f3b2b;
+  --basil:#8fc48a; --basil-soft:#24361f; --mustard:#e2b94a; --danger:#ef7a62; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:680px;margin:0 auto;padding-inline:16px;padding-block:20px 110px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:1.9rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.35rem;font-weight:800}
+h3{font-size:1.05rem;font-weight:600}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.date{color:var(--muted);font-size:.85rem}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
+  background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;max-width:220px}
+@media (min-width:760px){
+  .tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);background:var(--bg)}
+  .wrap{padding-block:20px 40px}
+}
+button{font:inherit;font-weight:700;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  padding:10px 14px;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+button.primary{background:var(--basil);border-color:var(--basil);color:var(--paper)}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+button.danger{color:var(--danger)}
+button[aria-pressed="true"]{background:var(--basil-soft);border-color:var(--basil);color:var(--basil)}
+button:disabled{opacity:.5;cursor:default}
+.badge{display:inline-block;min-width:1.5em;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--mustard);color:#1d2618;font-size:.8rem}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+textarea{min-height:120px;resize:vertical}
+label{display:grid;gap:4px;font-weight:700;font-size:.9rem}
+label small{font-weight:400;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center}
+.row > input{flex:1;min-width:0}
+.stack{display:grid;gap:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.section{display:grid;gap:12px;margin-top:22px}
+.eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--basil);flex:none}
+.item .name{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:400;font-size:1rem;display:block}
+.item .from{display:block;font-size:.78rem;color:var(--muted)}
+.item.done .name{text-decoration:line-through;color:var(--muted)}
+.item .x{min-height:36px;padding:4px 10px}
+.cards{display:grid;gap:10px}
+.card{display:block;text-align:left;width:100%;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;font-weight:400}
+.card:hover{border-color:var(--basil)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:.85rem;margin-top:4px}
+.tag{background:var(--basil-soft);color:var(--basil);border-radius:99px;padding:1px 9px;font-size:.78rem;font-weight:700}
+.detail ol{padding-left:1.3em;margin:0;display:grid;gap:6px}
+.pick{list-style:none;padding:10px 12px;display:grid;gap:8px}
+.pick label{display:flex;gap:10px;align-items:center;font-weight:400;font-size:1rem}
+.pick input{width:22px;height:22px;min-height:0;accent-color:var(--basil);flex:none}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:10px;font-weight:700;z-index:9;max-width:calc(100% - 32px)}
+.note{color:var(--muted);font-size:.85rem;margin:0}
+a{color:var(--basil)}
+.status{font-size:.85rem;color:var(--muted)}
+.err{color:var(--danger)}
+.login{max-width:380px;margin:12vh auto 0;padding-inline:16px}
+@media (max-width:420px){.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.card,button{transition:border-color .15s,background .15s}}
+</style>
+</head>
+<body>
+
+<!-- INLOGGEN -->
+<section id="view-login" class="login stack" hidden>
+  <h1>ZatteSchoep Kookboek</h1>
+  <p class="note">Log één keer in. Daarna onthoudt dit apparaat je.</p>
+  <form id="login-form" class="stack">
+    <label>E-mailadres <input id="l-email" type="email" autocomplete="username" required></label>
+    <label>Wachtwoord <input id="l-pass" type="password" autocomplete="current-password" required></label>
+    <button class="primary" type="submit" id="l-btn">Inloggen</button>
+    <p class="note err" id="l-status"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+<nav class="tabs" aria-label="Onderdelen">
+  <button id="tab-boodschappen" aria-pressed="true">Boodschappen<span class="badge" id="count" hidden></span></button>
+  <button id="tab-recepten" aria-pressed="false">Recepten</button>
+</nav>
+
+<main class="wrap">
+  <div class="top">
+    <h1>ZatteSchoep Kookboek</h1>
+    <span class="date" id="date"></span>
+  </div>
+  <p class="status" id="status">Je lijst wordt geladen…</p>
+
+  <section id="view-boodschappen" class="stack">
+    <form id="add-form" class="row" autocomplete="off">
+      <input id="add-input" placeholder="Bijv. 1 liter melk" aria-label="Boodschap toevoegen" enterkeyhint="done">
+      <button class="primary" type="submit">Toevoegen</button>
+    </form>
+    <div id="todo-wrap"></div>
+    <div id="done-wrap"></div>
+  </section>
+
+  <section id="view-recepten" class="stack" hidden>
+    <div class="row">
+      <input id="search" placeholder="Zoek in je recepten" aria-label="Zoek in recepten">
+      <button class="primary" id="new-recipe">Nieuw</button>
+    </div>
+    <div id="recipe-list" class="cards"></div>
+    <p class="note">Tip: vraag Claude op je computer om een recept te zoeken. Claude zet het dan hier neer.</p>
+    <button class="ghost" id="logout" type="button">Uitloggen</button>
+  </section>
+
+  <section id="view-detail" class="stack detail" hidden></section>
+
+  <section id="view-form" hidden>
+    <form id="recipe-form" class="stack" autocomplete="off">
+      <h2 id="form-title">Nieuw recept</h2>
+      <label>Naam <input id="f-title" required></label>
+      <div class="grid2">
+        <label>Personen <input id="f-servings" type="number" min="1" inputmode="numeric"></label>
+        <label>Bereidingstijd <small>in minuten</small><input id="f-minutes" type="number" min="1" inputmode="numeric"></label>
+      </div>
+      <label>Labels <small>gescheiden door komma's, bijv. vega, pasta, doordeweeks</small><input id="f-tags"></label>
+      <label>Ingrediënten <small>één per regel, met hoeveelheid</small><textarea id="f-ingredients" rows="8" placeholder="400 g spaghetti&#10;2 teentjes knoflook"></textarea></label>
+      <label>Bereiding <small>één stap per regel</small><textarea id="f-steps" rows="8"></textarea></label>
+      <label>Notities <textarea id="f-notes" rows="3"></textarea></label>
+      <label>Bron <small>link naar de website, optioneel</small><input id="f-source" type="url" placeholder="https://"></label>
+      <div class="row">
+        <button class="primary" type="submit">Opslaan</button>
+        <button type="button" id="form-cancel">Annuleren</button>
+      </div>
+      <p class="note" id="form-status"></p>
+    </form>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  function h(tag, attrs, ...kids){
+    const el = document.createElement(tag);
+    for (const [k,v] of Object.entries(attrs||{})){
+      if (v == null || v === false) continue;
+      if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else if (k === "text") el.textContent = v;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  const safeUrl = u => (typeof u === "string" && /^https?:\/\//i.test(u)) ? u : null;
+  const lines = s => String(s||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  const arr = v => Array.isArray(v) ? v.map(String) : [];
+
+  const cfg = window.KOOKBOEK || {};
+  if (!window.supabase || !cfg.supabaseUrl || cfg.supabaseUrl.includes("JOUW-PROJECT")){
+    document.body.replaceChildren(h("div",{class:"login stack"}, h("h1",{text:"ZatteSchoep Kookboek"}),
+      h("p",{class:"err"}, window.supabase ? "config.js is nog niet ingevuld. Zet daar de URL en de anon key van je Supabase-project in."
+                                           : "De verbinding met Supabase kon niet laden. Controleer je internet en ververs de pagina.")));
+    return;
+  }
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+
+  $("date").textContent = new Date().toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"});
+
+  let groceries = [], recipes = [], view = "boodschappen", current = null, editingId = null, loadedG = false, loadedR = false, channel = null;
+
+  function toast(msg){
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.hidden = true; }, 2200);
+  }
+  function fail(error){ toast("Niet opgeslagen: " + ((error && error.message) || "probeer het opnieuw")); }
+
+  // ---------- inloggen ----------
+  $("login-form").onsubmit = async e => {
+    e.preventDefault();
+    $("l-btn").disabled = true; $("l-status").textContent = "";
+    const { error } = await sb.auth.signInWithPassword({ email: $("l-email").value.trim(), password: $("l-pass").value });
+    $("l-btn").disabled = false;
+    if (error) $("l-status").textContent = error.message === "Invalid login credentials" ? "E-mailadres of wachtwoord klopt niet." : error.message;
+  };
+  $("logout").onclick = () => sb.auth.signOut();
+
+  let started = false;
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session){
+      $("view-login").hidden = true; $("app").hidden = false;
+      if (!started){ started = true; startData(); }
+    } else {
+      started = false;
+      if (channel){ sb.removeChannel(channel); channel = null; }
+      $("app").hidden = true; $("view-login").hidden = false;
+    }
+  });
+
+  // ---------- data ----------
+  async function loadGroceries(){
+    const { data, error } = await sb.from("groceries").select("*").order("created_at");
+    if (error){ $("status").hidden = false; $("status").textContent = "Boodschappen laden mislukte: " + error.message; return; }
+    groceries = data; loadedG = true; $("status").hidden = true; renderGroceries();
+  }
+  async function loadRecipes(){
+    const { data, error } = await sb.from("recipes").select("*").order("title");
+    if (error){ $("recipe-list").replaceChildren(h("p",{class:"err",text:"Recepten laden mislukte: " + error.message})); return; }
+    recipes = data; loadedR = true; renderRecipes();
+    if (view === "detail") renderDetail();
+  }
+  function startData(){
+    loadGroceries(); loadRecipes();
+    channel = sb.channel("zatteschoep-kookboek")
+      .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
+      .on("postgres_changes",{event:"*",schema:"public",table:"recipes"}, loadRecipes)
+      .subscribe();
+  }
+  // Na terugkomen in de app (telefoon uit slaapstand) opnieuw ophalen.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); } });
+
+  // ---------- navigatie ----------
+  function show(v){
+    view = v;
+    for (const n of ["boodschappen","recepten","detail","form"]) $("view-"+n).hidden = n !== v;
+    $("tab-boodschappen").setAttribute("aria-pressed", v === "boodschappen");
+    $("tab-recepten").setAttribute("aria-pressed", v !== "boodschappen");
+    try { localStorage.setItem("kb-tab", v === "boodschappen" ? "boodschappen" : "recepten"); } catch(e){}
+    window.scrollTo(0,0);
+  }
+  $("tab-boodschappen").onclick = () => show("boodschappen");
+  $("tab-recepten").onclick = () => { show("recepten"); renderRecipes(); };
+  try { if (localStorage.getItem("kb-tab") === "recepten") show("recepten"); } catch(e){}
+
+  // ---------- boodschappen ----------
+  function renderGroceries(){
+    const todo = groceries.filter(g=>!g.done), done = groceries.filter(g=>g.done);
+    const c = $("count"); c.hidden = !todo.length; c.textContent = todo.length;
+    const tw = $("todo-wrap"), dw = $("done-wrap");
+    tw.replaceChildren(); dw.replaceChildren();
+    if (!loadedG) return;
+    if (!todo.length){
+      tw.append(h("div",{class:"empty"},
+        done.length ? "Alles is afgevinkt. Klaar met boodschappen doen." :
+        "Je lijst is leeg. Typ hierboven wat je nodig hebt, of open een recept en zet de ingrediënten op je lijst."));
+    } else tw.append(h("ul",{class:"list"}, todo.map(itemRow)));
+    if (done.length){
+      dw.append(h("div",{class:"section"},
+        h("div",{class:"row",style:"justify-content:space-between"},
+          h("span",{class:"eyebrow",text:"In je mandje ("+done.length+")"}),
+          h("button",{class:"ghost danger",type:"button",onclick:clearDone},"Afgevinkte wissen")),
+        h("ul",{class:"list"}, done.map(itemRow))));
+    }
+  }
+  function itemRow(g){
+    const id = "g-"+g.id;
+    return h("li",{class:"item"+(g.done?" done":"")},
+      h("input",{type:"checkbox",id, checked:g.done, onchange:e=>toggle(g, e.target.checked)}),
+      h("label",{for:id,class:"name"}, g.name, g.recipe ? h("span",{class:"from",text:"voor "+g.recipe}) : null),
+      h("button",{class:"ghost x",type:"button","aria-label":"Verwijder "+g.name,onclick:()=>removeItem(g)},"✕"));
+  }
+  async function toggle(g, done){
+    g.done = done; renderGroceries();
+    const { error } = await sb.from("groceries").update({done}).eq("id", g.id);
+    if (error){ fail(error); loadGroceries(); }
+  }
+  async function removeItem(g){
+    groceries = groceries.filter(x=>x.id!==g.id); renderGroceries();
+    const { error } = await sb.from("groceries").delete().eq("id", g.id);
+    if (error){ fail(error); loadGroceries(); }
+  }
+  async function clearDone(){
+    const ids = groceries.filter(g=>g.done).map(g=>g.id);
+    groceries = groceries.filter(g=>!g.done); renderGroceries();
+    const { error } = await sb.from("groceries").delete().in("id", ids);
+    if (error){ fail(error); loadGroceries(); }
+  }
+  async function addItems(names, recipe){
+    const base = Date.now();
+    const rows = names.map((name,i)=>({ name, recipe: recipe||null, created_at: new Date(base+i).toISOString() }));
+    const { error } = await sb.from("groceries").insert(rows);
+    if (error){ fail(error); return false; }
+    loadGroceries(); return true;
+  }
+  $("add-form").onsubmit = async e => {
+    e.preventDefault();
+    const v = $("add-input").value.trim(); if (!v) return;
+    $("add-input").value = "";
+    await addItems([v]);
+    $("add-input").focus();
+  };
+
+  // ---------- recepten ----------
+  function renderRecipes(){
+    const list = $("recipe-list"); list.replaceChildren();
+    if (!loadedR) return;
+    const q = $("search").value.trim().toLowerCase();
+    const shown = recipes.filter(r => !q ||
+      [r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" ").toLowerCase().includes(q));
+    if (!recipes.length){
+      list.append(h("div",{class:"empty"},"Nog geen recepten. Kies Nieuw om er zelf een in te vullen, of vraag Claude op je computer om er een te zoeken."));
+      return;
+    }
+    if (!shown.length){ list.append(h("div",{class:"empty",text:"Geen recept gevonden voor “"+q+"”."})); return; }
+    for (const r of shown){
+      list.append(h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; show("detail"); renderDetail(); }},
+        h("h3",{text:r.title}),
+        h("div",{class:"meta"},
+          r.minutes ? h("span",{text:r.minutes+" min"}) : null,
+          r.servings ? h("span",{text:r.servings+" pers."}) : null,
+          h("span",{text:(r.ingredients||[]).length+" ingrediënten"}),
+          (r.tags||[]).map(t=>h("span",{class:"tag",text:t})))));
+    }
+  }
+  $("search").oninput = renderRecipes;
+
+  function renderDetail(){
+    const r = recipes.find(x=>x.id===current), d = $("view-detail");
+    d.replaceChildren();
+    if (!r){ d.append(h("p",{class:"empty"},"Dit recept bestaat niet meer."), h("button",{onclick:()=>show("recepten")},"Terug naar recepten")); return; }
+    const src = safeUrl(r.source);
+    const picks = (r.ingredients||[]).map((ing,i)=>{
+      const id = "pick-"+i;
+      return h("li",{}, h("label",{for:id}, h("input",{type:"checkbox",id,checked:true,"data-ing":ing}), ing));
+    });
+    let confirmDel;
+    d.append(
+      h("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},
+        h("button",{class:"ghost",type:"button",onclick:()=>{show("recepten");renderRecipes();}},"← Recepten"),
+        h("div",{class:"row"},
+          h("button",{type:"button",onclick:()=>openForm(r)},"Bewerken"),
+          h("button",{type:"button",class:"danger",onclick:()=>{confirmDel.hidden=!confirmDel.hidden;}},"Verwijderen"))),
+      confirmDel = h("div",{class:"empty",hidden:true},
+        h("p",{style:"margin:0 0 10px"},"Weet je zeker dat je “"+r.title+"” wilt verwijderen? Dit kun je niet terugdraaien."),
+        h("div",{class:"row"},
+          h("button",{class:"danger",type:"button",onclick:async()=>{
+            const { error } = await sb.from("recipes").delete().eq("id", r.id);
+            if (error) return fail(error);
+            toast("Recept verwijderd"); show("recepten"); loadRecipes();
+          }},"Ja, verwijder"),
+          h("button",{type:"button",onclick:()=>{confirmDel.hidden=true;}},"Nee"))),
+      h("h2",{text:r.title}),
+      h("div",{class:"meta"},
+        r.minutes ? h("span",{text:r.minutes+" minuten"}) : null,
+        r.servings ? h("span",{text:r.servings+" personen"}) : null,
+        (r.tags||[]).map(t=>h("span",{class:"tag",text:t}))),
+      h("div",{class:"section"},
+        h("span",{class:"eyebrow",text:"Ingrediënten"}),
+        picks.length ? h("ul",{class:"pick list"}, picks) : h("p",{class:"note"},"Geen ingrediënten ingevuld."),
+        picks.length ? h("button",{class:"primary",type:"button",onclick:async()=>{
+          const chosen = [...d.querySelectorAll("input[data-ing]:checked")].map(x=>x.getAttribute("data-ing"));
+          if (!chosen.length){ toast("Vink eerst iets aan"); return; }
+          if (await addItems(chosen, r.title)) toast(chosen.length+" op je boodschappenlijst gezet");
+        }},"Aangevinkte op boodschappenlijst") : null,
+        picks.length ? h("p",{class:"note"},"Vink uit wat je al in huis hebt.") : null),
+      (r.steps||[]).length ? h("div",{class:"section"},
+        h("span",{class:"eyebrow",text:"Bereiding"}),
+        h("ol",{}, r.steps.map(s=>h("li",{text:s})))) : null,
+      r.notes ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Notities"}), h("p",{style:"margin:0;white-space:pre-wrap",text:r.notes})) : null,
+      src ? h("p",{class:"note"},"Bron: ", h("a",{href:src,target:"_blank",rel:"noopener",text:src})) : null
+    );
+  }
+
+  // ---------- formulier ----------
+  function openForm(r){
+    editingId = r && r.id ? r.id : null;
+    $("form-title").textContent = editingId ? "Recept bewerken" : "Nieuw recept";
+    $("f-title").value = r ? (r.title||"") : "";
+    $("f-servings").value = r && r.servings ? r.servings : "";
+    $("f-minutes").value = r && r.minutes ? r.minutes : "";
+    $("f-tags").value = r ? arr(r.tags).join(", ") : "";
+    $("f-ingredients").value = r ? arr(r.ingredients).join("\n") : "";
+    $("f-steps").value = r ? arr(r.steps).join("\n") : "";
+    $("f-notes").value = r ? (r.notes||"") : "";
+    $("f-source").value = r && safeUrl(r.source) ? r.source : "";
+    $("form-status").textContent = "";
+    show("form"); $("f-title").focus();
+  }
+  $("new-recipe").onclick = () => openForm(null);
+  $("form-cancel").onclick = () => { if (editingId){ show("detail"); renderDetail(); } else { show("recepten"); renderRecipes(); } };
+  $("recipe-form").onsubmit = async e => {
+    e.preventDefault();
+    const data = {
+      title: $("f-title").value.trim(),
+      servings: parseInt($("f-servings").value,10) || null,
+      minutes: parseInt($("f-minutes").value,10) || null,
+      tags: $("f-tags").value.split(",").map(t=>t.trim().toLowerCase()).filter(Boolean),
+      ingredients: lines($("f-ingredients").value),
+      steps: lines($("f-steps").value),
+      notes: $("f-notes").value.trim(),
+      source: safeUrl($("f-source").value.trim()) || "",
+      updated_at: new Date().toISOString()
+    };
+    if (!data.title) return;
+    const res = editingId
+      ? await sb.from("recipes").update(data).eq("id", editingId).select().single()
+      : await sb.from("recipes").insert(data).select().single();
+    if (res.error){ $("form-status").textContent = "Niet opgeslagen: " + res.error.message; return; }
+    current = res.data.id; editingId = null;
+    toast("Recept opgeslagen");
+    await loadRecipes(); show("detail"); renderDetail();
+  };
+})();
+</script>
+</body>
+</html>
