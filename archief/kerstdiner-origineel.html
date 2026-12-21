@@ -1,0 +1,843 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Kerstdiner Draaiboek</title><meta name="theme-color" content="#24493b"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a kitchen prep book. One narrow column, menu-card overview with roman course numerals, prep-sheet pages with mono day codes (D-3 … service). */
+:root{
+  --paper:#f3f5f0; --surface:#ffffff; --ink:#1b2621; --muted:#5a6a62; --line:#d7ddd3;
+  --accent:#8c1d3c; --accent-soft:#f4e4e8; --pine:#24493b; --pine-soft:#e3ede7;
+  --veg:#2d6a3d; --veg-soft:#e3f0e5; --preg:#6f4596; --preg-soft:#efe6f6;
+  --f-display:"DM Serif Display", Georgia, "Times New Roman", serif;
+  --f-body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
+  --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
+  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
+  --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
+  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 var(--f-body);
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:0 4rem}
+.wrap{max-width:880px;margin:0 auto}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.2rem,6vw,3.4rem)}
+h2{font-size:1.75rem}
+h3{font-size:1.3rem}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.eyebrow{font:500 .72rem/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding-block:18px;border-bottom:1px solid var(--line)}
+.brand{font-family:var(--f-display);font-size:1.35rem;color:var(--ink);text-decoration:none}
+.back{font-size:.85rem;color:var(--muted);text-decoration:none;margin-right:10px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{padding:6px 12px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:500}
+.nav a[aria-current="page"]{background:var(--pine-soft);color:var(--pine)}
+.guests{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line);font-size:.88rem}
+.guests label{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.guests input{width:4.2em;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:500 .95rem var(--f-mono)}
+.guests .note{color:var(--muted);flex-basis:100%;font-size:.8rem}
+
+main{padding-top:28px;display:flex;flex-direction:column;gap:32px}
+.crumbs{font-size:.85rem;color:var(--muted)}
+.crumbs a{color:var(--muted)}
+.lede{max-width:62ch;font-size:1.05rem}
+
+/* menu card */
+.hero{display:flex;flex-direction:column;gap:10px}
+.course{display:grid;grid-template-columns:3.2rem 1fr;gap:4px 18px;padding-block:24px;border-top:1px solid var(--line)}
+.numeral{font-family:var(--f-display);font-size:2.2rem;color:var(--accent);line-height:1}
+.course-body{min-width:0;display:flex;flex-direction:column;gap:12px}
+.course-body h2 a{color:var(--ink);text-decoration:none}
+.course-body h2 a:hover{color:var(--accent)}
+.parts{display:flex;flex-wrap:wrap;gap:6px}
+.parts a{font-size:.82rem;padding:3px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);background:var(--surface)}
+.parts a:hover{border-color:var(--accent);color:var(--accent)}
+.wine{background:var(--accent-soft);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.92rem}
+.wine .k{font:500 .72rem/1.9 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.wine strong{font-weight:600}
+.more{font-weight:600;text-decoration:none}
+
+/* course page component cards */
+.comp{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.comp h3 a{color:var(--ink);text-decoration:none}
+.comp h3 a:hover{color:var(--accent)}
+.row{display:grid;grid-template-columns:7.5rem 1fr;gap:4px 14px}
+.row > *{min-width:0}
+.row .k{font:500 .72rem/1.9 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8rem;padding:2px 9px;border-radius:6px;background:var(--pine-soft);color:var(--pine)}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.timeline li{display:grid;grid-template-columns:6.6rem 1fr;gap:10px}
+.day{font:500 .78rem/1.9 var(--f-mono);color:var(--accent);white-space:nowrap}
+.adj{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adj > div{border-radius:8px;padding:10px 12px;font-size:.9rem;min-width:0}
+.adj .v{background:var(--veg-soft)} .adj .p{background:var(--preg-soft)}
+.adj b{display:block;font:500 .72rem/1.6 var(--f-mono);letter-spacing:.08em;text-transform:uppercase}
+.adj .v b{color:var(--veg)} .adj .p b{color:var(--preg)}
+
+/* recipe page */
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:.92rem}
+.facts div{display:flex;flex-direction:column}
+section{display:flex;flex-direction:column;gap:12px}
+.ing{width:100%;border-collapse:collapse;font-size:.93rem}
+.ing td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ing td.q{text-align:right;white-space:nowrap;padding-left:12px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.ing .sub{font-size:.8rem;color:var(--muted)}
+.ing tr.grp td{border-bottom:none;padding-top:16px;font:500 .74rem/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ing tr.grp.v td{color:var(--veg)} .ing tr.grp.p td{color:var(--preg)}
+ol.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px;max-width:68ch}
+ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
+.tag{font:500 .7rem var(--f-mono);padding:1px 6px;border-radius:4px;margin-right:6px;white-space:nowrap}
+.tag.v{background:var(--veg-soft);color:var(--veg)} .tag.p{background:var(--preg-soft);color:var(--preg)}
+.tag.o{background:var(--pine-soft);color:var(--pine);margin:0 0 0 6px;vertical-align:middle}
+.option{border:1px dashed var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;font-size:.93rem;margin-block:4px 20px}
+.option p{margin:0;max-width:66ch}
+.pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px;align-items:start}
+
+/* planning */
+.dayblock{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.dayblock h3{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.dayblock h3 .mono{font-size:.85rem;color:var(--accent)}
+.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tasks li{display:grid;grid-template-columns:12rem 1fr;gap:4px 16px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.93rem}
+.tasks li > *{min-width:0}
+.callout{background:var(--pine-soft);border-radius:10px;padding:14px 16px;font-size:.92rem}
+.callout ul{margin:6px 0 0;padding-left:1.2em}
+
+/* shopping */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);font:500 .88rem var(--f-body);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--pine);color:var(--paper)}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.linkbtn{border:0;background:none;color:var(--accent);font:500 .88rem var(--f-body);cursor:pointer;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.shop{width:100%;border-collapse:collapse;font-size:.92rem}
+.shop td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.shop td.c{width:2rem}
+.shop td.q{text-align:right;white-space:nowrap;padding-left:12px;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.shop .used{font-size:.8rem;color:var(--muted)}
+.shop .used a{color:var(--muted)}
+.shop tr.done td:not(.c){opacity:.45;text-decoration:line-through}
+.shop input{width:18px;height:18px;accent-color:var(--pine);margin-top:2px}
+.cat{font:500 .74rem/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--accent);padding-top:22px !important;border-bottom:1px solid var(--ink) !important}
+.tablewrap{overflow-x:auto}
+.ovens{width:100%;min-width:680px;border-collapse:collapse;font-size:.88rem}
+.ovens th{text-align:left;font:500 .72rem/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 10px 8px 0;border-bottom:1px solid var(--ink)}
+.ovens td{padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ovens td.t{font-family:var(--f-mono);white-space:nowrap;color:var(--accent)}
+.ovens td.idle{color:var(--muted)}
+.ovens tr.peak td{background:var(--accent-soft)}
+.verdict{display:flex;flex-wrap:wrap;gap:12px}
+.verdict > div{flex:1 1 220px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--surface)}
+.verdict .big{font-family:var(--f-display);font-size:2.4rem;line-height:1;color:var(--accent)}
+
+@media (max-width:640px){
+  .two{grid-template-columns:1fr}
+  .adj{grid-template-columns:1fr}
+  .row{grid-template-columns:1fr}
+  .tasks li{grid-template-columns:1fr}
+  .course{grid-template-columns:2.2rem 1fr;gap:4px 12px}
+  .numeral{font-size:1.7rem}
+  .wine{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:no-preference){ main{animation:in .25s ease-out} @keyframes in{from{opacity:.4}to{opacity:1}} }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div><a class="back" href="./">← Kookboek</a><a class="brand" href="#menu">Kerstdiner</a></div>
+    <nav class="nav" id="nav">
+      <a href="#menu" data-r="menu">Menu</a>
+      <a href="#planning" data-r="planning">Planning</a>
+      <a href="#equipment" data-r="equipment">Keukenspullen</a>
+      <a href="#shopping" data-r="shopping">Boodschappen</a>
+    </nav>
+  </header>
+  <div class="guests">
+    <label for="g-n">Gasten <input id="g-n" type="number" inputmode="numeric" min="1" max="60" value="20"></label>
+    <label for="g-v">waarvan vegetarisch <input id="g-v" type="number" inputmode="numeric" min="0" max="60" value="0"></label>
+    <label for="g-p">waarvan zwanger <input id="g-p" type="number" inputmode="numeric" min="0" max="60" value="0"></label>
+    <label for="g-w">wijndrinkers <input id="g-w" type="number" inputmode="numeric" min="0" max="60" value="20"></label>
+    <span class="note">Alle hoeveelheden en boodschappenlijsten volgen deze aantallen; het aantal wijnflessen volgt het aantal wijndrinkers. Vul je vegetarische en zwangere gasten in om hun alternatieven toe te voegen.</span>
+  </div>
+  <main id="app"><h1>Kerstdiner</h1><p>Menu laden…</p></main>
+</div>
+
+<script>
+/* ---------- data ---------- */
+const MEAT="Slager & visboer", VEG="Groente & kruiden", FRUIT="Fruit", DAIRY="Zuivel & eieren", BAKERY="Bakker", PANTRY="Voorraadkast", DRINK="Wijn, port & bier om mee te koken", DISP="Wegwerpservies";
+const CATS=[MEAT,VEG,FRUIT,DAIRY,BAKERY,PANTRY,DRINK,DISP];
+const i=(n,q,u,c,s="all",o={})=>Object.assign({n,q,u,c,s},o);
+const BOTTLE={size:750,name:"fles",pl:"flessen"}, BEER={size:330,name:"flesje",pl:"flesjes"}, HEAD={size:10,name:"bol",pl:"bollen"}, JAR={size:50,name:"potje",pl:"potjes"};
+const flessen=b=>b+" "+(b===1?"fles":"flessen");
+
+const DAYS=[
+  ["D-5","5 of meer dagen vooraf"],["D-4","4 dagen vooraf"],["D-3","3 dagen vooraf"],["D-2","2 dagen vooraf"],
+  ["D-1","De dag ervoor"],["D0-morning","Dinerdag, ochtend"],["D0-afternoon","Dinerdag, middag"],["D0-service","Dinerdag, tijdens het diner"]];
+const DAYCODE={"D-5":"D-5","D-4":"D-4","D-3":"D-3","D-2":"D-2","D-1":"D-1","D0-morning":"D0 ocht.","D0-afternoon":"D0 midd.","D0-service":"Service"};
+
+const ALL_COURSES=[
+ {n:1,roman:"I",title:"Welkom: Comté-gougères met champagne",
+  desc:"Warme Comté-gougères met een beetje truffelcrème erin gespoten, rondgedeeld met een glas champagne terwijl de gasten binnenkomen. Ze worden vooraf gebakken en alleen in de oven opgefrist, zodat de keuken vrij is terwijl iedereen zijn jas uittrekt.",
+  wine:{name:"Champagne Brut",why:"Gougères met een glas bubbels is het klassieke Franse aperitief. De frisse zuren en fijne mousse snijden door de boter en kaas, en de geroosterde tonen van de champagne vinden de truffel.",alt:["Crémant du Jura (chardonnay), uit dezelfde streek als de Comté","Crémant de Bourgogne (chardonnay), makkelijk verkrijgbaar","Champagne Blanc de Blancs, voor extra finesse"],na:"Alcoholvrije mousserende chardonnay, of een spritz van appel en vlierbloesem",ml:125}},
+ {n:2,roman:"II",title:"Rösti met gerookte forel en forelkuit",
+  desc:"Het eerste gerecht aan tafel: een warme, krokante aardappelrösti met koele crème fraîche, stukjes forel die je zelf warm rookt en een lepeltje forelkuit dat knapt van het zout. Vegetariërs krijgen zeewierkaviaar in plaats van forel en kuit.",
+  wine:{name:"Chablis Premier Cru",why:"Strakke, mineralige chardonnay zonder hout. De frisheid tilt de crème fraîche en de rook op, en de zilte toets past bij de kuit. Hij zit ook mooi tussen de champagne en de lichte rode wijn die volgt.",alt:["Petit Chablis of Chablis, betaalbaarder","Sancerre (sauvignon blanc)","Een tweede glas van de champagne"],na:"Alcoholvrije droge witte wijn, of bruiswater met komkommer en citroen",ml:100}},
+ {n:3,roman:"III",title:"Tartaar van rund en tomaat",
+  desc:"Een koel, fris gerecht na de warme start. Met de hand gesneden tartaar van ossenhaas naast een tartaar van langzaam in de oven gedroogde tomaat met basilicum, met geroosterde brioche, een tuile van Parmezaanse kaas en ingelegde mosterdzaadjes. Vegetarische en zwangere gasten krijgen een dubbele tomatentartaar.",
+  wine:{name:"Morgon (Beaujolais cru, gamay), licht gekoeld op 14 °C",why:"Sappig rood fruit, zachte tannines en frisse zuren passen bij het rauwe rundvlees en houden stand naast de zoete, geconcentreerde gedroogde tomaat en de mosterdzaadjes. Koel geschonken blijft hij licht genoeg om vóór de houtgerijpte witte Bourgogne te gaan: naar gewicht lopen de wijnen nog steeds van licht naar vol (mousserend, strak wit, licht rood, voller wit, vol rood), ook al wisselt de kleur één keer terug.",alt:["Fleurie, dezelfde druif en iets bloemiger","Rode Bourgogne (Bourgogne Pinot Noir of Marsannay)","Bandol rosé of Tavel, als je liever een droge rosé met body hebt"],na:"Alcoholvrije rode wijn, licht gekoeld, of gekoelde hibiscus-ijsthee",ml:150}},
+ {n:4,roman:"IV",title:"Kastanjevelouté",
+  desc:"Een zijdezachte kastanjesoep, aan tafel geschonken over een lepel duxelles van wilde paddenstoelen, afgemaakt met krokante salie. De soep wordt met groentebouillon gemaakt, dus één pan is voor alle gasten.",
+  wine:{name:"Witte Bourgogne met een beetje hout (Pouilly-Fuissé of Meursault)",why:"Ronde, nootachtige chardonnay past bij de kastanje en paddenstoelen, en de frisheid tilt de room op.",alt:["Saint-Véran of Mâcon-Villages, betaalbaardere witte Bourgogne","Savagnin uit de Jura (ouillé), nootachtig","Droge pinot gris uit de Elzas"],na:"Troebel appelsap met een takje tijm",ml:150}},
+ {n:5,roman:"V",title:"Eendenconfit",
+  desc:"Eendenbout confit met een krokant velletje, in boter geroosterde venkel met sinaasappelrasp, romige flageolets en een jus van port en rode wijn. De eend en de venkel gaan tegelijk af in twee hete ovens. Vegetarische gasten krijgen grotere porties venkel en bonen, zonder saus. Zwangere gasten krijgen ook geen saus.",
+  wine:{name:"Madiran (tannat), 5 tot 8 jaar oud",why:"Uit de Gascogne, de thuishaven van confit en witte bonen. Stevige tannines en donker fruit snijden door het eendenvet en kunnen de portjus aan. Kies er een met wat flesrijping of een zachtere moderne stijl: jonge tannat kan erg stroef zijn.",alt:["Cahors (malbec), ook uit Zuidwest-Frankrijk","Saint-Émilion (bordeaux op basis van merlot), makkelijk verkrijgbaar","Rode Bourgogne (pinot noir), een lichtere combinatie"],na:"Alcoholvrije rode wijn, of zure kersensap met bruiswater",ml:150}},
+ {n:6,roman:"VI",title:"Crémeux van pure chocolade",
+  desc:"Een gladde crémeux van pure chocolade met frambozencoulis en verse bessen, knapperige gezouten hazelnootpraline en een klein bolletje ijs van quadrupel abdijbier.",
+  wine:{name:"Banyuls (versterkte grenache)",why:"Zoetheid van rood fruit die zowel bij de chocolade als bij de framboos past. Een vol dessertwijnglas is ongeveer 100 ml.",alt:["Maury, de buurman van Banyuls met dezelfde druif","Late Bottled Vintage (LBV) port, makkelijk verkrijgbaar","Een klein glas van de quadrupel uit het ijs"],na:"Frambozenshrub aangevuld met bruiswater",ml:100}},
+];
+
+const PORTIONS={
+ 1:"Eén grote gougère van ongeveer 7–8 cm per gast, gevuld met truffelcrème, en een glas champagne.",
+ 2:"Eén rösti van ongeveer 7 cm met een lepel crème fraîche, ongeveer 20 g gerookte forel en ongeveer 5 g forelkuit. Vegetariërs: zeewierkaviaar in plaats van forel en kuit.",
+ 3:"Ongeveer 45 g rundertartaar en 40 g tomatentartaar per bord, met 3 briochevingers, 1 tuile en wat mosterdzaadjes. Vegetarische en zwangere gasten: ongeveer 80 g tomatentartaar.",
+ 4:"Ongeveer 150 ml soep per kom over een eetlepel duxelles (ongeveer 20 g), met 3 salieblaadjes.",
+ 5:"1 eendenbout (ongeveer 150 g vlees na het garen), 2 venkelkwarten, ongeveer 100 g flageolets en 50 ml jus. Vegetariërs: 4 venkelkwarten en ongeveer 200 g bonen, zonder jus. Zwangere gasten: zonder jus.",
+ 6:"Ongeveer 70 g crémeux, een quenelle ijs van 35–40 g, een lepel coulis met 3 frambozen en ongeveer 10 g praline."
+};
+
+/* plated weight per guest in grams; duck bones excluded */
+const WEIGHTS={
+ 1:{std:40,parts:"1 grote gougère met truffelcrème, ongeveer 40 g"},
+ 2:{std:100,veg:80,parts:"rösti 60 g, crème fraîche 15 g, gerookte forel 20 g, forelkuit 5 g, kruiden"},
+ 3:{std:130,vp:110,parts:"rundertartaar met garnituur 60 g, tomatentartaar 40 g, brioche 20 g, tuile 6 g, mosterdzaadjes 4 g"},
+ 4:{std:175,parts:"soep 155 g, duxelles 20 g, salie"},
+ 5:{std:420,veg:440,parts:"eendenvlees met vel 150 g, venkel 120 g, flageolets 100 g, jus 50 g"},
+ 6:{std:150,parts:"crémeux 70 g, ijs 38 g, coulis 20 g, frambozen 12 g, praline 10 g"}
+};
+function courseWeight(n){ const w=WEIGHTS[n]; let t=w.std*S.N; if(w.vp!=null) t+=(w.vp-w.std)*(S.V+S.P); if(w.veg!=null) t+=(w.veg-w.std)*S.V; return t; }
+const kg=g=>(g/1000).toFixed(1).replace(".",",")+" kg";
+function weightLine(n){ const w=WEIGHTS[n]; return `≈ ${w.std} g per gast${w.vp!=null?` (${w.vp} g voor vegetarische en zwangere gasten)`:""}${w.veg!=null?` (${w.veg} g voor vegetariërs)`:""} · <strong>${kg(courseWeight(n))} in totaal</strong> voor ${S.N} gasten<div class="muted" style="font-size:.85rem">${esc(w.parts)}</div>`; }
+
+const ALL_COMPS=[
+/* ---- course 1 ---- */
+{id:"comte-gougeres",course:1,name:"Comté-gougères met truffelcrème",
+ about:"Luchtige kaassoesjes, vooraf gebakken en in de oven opgefrist, met vlak voor het serveren een beetje truffelcrème erin gespoten.",
+ yld:[1,"grote gougère van ongeveer 7–8 cm","all"],
+ equip:["Oven 200 °C","Pan met dikke bodem","Keukenmachine of houten lepel","Spuitzak, spuitmondje 1 cm","2 bakplaten"],
+ ing:[i("Water",10,"ml",PANTRY),i("Volle melk",10,"ml",DAIRY),i("Boter",8,"g",DAIRY),i("Bloem",11,"g",PANTRY),
+  i("Eieren",0.3,"pc",DAIRY,"all",{k:"Eieren"}),i("Comté, 18 maanden gerijpt",12,"g",DAIRY),
+  i("Slagroom (35%)",10,"ml",DAIRY),i("Zwarte truffelpasta",1.5,"g",PANTRY),i("Nootmuskaat",null,"",PANTRY),i("Zout",null,"",PANTRY),
+  i("Wegwerp champagneglazen (incl. ca. 10% reserve)",1.1,"pc",DISP)],
+ steps:["Verwarm de oven voor op 200 °C (180 °C hetelucht) en bekleed twee bakplaten met bakpapier.",
+  "Breng het water, de melk, de boter en een flinke snuf zout aan de kook. Haal de pan van het vuur, voeg alle bloem in één keer toe en roer stevig. Zet terug op laag vuur en blijf 1 tot 2 minuten roeren, tot het deeg als een bal loslaat en een vliesje op de pan achterlaat.",
+  "Doe het deeg in een kom en laat het 3 minuten afkoelen. Klop de eieren er een voor een door tot het deeg glanst en in een dikke V van de lepel valt. Het laatste ei heb je misschien niet nodig.",
+  "Spatel driekwart van de geraspte Comté en een beetje nootmuskaat erdoor. Spuit per gast één bergje van ongeveer 6 cm doorsnee, ongeveer 10 per bakplaat en minstens 4 cm uit elkaar omdat ze rijzen tot 7–8 cm, en bestrooi ze met de rest van de kaas.",
+  "Bak ze 30 tot 35 minuten tot ze diep goudbruin en droog zijn. Houd de oven de eerste 20 minuten dicht, anders zakken ze in. Ze moeten licht en hol aanvoelen; twijfel je, laat ze dan nog 5 minuten in de uitgezette oven met de deur op een kier staan. Prik elke gougère aan de onderkant in met een satéprikker zodat de stoom ontsnapt en laat afkoelen op een rooster.",
+  "Truffelcrème: klop de room tot zachte pieken en spatel de truffelpasta en een snuf zout erdoor. Bewaar in een spuitzak met een klein spuitmondje in de koelkast.",
+  "Serveren: fris de gougères 7 minuten op op 180 °C (10 minuten uit de vriezer), spuit de truffelcrème in het gaatje aan de onderkant tot ze goed gevuld zijn en serveer warm. Geef er een cocktailservet bij: ze zijn te groot voor één hap."],
+ plan:[["D-2","Bak de gougères, laat afkoelen en bewaar luchtdicht. Ze kunnen ook tot 2 weken eerder ingevroren worden."],["D0-afternoon","Klop de truffelcrème en vul de spuitzak."],["D0-service","7 min opfrissen op 180 °C, truffelcrème erin spuiten, serveren."]],
+ veg:"Geen aanpassing.",
+ preg:"Comté is harde kaas en wordt gebakken, dus dat is prima. Gebruik gepasteuriseerde room voor de truffelcrème en serveer de gougères warm."},
+
+{id:"potato-rosti",course:2,name:"Mini-aardappelrösti met crème fraîche",
+ about:"Een krokante rösti van voorgekookte, gekoelde aardappels, de dag ervoor gebakken en in de oven krokant gemaakt, met crème fraîche die is opgefrist met een beetje verse mierikswortel, de gerookte forel en de forelkuit.",
+ yld:[1,"rösti van ongeveer 7 cm","all"],
+ equip:["Grote pan","Grove rasp","Grote koekenpan met antiaanbaklaag","Oven 200 °C","Rooster"],
+ ing:[i("Vastkokende aardappels",60,"g",VEG),i("Boter",6,"g",DAIRY),i("Crème fraîche",15,"g",DAIRY),i("Verse mierikswortel",1,"g",VEG),i("Bieslook",0.05,"bunch",VEG),i("Zout en peper",null,"",PANTRY),
+  i("Kleine wegwerpbordjes voor de rösti (incl. ca. 10% reserve)",1.1,"pc",DISP,"all",{opt:true})],
+ steps:["Kook de aardappels in de schil in gezouten water in 10 tot 12 minuten net gaar: een mes moet in het midden nog weerstand voelen. Giet af en zet ze onafgedekt een nacht in de koelkast. Droge, koude aardappels geven de krokantste rösti.",
+  "Schil de aardappels en rasp ze grof. Breng op smaak met zout en peper.",
+  "Klaar de boter: smelt hem, schep het schuim eraf en giet het heldere vet af, het melkachtige deel blijft achter.",
+  "Verhit een dun laagje geklaarde boter in de pan. Druk volle eetlepels aardappel tot rondjes van ongeveer 7 cm en 1 cm dik. Bak ze op middelhoog vuur 4 tot 5 minuten per kant goudbruin. Werk in porties.",
+  "Laat afkoelen op een rooster en bewaar ze daarna tussen vellen bakpapier in de koelkast.",
+  "Mierikswortelcrème: schil de mierikswortel en rasp hem heel fijn in de crème fraîche, steeds een beetje, met een snuf zout. Het moet fris smaken met maar een zachte prikkel, zodat de forel niet wordt overstemd.",
+  "Serveren: maak ze ongeveer 10 minuten krokant op een rooster op 200 °C. Laat ze een minuut staan zodat de crème fraîche niet smelt, en leg op elke rösti een lepel mierikswortelcrème, de gerookte forel, een lepeltje forelkuit en wat gehakte bieslook. Serveer meteen, terwijl de rösti warm is en de toppings koel zijn.",
+  "Vegetarische gasten: crème fraîche, bieslook en een lepeltje zeewierkaviaar in plaats van forel en kuit."],
+ plan:[["D-2","Kook de aardappels voor en laat ze onafgedekt een nacht in de koelkast staan."],["D-1","Raspen, rösti bakken, laten afkoelen en in de koelkast zetten."],["D0-afternoon","Bieslook hakken en de mierikswortel door de crème fraîche roeren."],["D0-service","10 min krokant maken op 200 °C, crème fraîche, forel en kuit erop, serveren."]],
+ veg:"Crème fraîche, bieslook en zeewierkaviaar in plaats van forel en kuit.",
+ preg:"Gebruik gepasteuriseerde crème fraîche. Zie de gerookte forel voor de forel en de kuit."},
+
+{id:"smoked-trout",course:2,name:"Warm gerookte forel en forelkuit",
+ about:"Forel die je zelf warm rookt in de houtskoolrookoven, in grote stukken geplukt met een beetje citroen en dille, met een lepel forelkuit erop voor zout en kleur. Beide gaan op de rösti.",
+ yld:[20,"g gerookte forel en 5 g kuit per rösti","nonveg"],
+ equip:["Houtskoolrookoven","Kernthermometer","Rooster","Klein ovenschaaltje (zwangere gasten)"],
+ ing:[i("Hele verse forel (ca. 350 g), schoongemaakt",0.15,"pc",MEAT,"nonveg"),i("Water",50,"ml",PANTRY,"nonveg"),i("Grof zeezout",3,"g",PANTRY,"nonveg"),i("Donkerbruine basterdsuiker",1.5,"g",PANTRY,"nonveg"),
+  i("Rookhoutblokken (els, beuk of fruithout)",null,"",PANTRY),i("Houtskool (brokken)",null,"",PANTRY),
+  i("Forelkuit",5,"g",MEAT,"std",{pack:JAR}),i("Citroen",0.05,"pc",FRUIT,"nonveg"),i("Dille",0.05,"bunch",VEG,"nonveg"),
+  i("Zeewierkaviaar (vegetarisch)",5,"g",PANTRY,"vp",{pack:JAR})],
+ steps:["Pekel: fileer de forel met vel en verwijder de graatjes (of vraag het de visboer). Los het zout en de suiker op in het water, leg de filets erin en zet ze 1 uur in de koelkast.",
+  "Spoel de filets af, dep ze droog en leg ze onafgedekt een nacht op een rooster in de koelkast. Het oppervlak wordt een beetje plakkerig, waardoor de rook beter hecht.",
+  "Roken: zet de houtskoolrookoven op voor indirecte hitte op 90–110 °C met 2 of 3 rookhoutblokken. Leg de filets met het vel naar beneden op een ingevet rooster en rook ze 45 tot 75 minuten, tot de kerntemperatuur minstens 63 °C is en het vlees uit elkaar valt. Laat afkoelen, verpak en zet in de koelkast. Houdbaar 3 dagen.",
+  "Serveren: haal de forel 30 minuten voor het serveren uit de koelkast. Pluk hem in grote stukken, zonder vel en graatjes, en meng voorzichtig met een beetje citroenrasp, een paar druppels citroensap en gehakte dille. Houd de kuit tot het laatste moment koud en schep vlak voor het serveren ongeveer 5 g op elke rösti.",
+  "Zwangere gasten: doe hun deel van de geplukte forel in een klein ovenschaaltje, dek af met folie en verwarm het samen met de rösti 5 tot 6 minuten op 200 °C tot het stomend heet is. Leg de warme forel op hun rösti, met zeewierkaviaar in plaats van kuit."],
+ plan:[["D-2","Forel fileren en 1 uur pekelen, daarna onafgedekt een nacht in de koelkast laten drogen."],["D-1","Forel warm roken tot een kerntemperatuur van 63 °C, laten afkoelen en in de koelkast zetten."],["D0-afternoon","Forel plukken en koud houden. Dille plukken."],["D0-service","Forel aanmaken en de rösti met forel en kuit beleggen. De forel voor zwangere gasten stomend heet maken."]],
+ veg:"Geen forel of kuit. Zeewierkaviaar op de rösti.",
+ preg:"Verwarm hun deel van de forel tot het stomend heet is, dat neemt het listeriarisico van gerookte vis weg, en serveer zeewierkaviaar in plaats van kuit."},
+
+
+/* ---- course 3 ---- */
+{id:"beef-tartare",course:3,name:"Rundertartaar",
+ about:"Met de hand gesneden ossenhaas, kort voor het serveren in blokjes gesneden en op het laatste moment op smaak gebracht met sjalot, augurkjes, kappertjes en een mosterddressing. Ongeveer 40–45 g per bord.",
+ yld:[45,"g rundvlees per bord","std"],
+ equip:["Heel scherp mes","Gekoelde snijplank en kommen op ijs","Ringvorm 6–7 cm","Ruimte in de koelkast"],
+ ing:[i("Ossenhaas, middenstuk",50,"g",MEAT,"std"),i("Sjalotten",5,"g",VEG,"std"),i("Augurkjes (cornichons)",5,"g",PANTRY,"std"),i("Kappertjes",2,"g",PANTRY,"std"),
+  i("Dijonmosterd",3,"g",PANTRY,"std"),i("Worcestershiresaus",0.5,"ml",PANTRY,"std"),i("Extra vierge olijfolie",2,"ml",PANTRY,"std"),i("Platte peterselie",0.05,"bunch",VEG,"std"),i("Zout en peper",null,"",PANTRY)],
+ steps:["De dag ervoor: hak de sjalot, augurkjes, kappertjes en peterselie heel fijn en bewaar elk afgedekt in de koelkast. Klop de dijonmosterd, worcestershiresaus en olijfolie tot een dressing.",
+  "Haal het vlees de dag ervoor op bij de slager: middenstuk van de ossenhaas, ontdaan van alle vliezen. Bewaar het op 0–4 °C op de onderste plank van de koelkast.",
+  "Snijd het koude vlees maximaal 1 uur voor het serveren in plakken van 3–4 mm, dan in reepjes, dan in kleine blokjes. Nooit malen. Bewaar het in een kom op ijs in de koelkast.",
+  "Meng vlak voor het opmaken de dressing, sjalot, augurkjes, kappertjes, peterselie, zout en peper erdoor. Proef, en vorm met de ringvorm 40–45 g per bord."],
+ plan:[["D-1","Garnituur hakken, dressing maken, vlees ophalen."],["D0-service","Vlees maximaal 1 uur van tevoren snijden, op het laatste moment op smaak brengen, opmaken."]],
+ veg:"Geen rundvlees. Serveer een dubbele portie tomatentartaar.",
+ preg:"Geen rauw rundvlees. Serveer een dubbele portie tomatentartaar."},
+
+{id:"tomato-tartare",course:3,name:"Tomatentartaar met brioche, Parmezaanse tuile en mosterdzaadjes",
+ about:"Gepelde tomaten zonder zaadjes, langzaam in de oven gedroogd om de smaak van wintertomaten te concentreren, in blokjes gesneden met een beetje rauwe tomaat en aangemaakt met basilicum, olijfolie en champagneazijn. Hierbij horen de garnituren voor het hele gerecht: geroosterde brioche, een Parmezaanse tuile en ingelegde mosterdzaadjes.",
+ yld:[40,"g bereide tomaat per bord (80 g voor vegetarische en zwangere gasten), 3 briochevingers, 1 tuile","all"],
+ equip:["Pan kokend water + ijsbad","Zeef","Oven 100 °C en 180 °C","2 bakplaten","Bakpapier","Klein steelpannetje","Ringvorm"],
+ ing:[i("Rijpe pruim- of trostomaten",130,"g",VEG),i("Knoflook",0.1,"clove",VEG,"all",{pack:HEAD}),i("Sjalotten",3,"g",VEG),i("Basilicum",0.05,"bunch",VEG),i("Extra vierge olijfolie",8,"ml",PANTRY),i("Champagneazijn",1.5,"ml",PANTRY),
+  i("Briochebrood",25,"g",BAKERY),i("Parmezaanse kaas",6,"g",DAIRY),
+  i("Gele mosterdzaadjes",2,"g",PANTRY),i("Witte wijnazijn",3,"ml",PANTRY),i("Fijne kristalsuiker",2,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),
+  i("Wegwerpborden voor de tartaar (incl. ca. 10% reserve)",1.1,"pc",DISP,"all",{opt:true}),
+  i("Rijpe pruim- of trostomaten",130,"g",VEG,"vp"),i("Sjalotten",3,"g",VEG,"vp"),i("Extra vierge olijfolie",8,"ml",PANTRY,"vp")],
+ steps:["Ingelegde mosterdzaadjes: laat de zaadjes 5 minuten in water sudderen en giet af, dat haalt de bitterheid weg. Breng de azijn, de suiker, een gelijke hoeveelheid water en een snuf zout aan de kook, voeg de zaadjes toe en laat 10 minuten sudderen tot ze vol en glanzend zijn. Doe ze in een pot en zet in de koelkast. Ze blijven weken goed.",
+  "Parmezaanse tuiles: verwarm de oven voor op 180 °C. Strooi geraspte kaas in dunne rondjes van 6 cm op bakpapier en bak 5 tot 7 minuten tot ze kanten en goudbruin zijn. Laat afkoelen op de plaat en bewaar luchtdicht.",
+  "Gedroogde tomaten: houd ongeveer een kwart van de tomaten heel apart voor de dag zelf. Snijd een kruisje in de rest, blancheer 10 tot 15 seconden, dompel in ijswater en pel ze. Snijd ze in vieren en verwijder de zaadjes.",
+  "Leg de kwarten op met bakpapier beklede bakplaten, besprenkel met een beetje olijfolie en bestrooi met zout, een snuf suiker en dunne plakjes knoflook. Droog ze 1½ tot 2½ uur op 100 °C, tot ze ongeveer de helft zijn gekrompen maar nog zacht en sappig zijn, niet leerachtig. Laat afkoelen en bewaar afgedekt in een beetje olijfolie in de koelkast.",
+  "Pel op de ochtend van het diner de apart gehouden tomaten, verwijder de zaadjes, snijd ze in blokjes van 5 mm en laat ze uitlekken in een zeef in de koelkast. Haal de gedroogde tomaten 30 minuten voor het serveren uit de koelkast en snijd ze even groot.",
+  "Brioche: snijd in plakken van 1 cm en dan in vingers. Rooster ze op de middag van het diner 6 tot 8 minuten in de oven op 180 °C. Laat afkoelen op een rooster en bewaar in een luchtdichte trommel, dan blijven ze krokant.",
+  "Meng maximaal 15 minuten voor het opmaken de gedroogde en rauwe tomaat met de fijngesneden sjalot, gesneden basilicum, olijfolie, azijn, zout en peper.",
+  "Leg de runder- en tomatentartaar naast elkaar op het bord, zet er een tuile tegenaan en leg er wat mosterdzaadjes en de briochevingers bij. Vegetarische en zwangere gasten krijgen twee rondjes tomaat."],
+ plan:[["D-3","Mosterdzaadjes inleggen."],["D-2","De meeste tomaten pellen, ontzaden en 1½–2½ uur drogen op 100 °C. In olie in de koelkast bewaren."],["D-1","Kaastuiles bakken en luchtdicht bewaren."],["D0-morning","De rauw gehouden tomaten pellen, ontzaden, in blokjes snijden en laten uitlekken."],["D0-afternoon","Briochevingers roosteren, laten afkoelen en luchtdicht bewaren."],["D0-service","Gedroogde tomaten in blokjes snijden, met de rauwe mengen, op smaak brengen, opmaken."]],
+ veg:"Dubbele portie.",
+ preg:"Dubbele portie. De gedroogde tomaten zijn verhit; was de rauwe tomaat en de basilicum grondig. De Parmezaanse kaas is harde kaas en wordt gebakken, dus dat is prima."},
+
+/* ---- course 4 ---- */
+{id:"chestnut-veloute",course:4,name:"Kastanjevelouté",
+ about:"Een gladde, gezeefde kastanjesoep gemaakt met groentebouillon en een beetje room, vlak voor het serveren afgemaakt met koude boter. Ongeveer 150 ml per gast.",
+ yld:[150,"ml per kom","all"],
+ equip:["Grote pan (8 L)","Staafmixer of blender","Fijne zeef","Fornuis","Truffelschaafje (optioneel)"],
+ ing:[i("Gekookte gepelde kastanjes (vacuüm)",60,"g",PANTRY),i("Sjalotten",10,"g",VEG),i("Boter",8,"g",DAIRY),i("Groentebouillon",110,"ml",PANTRY),
+  i("Slagroom (35%)",20,"ml",DAIRY),i("Zwarte wintertruffel (Périgord)",2.5,"g",VEG,"all",{opt:true}),i("Nootmuskaat",null,"",PANTRY),i("Zout en witte peper",null,"",PANTRY),
+  i("Wegwerp soepkommen, hittebestendig (incl. ca. 10% reserve)",1.1,"pc",DISP)],
+ steps:["Fruit de gesneden sjalotten 8 minuten zonder kleur in een derde van de boter.",
+  "Voeg de verkruimelde kastanjes en de bouillon toe. Laat 25 minuten sudderen.",
+  "Voeg de room toe en pureer helemaal glad. Wrijf door een fijne zeef. Breng op smaak met zout, witte peper en nootmuskaat. De soep moet een lepel bedekken; verdun zo nodig met bouillon.",
+  "Koel snel af in een gootsteen met ijswater en zet afgedekt in de koelkast.",
+  "Serveren: verwarm voorzichtig tot de soep stoomt, en blijf roeren want hij brandt snel aan. Stel de dikte bij en klop vlak voor het serveren de rest van de boter, koud en in blokjes, erdoor.",
+  "Optioneel: schaaf aan tafel 2 tot 3 g zwarte wintertruffel dun over elke kom, nadat de soep is geschonken. Koop hem 1 tot 3 dagen van tevoren bij een goede delicatessenzaak of truffelhandelaar en bewaar hem in keukenpapier in een gesloten pot in de koelkast, met elke dag vers papier."],
+ plan:[["D-2","Soep maken, pureren, zeven en koelen."],["D-1","Optioneel: de zwarte truffel ophalen en in een pot met keukenpapier in de koelkast bewaren."],["D0-afternoon","Koude boter in blokjes snijden, dikte controleren."],["D0-service","Verwarmen tot hij stoomt en afmaken met koude boter. Optioneel: aan tafel truffel over elke kom schaven."]],
+ veg:"Voor iedereen met groentebouillon gemaakt, dus geen aparte pan.",
+ preg:"Gebruik gepasteuriseerde room en verwarm tot de soep stomend heet is."},
+
+{id:"mushroom-duxelles",course:4,name:"Duxelles van wilde paddenstoelen",
+ about:"Fijngehakte wilde paddenstoelen, droog gebakken met sjalot, knoflook en tijm. Er gaat een lepel in het midden van elke kom voordat de soep eromheen wordt geschonken.",
+ yld:[1,"eetlepel per kom (ongeveer 20 g)","all"],
+ equip:["Keukenmachine of scherp mes","Grote, brede koekenpan"],
+ ing:[i("Gemengde wilde paddenstoelen",30,"g",VEG),i("Sjalotten",5,"g",VEG),i("Knoflook",0.15,"clove",VEG,"all",{pack:HEAD}),i("Boter",4,"g",DAIRY),i("Tijm",0.03,"bunch",VEG),i("Platte peterselie",0.03,"bunch",VEG)],
+ steps:["Maak de paddenstoelen schoon met een borsteltje in plaats van ze te wassen. Hak ze heel fijn, in porties met korte pulsen in de keukenmachine.",
+  "Fruit de sjalot en knoflook in de helft van de boter. Voeg de paddenstoelen en tijmblaadjes toe en bak 15 tot 20 minuten op middelhoog vuur tot al het vocht weg is en het mengsel samenhoudt. Breng op smaak.",
+  "Laat afkoelen en zet in de koelkast.",
+  "Serveren: verwarm in een pan met de rest van de boter tot het stomend heet is en roer er gehakte peterselie door. Leg een eetlepel in het midden van elke warme kom en schenk aan tafel de soep eromheen."],
+ plan:[["D-1","Duxelles bakken, laten afkoelen en in de koelkast zetten."],["D0-service","Verwarmen tot het stoomt, peterselie erdoor, in warme kommen scheppen."]],
+ veg:"Geen aanpassing.",
+ preg:"Bak de paddenstoelen goed gaar en verwarm tot ze stomend heet zijn."},
+
+{id:"crispy-sage",course:4,name:"Krokante salie",
+ about:"Salieblaadjes een paar seconden gefrituurd tot ze glazig en krokant zijn, gezouten en droog bewaard. Drie blaadjes op elke kom.",
+ yld:[3,"blaadjes per kom","all"],
+ equip:["Klein diep steelpannetje","Keukenthermometer","Schuimspaan","Keukenpapier","Luchtdichte bak"],
+ ing:[i("Verse salie",0.15,"bunch",VEG),i("Neutrale olie (zonnebloem)",25,"ml",PANTRY),i("Zeezoutvlokken",null,"",PANTRY)],
+ steps:["Kies grote, gave blaadjes, veeg ze schoon en zorg dat ze helemaal droog zijn, want water laat de olie spatten.",
+  "Verhit de olie tot 170 °C. Frituur de blaadjes in kleine porties 5 tot 8 seconden, tot het bubbelen stopt. Ze moeten groen blijven.",
+  "Laat uitlekken op keukenpapier en bestrooi met zeezoutvlokken.",
+  "Laat afkoelen en bewaar luchtdicht met een vel keukenpapier op kamertemperatuur.",
+  "Serveren: leg vlak voor het serveren drie blaadjes op elke kom."],
+ plan:[["D-1","Salie frituren en luchtdicht bewaren."],["D0-service","Elke kom garneren."]],
+ veg:"Geen aanpassing.",preg:"Geen aanpassing."},
+
+/* ---- course 5 ---- */
+{id:"duck-confit",course:5,name:"Eendenconfit",
+ about:"Eendenbouten gezouten met kruiden, langzaam gegaard in hun eigen vet, in dat vet bewaard en op de avond zelf krokant geroosterd.",
+ yld:[1,"eendenbout (ongeveer 250 g rauw, 150 g vlees na het garen)","nonveg"],
+ equip:["Oven 130 °C, daarna 220 °C","2 diepe ovenschalen","2 braadsleden met rooster","Kernthermometer","Bewaarbak"],
+ ing:[i("Eendenbouten",1,"pc",MEAT,"nonveg"),i("Grof zeezout",15,"g",PANTRY,"nonveg"),i("Eendenvet",125,"g",MEAT,"nonveg"),
+  i("Knoflook",0.5,"clove",VEG,"nonveg",{pack:HEAD}),i("Tijm",0.1,"bunch",VEG,"nonveg"),i("Laurierblaadjes",0.2,"leaf",VEG,"nonveg"),i("Zwarte peperkorrels",null,"",PANTRY)],
+ steps:["Zouten: kneus het zout met peperkorrels, tijmblaadjes, laurier en de helft van de knoflook in plakjes. Wrijf de bouten ermee in, leg ze in lagen in een schaal, dek af en zet 12 tot 18 uur in de koelkast.",
+  "Confijten: spoel het zout eraf en dep de bouten heel droog. Smelt het eendenvet. Leg de bouten dicht tegen elkaar, met het vel naar boven, in de ovenschalen en bedek ze helemaal met vet (vul zo nodig aan met een beetje olie). Voeg de rest van de knoflook en tijm toe. Dek af met folie en gaar 2½ tot 3 uur op 130 °C, tot het vlees heel mals is en het bot makkelijk beweegt.",
+  "Laat de bouten in het vet afkoelen en bewaar ze daarna helemaal ondergedompeld in de koelkast. Ze blijven minstens een week goed.",
+  "Op de dag zelf: verwarm de schalen een beetje zodat het vet loslaat, haal de bouten eruit, schraap overtollig vet eraf en leg ze met het vel naar boven op roosters boven braadsleden. Houd ze koel tot het roosteren.",
+  "Serveren: rooster 20 tot 25 minuten op 220 °C tot het vel krokant is en het vlees gloeiend heet (kerntemperatuur minstens 75 °C). Laat 3 minuten rusten en serveer.",
+  "Zeef het eendenvet en bewaar het. Het is goed in te vriezen en geeft heerlijke geroosterde aardappels."],
+ plan:[["D-4","'s Avonds de bouten zouten."],["D-3","Afspoelen, 2½–3 uur confijten op 130 °C, laten afkoelen en in het vet bewaren."],["D0-afternoon","De bouten uit het vet op de roosters leggen."],["D0-service","20–25 min roosteren op 220 °C in oven A, terwijl de venkel in oven B gaat."]],
+ veg:"Geen eend. Serveer een grotere portie venkel en flageolets, zonder saus.",
+ preg:"Rooster tot hij helemaal gloeiend heet is (kerntemperatuur minstens 75 °C) en serveer meteen."},
+
+{id:"flageolet-beans",course:5,name:"Flageolets",
+ about:"Lichtgroene Franse flageolets, geweekt en langzaam romig gekookt, afgemaakt met olijfolie, veel peterselie en een paar druppels sherryazijn. Witte bonen bij eendenconfit is de klassieker uit de Gascogne, en ze geven vegetariërs hun eiwitten.",
+ yld:[100,"g gekookte bonen per gast, van 40 g gedroogd (200 g voor vegetariërs)","all"],
+ equip:["Grote kom om te weken","Grote pan","Brede pan","Fornuis"],
+ ing:[i("Gedroogde flageolets",40,"g",PANTRY),i("Wortel",5,"g",VEG),i("Sjalotten",8,"g",VEG),i("Knoflook",0.3,"clove",VEG,"all",{pack:HEAD}),i("Laurierblaadjes",0.1,"leaf",VEG),
+  i("Groentebouillon",60,"ml",PANTRY),i("Extra vierge olijfolie",5,"ml",PANTRY),i("Platte peterselie",0.06,"bunch",VEG),i("Sherryazijn",1.5,"ml",PANTRY),
+  i("Grote wegwerp dinerborden, stevig en ovenbestendig (incl. ca. 10% reserve)",1.1,"pc",DISP,"all",{opt:true}),
+  i("Gedroogde flageolets",40,"g",PANTRY,"veg"),i("Groentebouillon",60,"ml",PANTRY,"veg"),i("Extra vierge olijfolie",5,"ml",PANTRY,"veg"),i("Platte peterselie",0.06,"bunch",VEG,"veg")],
+ steps:["Week de bonen een nacht in ruim koud water. Ze worden ongeveer twee keer zo groot.",
+  "Giet af, bedek met vers water tot ongeveer 5 cm erboven en voeg de wortel in grote stukken, de helft van de sjalotten gehalveerd, de helft van de knoflook gekneusd en de laurier toe. Nog geen zout.",
+  "Laat heel zachtjes 45 tot 75 minuten sudderen, tot ze vanbinnen romig maar nog heel zijn. Begin na 40 minuten te proeven, de tijd hangt af van hoe oud de bonen zijn. Voeg in de laatste 10 minuten zout toe.",
+  "Haal de wortel, sjalot en laurier eruit. Laat de bonen in hun kookvocht afkoelen, zo blijven de velletjes heel, en bewaar ze daarin in de koelkast.",
+  "Middag van het diner: schep de bonen uit het vocht en houd wat ervan apart. Fruit in een brede pan de rest van de sjalot en knoflook, fijngehakt, in de helft van de olijfolie. Voeg de bonen en de bouillon toe en laat 5 minuten sudderen tot het romig is; prak een paar bonen om de saus te binden. Breng op smaak. Bewaar afgedekt in de koelkast, of in de pan op een koele plek als het diner binnen 2 uur begint.",
+  "Serveren: verwarm voorzichtig met een scheutje kookvocht tot het stoomt. Maak af met de rest van de olijfolie, veel gehakte peterselie en een paar druppels sherryazijn, en proef.",
+  "Weinig tijd: gebruik in plaats daarvan goede flageolets uit pot, ongeveer 100 g uitgelekt per gast. Spoel ze af en begin bij de stap van de middag."],
+ plan:[["D-2","'s Avonds de bonen in de week zetten."],["D-1","Bonen koken, laten afkoelen en in hun vocht in de koelkast zetten."],["D0-afternoon","Bonen afmaken met sjalot, knoflook en bouillon; afgedekt bewaren."],["D0-service","Verwarmen tot het stoomt; olijfolie, peterselie en sherryazijn erbij."]],
+ veg:"Al vegetarisch. Serveer een dubbele portie.",
+ preg:"Geen aanpassing. Verwarmen tot het stoomt."},
+
+{id:"butter-roasted-fennel",course:5,name:"In boter geroosterde venkel",
+ about:"Venkelkwarten de dag ervoor geroosterd terwijl ze met boter worden overgoten, en daarna in verse schuimende boter in de oven gekarameliseerd naast de eend.",
+ yld:[2,"venkelkwarten, ongeveer 120 g (4 kwarten voor vegetariërs)","all"],
+ equip:["Oven 190 °C, daarna 220 °C","2–3 grote ovenschalen","Aluminiumfolie","Arroseerlepel"],
+ ing:[i("Venkelknollen",0.5,"bulb",VEG),i("Boter",11,"g",DAIRY),i("Groentebouillon",15,"ml",PANTRY),i("Knoflook",0.2,"clove",VEG,"all",{pack:HEAD}),i("Citroen",0.1,"pc",FRUIT),i("Sinaasappel (onbehandeld)",0.1,"pc",FRUIT),
+  i("Venkelknollen",0.5,"bulb",VEG,"veg"),i("Boter",11,"g",DAIRY,"veg"),i("Groentebouillon",15,"ml",PANTRY,"veg")],
+ steps:["Maak de venkel schoon, bewaar het groen, en snijd elke knol in vieren door de wortel zodat de stukken bij elkaar blijven. Leg ze met de snijkant naar beneden in de ovenschalen.",
+  "Voeg ongeveer driekwart van de boter in stukjes toe, een scheutje bouillon, gekneusde knoflook en reepjes citroenschil.",
+  "Dek af met folie en rooster 25 minuten op 190 °C. Haal de folie eraf en rooster nog 20 tot 25 minuten, en schep elke 10 minuten de gesmolten boter over de venkel, tot hij zacht en goudbruin is.",
+  "Laat afkoelen in het boterige vocht en zet in dezelfde schalen in de koelkast.",
+  "Serveren: voeg de rest van de boter koud toe en zet de schalen ongeveer 15 minuten op 220 °C in de oven naast de eend. Overgiet twee keer terwijl de boter schuimt en begint te kleuren.",
+  "Maak af met een kneepje citroen, fijn geraspte sinaasappelschil en het gehakte venkelgroen. Het citroensap geeft frisheid, de sinaasappelrasp een feestelijke geur die de venkel verbindt met de eend en de portjus."],
+ plan:[["D-1","Roosteren en met boter overgieten, laten afkoelen in het vocht, in de koelkast zetten."],["D0-service","15 min op 220 °C met verse boter, twee keer overgieten, afmaken met citroen, sinaasappelrasp en venkelgroen."]],
+ veg:"Al vegetarisch (groentebouillon). Serveer een dubbele portie.",
+ preg:"Geen aanpassing."},
+
+{id:"port-jus",course:5,name:"Jus van port en rode wijn",
+ about:"Rode wijn en port ingekookt met sjalotten, daarna opnieuw ingekookt met eendenfond tot een glanzende jus, afgemaakt met koude boter. Ongeveer 50 ml per gast.",
+ yld:[50,"ml per bord, gerekend voor alle gasten","all"],
+ equip:["Brede pan met dikke bodem","Fijne zeef"],
+ ing:[i("Rode wijn, fruitig en droog",75,"ml",DRINK,"all",{pack:BOTTLE}),i("Ruby port",25,"ml",DRINK,"all",{pack:BOTTLE}),i("Eendenfond (of donkere kippenfond)",150,"ml",MEAT),
+  i("Sjalotten",8,"g",VEG),i("Tijm",0.03,"bunch",VEG),i("Boter",3,"g",DAIRY)],
+ steps:["Fruit de gesneden sjalotten in een beetje boter goudbruin. Voeg de rode wijn, port en tijm toe en kook in tot een kwart, een siroop, in ongeveer 30 tot 40 minuten.",
+  "Voeg de eendenfond toe en kook in met ongeveer twee derde, tot de jus een lepel bedekt, in 45 tot 60 minuten. Schep af en toe het schuim eraf.",
+  "Zeef, breng op smaak, laat afkoelen en zet in de koelkast.",
+  "Serveren: verwarm voorzichtig en klop van het vuur af de koude boter erdoor. Laat het daarna niet meer koken."],
+ plan:[["D-3","De jus maken. In de koelkast zetten."],["D0-service","Verwarmen en afmaken met koude boter."]],
+ veg:"Geen saus. De hoeveelheid jus is wel voor alle gasten gerekend.",
+ preg:"Geen saus: de jus bevat nog wat alcohol. De hoeveelheid is wel voor alle gasten gerekend."},
+
+/* ---- course 6 ---- */
+{id:"chocolate-cremeux",course:6,name:"Crémeux van pure chocolade",
+ about:"Een zijdezachte, opgestijfde chocoladecrème op basis van een crème anglaise die tot 82 °C wordt verhit, zodat hij veilig is voor alle gasten. Ongeveer 70 g per gast.",
+ yld:[70,"g per gast","all"],
+ equip:["Steelpan","Thermometer","Fijne zeef","Staafmixer","20 glaasjes of een bak"],
+ ing:[i("Pure chocolade 70%",20,"g",PANTRY),i("Slagroom (35%)",25,"ml",DAIRY),i("Volle melk",25,"ml",DAIRY),
+  i("Eidooiers",0.4,"pc",DAIRY,"all",{k:"Eieren"}),i("Fijne kristalsuiker",4,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),i("Zout",null,"",PANTRY)],
+ steps:["Hak de chocolade fijn in een hittebestendige kan.",
+  "Verwarm de melk en room. Klop de dooiers met de suiker en een snuf zout, schenk al kloppend een derde van de hete melk erbij en doe alles terug in de pan.",
+  "Verhit op laag vuur, al roerend, tot 82–84 °C.",
+  "Schenk in drie delen door een zeef over de chocolade en mix met een staafmixer, het mes helemaal onder, tot het glanst.",
+  "Verdeel over de glaasjes of giet in een bak voor quenelles. Druk vershoudfolie op het oppervlak en zet minstens 6 uur in de koelkast.",
+  "Serveren: haal hem 15 minuten voor het serveren uit de koelkast zodat hij zijdezacht is in plaats van stijf."],
+ plan:[["D-2","De crémeux maken en in de glaasjes laten opstijven."],["D0-service","15 min voor het serveren uit de koelkast."]],
+ veg:"Geen aanpassing.",
+ preg:"Veilig zoals beschreven: de dooiers worden verhit tot 82 °C."},
+
+{id:"raspberry",course:6,name:"Frambozencoulis en verse bessen",
+ about:"Een frisse frambozencoulis van diepvriesfruit plus een paar verse bessen per bord, tegenover de rijkheid van de chocolade.",
+ yld:[3,"verse bessen en ongeveer 20 ml coulis","all"],
+ equip:["Klein steelpannetje","Fijne zeef","Knijpfles"],
+ ing:[i("Diepvriesframbozen",30,"g",FRUIT),i("Verse frambozen",15,"g",FRUIT),i("Fijne kristalsuiker",4,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),i("Citroen",0.05,"pc",FRUIT)],
+ steps:["Coulis: laat de diepvriesframbozen 5 minuten met de suiker sudderen. Wrijf door een fijne zeef en voeg naar smaak citroensap toe. Laat afkoelen en bewaar in een knijpfles in de koelkast.",
+  "Verse bessen: spoel voorzichtig in koud water, laat uitlekken op keukenpapier en bewaar in één laag in de koelkast.",
+  "Serveren: een paar stippen of een veeg coulis en drie verse bessen per bord."],
+ plan:[["D-1","De coulis maken."],["D0-morning","De verse frambozen spoelen en drogen."],["D0-service","Coulis en bessen op het bord."]],
+ veg:"Geen aanpassing.",
+ preg:"Spoel de verse bessen grondig, of serveer alleen de gekookte coulis."},
+
+{id:"hazelnut-praline",course:6,name:"Hazelnootpraline",
+ about:"Geroosterde hazelnoten in een amberkleurige karamel met zeezoutvlokken, fijngestampt tot een grove crumble voor knapperigheid onder het ijs en over de crémeux.",
+ yld:[10,"g, ongeveer een volle theelepel","all"],
+ equip:["Oven 160 °C","Pan met dikke bodem","Bakpapier of siliconen bakmat","Keukenmachine of deegroller","Luchtdichte pot"],
+ ing:[i("Hazelnoten",10,"g",PANTRY),i("Fijne kristalsuiker",8,"g",PANTRY,"all",{k:"Fijne kristalsuiker"}),i("Zeezoutvlokken",null,"",PANTRY)],
+ steps:["Rooster de hazelnoten 12 tot 15 minuten op 160 °C en wrijf de velletjes eraf in een theedoek.",
+  "Smelt de suiker in een pan met dikke bodem tot een amberkleurige karamel, zonder te roeren maar door de pan te zwenken. Roer de warme noten erdoor, giet uit op bakpapier en bestrooi met zeezoutvlokken.",
+  "Laat helemaal afkoelen, breek in stukken en maal of stamp tot een grove crumble, geen pasta.",
+  "Bewaar luchtdicht op een droge plek. Blijft 2 weken goed.",
+  "Serveren: een lepel onder het ijs en een beetje over de crémeux."],
+ plan:[["D-5","De praline maken en luchtdicht bewaren (tot 2 weken van tevoren)."],["D0-service","Bij het opmaken erover strooien."]],
+ veg:"Geen aanpassing.",preg:"Geen aanpassing."},
+
+{id:"quadrupel-ice-cream",course:6,name:"Quadrupel-ijs",
+ about:"Een custardijs op smaak gebracht met ingekookte trappist quadrupel: karamel, gedroogd fruit en een lichte bitterheid naast de pure chocolade. Een kleine quenelle van 35–40 g per gast.",
+ yld:[1,"quenelle van 35–40 g","all"],
+ equip:["Brede pan om in te koken","Steelpan","Thermometer","IJsmachine","Bakplaat in de vriezer"],
+ ing:[i("Trappist quadrupel",16.5,"ml",DRINK,"nonpreg",{pack:BEER}),i("Volle melk",12.5,"ml",DAIRY),i("Slagroom (35%)",12.5,"ml",DAIRY),
+  i("Eidooiers",0.25,"pc",DAIRY,"all",{k:"Eieren"}),i("Lichte muscovadosuiker",4.5,"g",PANTRY),i("Goudsiroop (golden syrup)",1,"g",PANTRY),i("Zeezout",null,"",PANTRY),
+  i("Alcoholvrij donker bier",16.5,"ml",DRINK,"preg",{pack:BEER})],
+ steps:["Bier inkoken: laat de quadrupel 15 tot 20 minuten zachtjes sudderen in een brede pan, tot ongeveer een derde van het volume. Niet hard laten koken, anders wordt het bitter. Laat afkoelen.",
+  "Verwarm de melk, room, goudsiroop, een snuf zout en de helft van de suiker tot het stoomt.",
+  "Klop de dooiers met de rest van de suiker bleek. Schenk al kloppend een derde van de hete melk erbij en doe alles terug in de pan.",
+  "Verhit op laag vuur, al roerend, tot 82 °C, tot het de achterkant van een lepel bedekt.",
+  "Zeef in een kom op ijs en roer het ingekookte bier erdoor. Een nacht laten koelen.",
+  "Draai in de ijsmachine en vries daarna minstens 4 uur in. Zonder machine: vries in in een ondiepe bak en roer elke 30 tot 45 minuten goed door, 3 of 4 keer.",
+  "Zwangere gasten: maak op dezelfde manier een kleine aparte portie met ingekookt alcoholvrij donker bier. Een halve portie is ongeveer het kleinste dat goed draait.",
+  "Schep op de middag van het diner quenelles op een bevroren bakplaat met bakpapier en houd ze bevroren. Zet bij het opmaken elke quenelle op een beetje praline."],
+ plan:[["D-3","Bier inkoken, custard maken, een nacht laten koelen."],["D-2","Draaien en invriezen."],["D0-afternoon","Quenelles op een bevroren bakplaat scheppen."],["D0-service","Direct uit de vriezer op een beetje praline zetten."]],
+ veg:"Geen aanpassing.",
+ preg:"Ingekookt bier bevat nog wat alcohol. Serveer de versie met alcoholvrij donker bier."},
+];
+
+/* The dessert (course 6) is made by someone else this year. It stays here and comes back by taking 6 out of PARKED; until then it is left out of the menu, planning, equipment and shopping list. */
+const PARKED=[6];
+const EXTRA_WINES=[{for:"Dessert, gemaakt door iemand anders; later af te stemmen",name:"Een goede port: Late Bottled Vintage (LBV) of een 10 jaar oude tawny",ml:100}];
+const COURSES=ALL_COURSES.filter(k=>!PARKED.includes(k.n));
+const COMPS=ALL_COMPS.filter(c=>!PARKED.includes(c.course));
+const DESSERT_IDEAS=[
+ ["Pure chocolade en rood fruit","Bittere chocolade met framboos of kers en iets knapperigs, zoals hazelnootpraline. Het oorspronkelijke plan in dit draaiboek was een crémeux van pure chocolade in deze stijl.","LBV-port of Banyuls"],
+ ["Karamel, noten en gebakken fruit","Tarte tatin, gepocheerde of geroosterde peer met gezouten karamel, of een pecan- of walnotentaart. Warm, troostend en echt kerst.","10 jaar oude tawny port"],
+ ["Winterspecerijen en sinaasappel","Speculaas, kaneel, kruidnagel en sinaasappelrasp: een kruidige cake of parfait met sinaasappel, of een compote van gedroogd fruit.","10 jaar oude tawny port, of een quadrupel"],
+ ["Koffie, karamel en abdijbier","Een dessert in tiramisustijl of een parfait met ingekookte quadrupel: geroosterd, karamel, gedroogd fruit en een zachte bitterheid.","Tawny port, of een klein glas van de quadrupel"],
+ ["Fris en licht","Citrus, bloedsinaasappel, yoghurt, of witte chocolade met passievrucht: een lichter einde na de rijke eend. Port is te zwaar voor deze richting.","Andere wijn: Sauternes of een late-oogst riesling"]
+];
+const DESSERT_NOTES=[
+ "Het volgt na eendenconfit, bonen en een romige soep, dus wat zuren, frisheid of een bescheiden portie is welkom. Kastanje en truffel staan al op het menu.",
+ "Zwangere gasten: geen rauwe of licht verhitte eieren (klassieke mousse, tiramisu, parfait met rauwe dooiers), tenzij de eieren gepasteuriseerd zijn, en geen alcohol in onderdelen die niet verhit worden.",
+ "Vegetarische gasten: gelatine is niet vegetarisch. Gebruik agar-agar of een dessert dat zonder opstijft.",
+ "De ovens zijn bezet met het hoofdgerecht en de koelkasten zijn op de dag zelf vol, dus iets dat vooraf gemaakt wordt, weinig ruimte inneemt en geen oven nodig heeft, is het makkelijkst voor de keuken."
+];
+function parkedNote(){
+  if(!PARKED.length) return "";
+  const w=EXTRA_WINES[0], d=wineN(), b=Math.ceil(d*w.ml/750);
+  return `<article class="course"><div class="numeral" aria-hidden="true">VI</div><div class="course-body">
+    <span class="eyebrow">Gang 6 · placeholder · gemaakt door iemand anders</span>
+    <h2>Dessert</h2>
+    <p style="margin:0;max-width:64ch">Het dessert wordt gemaakt door iemand anders, die ook bepaalt wat het wordt. Het staat niet in de planning, de keukenspullen of de boodschappenlijst. Hieronder staan smaakrichtingen die bij de rest van het menu passen, elk met een bijpassende wijn.</p>
+    <div class="row"><span class="k">Ideeën</span><div>${DESSERT_IDEAS.map(([t,x,wn])=>`<p style="margin:0 0 10px"><strong>${esc(t)}.</strong> ${esc(x)}<br><span class="muted">Wijn: ${esc(wn)}</span></p>`).join("")}</div></div>
+    <div class="row"><span class="k">Voor de maker</span><ul style="margin:0;padding-left:1.2em"><li>Voor ${S.N} gasten, waarvan ${S.V} vegetarisch en ${S.P} zwanger.</li>${DESSERT_NOTES.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>
+    <div class="wine"><span class="k">Wijn</span><div><strong>${esc(w.name)}</strong><span class="tag o">placeholder</span><br>Af te stemmen zodra het dessert bekend is.</div><span class="k">Schenken</span><div class="mono">${w.ml} ml × ${d} wijndrinkers ≈ ${flessen(b)}</div></div>
+  </div></article>`;
+}
+
+/* ---------- state ---------- */
+const S={N:20,V:0,P:0,W:null,view:"agg",checked:{}};
+const wineN=()=>S.W==null?Math.max(0,S.N-S.P):Math.min(S.W,S.N);
+function load(){ try{ const d=JSON.parse(localStorage.getItem("kd-state-nl")||"{}"); Object.assign(S,d); }catch(e){} }
+function save(){ try{ localStorage.setItem("kd-state-nl",JSON.stringify(S)); }catch(e){} }
+function count(s){ const {N,V,P}=S; return ({all:N,nonveg:N-V,veg:V,preg:P,nonpreg:N-P,std:Math.max(0,N-V-P),vp:V+P})[s]; }
+const SCOPE_LABEL={nonveg:"vleeseters",std:"gasten die het origineel eten",nonpreg:"gasten die niet zwanger zijn",veg:"vegetarische gasten",preg:"zwangere gasten",vp:"vegetarische en zwangere gasten",all:"gasten"};
+
+/* ---------- formatting ---------- */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const trim=v=>String(+v.toFixed(2)).replace(".",",");
+function fmt(q,u){
+  if(q==null) return "naar smaak";
+  if(q<=0) return "–";
+  if(u==="g"||u==="ml"){
+    if(q>=1000) return trim(Math.ceil(q/50)*50/1000)+(u==="g"?" kg":" L");
+    const r=q<10?Math.ceil(q):q<100?Math.ceil(q/5)*5:Math.ceil(q/10)*10;
+    return r+" "+u;
+  }
+  const n=Math.ceil(q-1e-9);
+  const names={pc:["",""],bunch:["bos","bossen"],clove:["teen","tenen"],leaf:["blad","blaadjes"],bulb:["knol","knollen"]}[u]||[u,u];
+  return n+(names[0]?" "+(n===1?names[0]:names[1]):"");
+}
+function packHint(q,pack){ if(!pack||!q) return ""; const n=Math.ceil(q/pack.size-1e-9); return "≈ "+n+" "+(n===1?pack.name:pack.pl); }
+const compById=id=>COMPS.find(c=>c.id===id);
+const courseOf=c=>COURSES.find(k=>k.n===c.course);
+const dayLabel=d=>(DAYS.find(x=>x[0]===d)||[d,d])[1];
+
+/* ---------- views ---------- */
+function vMenu(){
+  const drinkers=wineN();
+  return `<div class="hero"><span class="eyebrow">Kerstdiner · ${COURSES.length} gangen en dessert · ${S.N} gasten · ≈ ${kg(COURSES.reduce((t,k)=>t+courseWeight(k.n),0))} eten</span>
+    <h1>Kerstdiner</h1>
+    <p class="lede">Bijna alles op dit menu wordt één tot vier dagen van tevoren gemaakt, dus de avond zelf is vooral opwarmen, krokant maken en opmaken. Open een gang voor de onderdelen, en een onderdeel voor het volledige recept, de timing en de eigen boodschappenlijst.</p></div>
+  <div>${COURSES.map(k=>{
+    const parts=COMPS.filter(c=>c.course===k.n);
+    const bottles=Math.ceil(drinkers*k.wine.ml/750);
+    return `<article class="course">
+      <div class="numeral" aria-hidden="true">${k.roman}</div>
+      <div class="course-body">
+        <span class="eyebrow">Gang ${k.n}</span>
+        <h2><a href="#course-${k.n}">${esc(k.title)}</a></h2>
+        <p style="margin:0;max-width:64ch">${esc(k.desc)}</p>
+        <div class="row"><span class="k">Portie</span><div>${esc(PORTIONS[k.n])}</div></div>
+        <div class="row"><span class="k">Gewicht</span><div>${weightLine(k.n)}</div></div>
+        <div class="parts">${parts.map(c=>`<a href="#${c.id}">${esc(c.name)}</a>`).join("")}</div>
+        <div class="wine">
+          <span class="k">Wijn</span><div><strong>${esc(k.wine.name)}</strong><br>${esc(k.wine.why)}</div>
+          <span class="k">Niet te krijgen</span><div>${k.wine.alt.map(esc).join("<br>")}</div>
+          <span class="k">Schenken</span><div class="mono">${k.wine.ml} ml × ${drinkers} wijndrinkers ≈ ${flessen(bottles)}</div>
+        </div>
+        <a class="more" href="#course-${k.n}">Open gang ${k.roman} →</a>
+      </div></article>`;}).join("")}</div>${parkedNote()}`;
+}
+
+function timeline(plan){ return `<ul class="timeline">${plan.map(([d,t])=>`<li><span class="day">${DAYCODE[d]}</span><span>${esc(t)}</span></li>`).join("")}</ul>`; }
+function adj(c){ return `<div class="adj"><div class="v"><b>Vegetarisch</b>${esc(c.veg)}</div><div class="p"><b>Zwanger</b>${esc(c.preg)}</div></div>`; }
+
+function vCourse(n){
+  const k=COURSES.find(x=>x.n===n); if(!k) return vMenu();
+  const parts=COMPS.filter(c=>c.course===n);
+  const prev=COURSES.find(x=>x.n===n-1), next=COURSES.find(x=>x.n===n+1);
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Gang ${k.roman}</div>
+  <div class="hero"><span class="eyebrow">Gang ${k.n} van ${COURSES.length} · ${parts.length} onderdelen</span><h1>${esc(k.title)}</h1><p class="lede">${esc(k.desc)}</p></div>
+  <div class="row"><span class="k">Portie per gast</span><div>${esc(PORTIONS[k.n])}</div></div>
+  <div class="row"><span class="k">Gewicht</span><div>${weightLine(k.n)}</div></div>
+  <div class="wine"><span class="k">Wijn</span><div><strong>${esc(k.wine.name)}</strong>. ${esc(k.wine.why)} Niet te krijgen: ${k.wine.alt.map(esc).join("; ")}.</div></div>
+  ${parts.map(c=>`<article class="comp">
+      <h3><a href="#${c.id}">${esc(c.name)} →</a>${c.opt?'<span class="tag o">optioneel</span>':""}</h3>
+      <p style="margin:0">${esc(c.about)}</p>
+      <div class="row"><span class="k">Portie</span><div>${esc(c.yld[0]+" "+c.yld[1])}</div></div>
+      <div class="row"><span class="k">Wanneer</span>${timeline(c.plan)}</div>
+      <div class="row"><span class="k">Keukenspullen</span><div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div></div>
+      <div class="row"><span class="k">Hoofdingrediënten</span><div>${[...new Set(c.ing.filter(x=>x.q!=null&&!x.opt&&x.c!==DISP&&!["veg","preg","vp"].includes(x.s)).map(x=>x.n))].map(esc).join(", ")}</div></div>
+      ${adj(c)}
+    </article>`).join("")}
+  <div class="pager">${prev?`<a href="#course-${prev.n}">← ${esc(prev.title)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#course-${next.n}">${esc(next.title)} →</a>`:`<a href="#planning">Volledige planning →</a>`}</div>`;
+}
+
+function ingTable(c){
+  const groups=[["base",x=>!["veg","preg","vp"].includes(x.s),"Ingrediënten",""],["vp",x=>x.s==="vp","Extra voor vegetarische en zwangere gasten","v"],["veg",x=>x.s==="veg","Extra voor vegetarische gasten","v"],["preg",x=>x.s==="preg","Voor zwangere gasten","p"]];
+  let rows="";
+  for(const [key,f,label,cls] of groups){
+    const items=c.ing.filter(f); if(!items.length) continue;
+    if(key!=="base"){ const n=count(key); rows+=`<tr class="grp ${cls}"><td colspan="2">${label} (${n})</td></tr>`; }
+    for(const x of items){
+      const n=count(x.s), tot=x.q==null?null:x.q*n;
+      let q=x.q==null?"naar smaak":(n>0?fmt(tot,x.u):fmt(x.q,x.u)+" per gast");
+      const hint=x.pack&&n>0?packHint(tot,x.pack):"";
+      const sub=[x.opt?"optioneel":"",(key==="base"&&x.s!=="all")?`alleen voor de ${n} ${SCOPE_LABEL[x.s]}`:"",hint].filter(Boolean).join(" · ");
+      rows+=`<tr><td>${esc(x.n)}${sub?`<div class="sub">${esc(sub)}</div>`:""}</td><td class="q">${q}</td></tr>`;
+    }
+  }
+  return `<div class="tablewrap"><table class="ing">${rows}</table></div>`;
+}
+
+function vComp(id){
+  const c=compById(id); if(!c) return vMenu();
+  const k=courseOf(c), idx=COMPS.indexOf(c), prev=COMPS[idx-1], next=COMPS[idx+1];
+  const yn=count(c.yld[2]);
+  const steps=c.steps.map(s=>{
+    let tag="";
+    if(/^Vegetari/.test(s)) tag=`<span class="tag v">veg</span>`;
+    if(/^Zwanger/.test(s)) tag=`<span class="tag p">zwanger</span>`;
+    return `<li>${tag}${esc(s)}</li>`;}).join("");
+  return `<div class="crumbs"><a href="#menu">Menu</a> / <a href="#course-${k.n}">Gang ${k.roman} · ${esc(k.title)}</a> / ${esc(c.name)}</div>
+  <div class="hero"><span class="eyebrow">Recept · gang ${k.n}</span><h1>${esc(c.name)}</h1><p class="lede">${esc(c.about)}</p></div>
+  <div class="facts">
+    <div><span class="eyebrow">Voor</span><span>${yn} gasten</span></div>
+    <div><span class="eyebrow">Portie</span><span>${esc(c.yld[0]+" "+c.yld[1])}</span></div>
+    <div><span class="eyebrow">Begint</span><span class="mono">${DAYCODE[c.plan[0][0]]}</span></div>
+  </div>
+  <div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>
+  <div class="two">
+    <section><h2>Boodschappenlijst</h2><p class="muted" style="margin:0;font-size:.85rem">Voor ${S.N} gasten, ${S.V} vegetarisch, ${S.P} zwanger. Naar boven afgerond.</p>${ingTable(c)}</section>
+    <section><h2>Per dag</h2>${c.plan.map(([d,t])=>`<div><div class="eyebrow" style="color:var(--accent)">${esc(dayLabel(d))}</div><div>${esc(t)}</div></div>`).join("")}</section>
+  </div>
+  <section><h2>Bereiding</h2><ol class="steps">${steps}</ol></section>
+  <section><h2>Aanpassingen</h2>${adj(c)}</section>
+  <div class="pager">${prev?`<a href="#${prev.id}">← ${esc(prev.name)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#${next.id}">${esc(next.name)} →</a>`:`<a href="#shopping">Boodschappenlijst →</a>`}</div>`;
+}
+
+function vPlanning(){
+  const byDay=DAYS.map(([d,l])=>[d,l,COMPS.flatMap(c=>c.plan.filter(p=>p[0]===d).map(p=>({c,t:p[1]})))]).filter(x=>x[2].length);
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Planning</div>
+  <div class="hero"><span class="eyebrow">Alle onderdelen, per dag</span><h1>Planning</h1>
+  <p class="lede">D0 is de dag van het diner. De drukste voorbereidingsdagen zijn D-3 (confit en jus) en D-1 (de meeste garnituren en bijgerechten). D-1 is een volle dag, dus begin vroeg.</p></div>
+  ${byDay.map(([d,l,tasks])=>`<div class="dayblock"><h3><span class="mono">${DAYCODE[d]}</span>${esc(l)}</h3>
+    <ul class="tasks">${tasks.map(({c,t})=>`<li><a href="#${c.id}">${esc(c.name)}</a><span>${esc(t)}</span></li>`).join("")}</ul>
+    ${d==="D0-service"?`<div class="callout"><strong>Ovens tijdens het diner.</strong> De gougères bij binnenkomst en de rösti volgen elkaar op in twee ovens, en het hoofdgerecht heeft twee ovens tegelijk nodig. De ovenplanning per minuut staat op de pagina <a href="#equipment">Keukenspullen</a>.</div>`:""}
+  </div>`).join("")}`;
+}
+
+function aggregate(){
+  const m=new Map();
+  for(const c of COMPS) for(const x of c.ing){
+    const key=(x.k||x.n)+"|"+x.u+(x.opt?"|opt":"");
+    if(!m.has(key)) m.set(key,{n:x.k||x.n,u:x.u,c:x.c,q:x.q==null?null:0,pack:x.pack,opt:!!x.opt,uses:[]});
+    const a=m.get(key), n=count(x.s);
+    if(x.q!=null){ if(n<=0) continue; a.q+=x.q*n; a.uses.push({c,q:x.q*n,name:x.n,u:x.u}); }
+    else if(!a.uses.some(u=>u.c===c)) a.uses.push({c,q:null,name:x.n});
+  }
+  return [...m.values()].filter(a=>a.q===null||a.q>0);
+}
+function usesText(a){
+  return a.uses.map(u=>`<a href="#${u.c.id}">${esc(u.c.name)}</a>${u.q!=null&&a.uses.length>1?` (${fmt(u.q,u.u)}${u.name!==a.n?" "+esc(u.name.toLowerCase()):""})`:(u.q!=null&&u.name!==a.n?` (${esc(u.name.toLowerCase())})`:"")}`).join(", ");
+}
+function vShopping(){
+  const drinkers=wineN();
+  let body="";
+  if(S.view==="agg"){
+    const all=aggregate();
+    for(const cat of CATS){
+      const items=all.filter(a=>a.c===cat).sort((a,b)=>(a.q===null)-(b.q===null)||a.n.localeCompare(b.n,"nl"));
+      if(!items.length) continue;
+      body+=`<tr><td colspan="3" class="cat">${esc(cat)}</td></tr>`;
+      for(const a of items){
+        const key="agg:"+a.n+"|"+a.u, done=!!S.checked[key];
+        body+=`<tr class="${done?"done":""}"><td class="c"><input type="checkbox" data-key="${esc(key)}" ${done?"checked":""} aria-label="${esc(a.n)} gekocht"></td>
+          <td>${esc(a.n)}${a.opt?'<span class="tag o">optioneel</span>':""}<div class="used">${usesText(a)}</div></td>
+          <td class="q">${fmt(a.q,a.u)}${a.pack&&a.q?`<div class="used">${packHint(a.q,a.pack)}</div>`:""}</td></tr>`;
+      }
+    }
+  } else {
+    for(const k of COURSES){
+      body+=`<tr><td colspan="3" class="cat">Gang ${k.roman} · ${esc(k.title)}</td></tr>`;
+      for(const c of COMPS.filter(c=>c.course===k.n)){
+        body+=`<tr><td colspan="3" style="padding-top:14px"><a href="#${c.id}"><strong>${esc(c.name)}</strong></a></td></tr>`;
+        for(const x of c.ing){
+          const n=count(x.s); if(x.q!=null&&n<=0) continue;
+          const key="cmp:"+c.id+":"+x.n+":"+x.s, done=!!S.checked[key];
+          const who=x.s==="all"?"":`<div class="used">${esc(SCOPE_LABEL[x.s])} (${n})</div>`;
+          body+=`<tr class="${done?"done":""}"><td class="c"><input type="checkbox" data-key="${esc(key)}" ${done?"checked":""} aria-label="${esc(x.n)} gekocht"></td>
+            <td>${esc(x.n)}${x.opt?'<span class="tag o">optioneel</span>':""}${who}</td><td class="q">${x.q==null?"naar smaak":fmt(x.q*n,x.u)}</td></tr>`;
+        }
+      }
+    }
+  }
+  const wine=COURSES.map(k=>{const b=Math.ceil(drinkers*k.wine.ml/750);return `<tr><td class="c"></td><td>${esc(k.wine.name)}<div class="used">Gang ${k.roman} · ${k.wine.ml} ml per glas · ${drinkers} wijndrinkers</div></td><td class="q">${flessen(b)}</td></tr>`;}).join("")+EXTRA_WINES.map(x=>{const b=Math.ceil(drinkers*x.ml/750);return `<tr><td class="c"></td><td>${esc(x.name)}<span class="tag o">placeholder</span><div class="used">${esc(x.for)} · ${x.ml} ml per glas · ${drinkers} wijndrinkers</div></td><td class="q">${flessen(b)}</td></tr>`;}).join("");
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Boodschappenlijst</div>
+  <div class="hero"><span class="eyebrow">${S.N} gasten · ${S.V} vegetarisch · ${S.P} zwanger</span><h1>Boodschappenlijst</h1>
+  <p class="lede">Alles voor het hele menu, naar boven afgerond. Vink af wat je gekocht hebt; de vinkjes worden in deze browser onthouden.</p></div>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="Lijst groeperen">
+      <button type="button" data-view="agg" aria-pressed="${S.view==="agg"}">Per ingrediënt</button>
+      <button type="button" data-view="cmp" aria-pressed="${S.view==="cmp"}">Per onderdeel</button>
+    </div>
+    <button type="button" class="linkbtn" id="clear">Alle vinkjes wissen</button>
+  </div>
+  <div class="tablewrap"><table class="shop">${body}</table></div>
+  <section><h2>Wijn voor aan tafel</h2><p class="muted" style="margin:0;font-size:.88rem">Gebaseerd op ${drinkers} wijndrinkers, ingesteld in de gastenbalk. Neem eventueel een fles per gang extra als marge.</p>
+  <div class="tablewrap"><table class="shop">${wine}</table></div></section>`;
+}
+
+/* ---------- equipment ---------- */
+const EQUIP=[
+ ["Warmte en kou",[
+  ["Ovens","3 (minimaal 2)","Zie de ovenplanning hierboven.",[]],
+  ["Kookpitten","4 tegelijk, 6 is comfortabel","Gang IV: velouté en duxelles. Gang V: flageolets en jus. Een losse inductieplaat lost een tekort op.",["chestnut-veloute","mushroom-duxelles","flageolet-beans","port-jus"]],
+  ["Koelkastruimte","ongeveer 2 volle koelkasten","Vanaf D-3: eend in het vet, 3 L soep, schalen venkel, bonen in hun vocht, jus en het rundvlees. Een koude garage of koelboxen met koelelementen helpen.",["duck-confit","chestnut-veloute","butter-roasted-fennel"]],
+  ["Houtskoolrookoven","1","De forel warm roken op D-1 op 90–110 °C.",["smoked-trout"]],
+  ["Vriezerruimte","1 plank, optioneel","De gougères, als je ze vooraf bakt en invriest.",["comte-gougeres"]]]],
+ ["Pannen",[
+  ["Grote pan, 8 L","1","Velouté. Op andere dagen ook voor de aardappels en het blancheren van tomaten.",["chestnut-veloute","potato-rosti","tomato-tartare"]],
+  ["Pan met dikke bodem, 2–3 L","1","Soezendeeg.",["comte-gougeres"]],
+  ["Brede pan met dikke bodem (sauteuse)","1","De jus inkoken.",["port-jus"]],
+  ["Kleine steelpannetjes","2","Mosterdzaadjes, salie frituren.",["tomato-tartare","crispy-sage"]],
+  ["Grote koekenpannen, 28 cm","2","Rösti en duxelles.",["potato-rosti","mushroom-duxelles"]]]],
+ ["Ovenspullen",[
+  ["Bakplaten","4","Gougères (2), rösti, later brioche. Ook de tuiles.",["comte-gougeres","potato-rosti","tomato-tartare"]],
+  ["Roosters die op de bakplaten passen","3","Rösti en eend (2).",["potato-rosti","duck-confit"]],
+  ["Diepe ovenschalen","2","Eendenconfit, bouten helemaal onder het vet.",["duck-confit"]],
+  ["Grote ovenschalen","3","Venkel, 15–20 kwarten per schaal.",["butter-roasted-fennel"]]]],
+ ["Gereedschap",[
+  ["Kernthermometer","1","Forel kern 63 °C, eend kern 75 °C.",["smoked-trout","duck-confit"]],
+  ["Frituur- of suikerthermometer","1","Olie op 170 °C voor de salie.",["crispy-sage"]],
+  ["Staafmixer","1","Velouté.",["chestnut-veloute"]],
+  ["Keukenmachine","1","Duxelles.",["mushroom-duxelles"]],
+  ["Standmixer","optioneel","De eieren door het soezendeeg kloppen.",["comte-gougeres"]],
+  ["Fijne zeven","2","Velouté en jus.",["chestnut-veloute","port-jus"]],
+  ["Grove rasp","1","Rösti.",["potato-rosti"]],
+  ["Spuitzakken, spuitmondje 1 cm en klein","3","Gougères en truffelcrème.",["comte-gougeres"]],
+  ["Ringvormen, 6–7 cm","2","Runder- en tomatentartaar.",["beef-tartare","tomato-tartare"]],
+  ["Aparte snijplank en mes voor rauw rundvlees","1","Voedselveiligheid.",["beef-tartare"]],
+  ["Luchtdichte bakken en potten","6","Gougères, tuiles, salie, mosterdzaadjes.",["comte-gougeres","tomato-tartare","crispy-sage"]],
+  ["Bakpapier, aluminiumfolie, vershoudfolie, keukenpapier","rollen","",[]]]],
+ ["Serveren",[
+  ["Dienbladen en cocktailservetten voor de gougères bij binnenkomst","#","",[]],
+  ["Kleine bordjes voor de rösti","#","Of wegwerp: staat optioneel op de boodschappenlijst.",["potato-rosti"]],
+  ["Borden voor de tartaar","#","Of wegwerp: staat optioneel op de boodschappenlijst.",["tomato-tartare"]],
+  ["Soepkommen","wegwerp","Staan op de boodschappenlijst. Wil je ze in oven C op 70 °C voorverwarmen, kies dan een ovenbestendige soort (bijvoorbeeld bagasse/suikerriet), geen plastic of gecoat karton. Plus een kan om de soep aan tafel te schenken.",["chestnut-veloute"]],
+  ["Dinerborden","#","Opgewarmd in oven C. Of wegwerp (optioneel op de boodschappenlijst): kies dan een stevige, ovenbestendige soort zoals bagasse, want de eend met jus is zwaar en vet, en de borden gaan op 70 °C de oven in.",["flageolet-beans"]],
+  ["Wijnglazen","W","Per wijndrinker: wit en rood, of één soort die tussen de gangen wordt omgespoeld. De champagneglazen zijn wegwerp en staan op de boodschappenlijst.",["comte-gougeres"]],
+  ["Waterglazen","#","",[]]]]
+];
+const OVENPLAN=[
+ ["T−25","","Opwarmen tot 180 °C","","Gasten komen rond T0",false],
+ ["T−7","","Gougères, 7 min","","",true],
+ ["T0","Opwarmen tot 200 °C","Op 180 °C houden voor late gasten en de reserve","","Welkom: gougères met champagne",false],
+ ["T+15","Rösti op een rooster, 10 min, met de forel voor zwangere gasten","","","Gasten gaan aan tafel",true],
+ ["T+25","Uit","Uit","","Rösti beleggen en gang II serveren",false],
+ ["T+55","","","70 °C, soepkommen erin","Gang III serveren (brioche 's middags geroosterd)",false],
+ ["T+85","Opwarmen tot 220 °C","Opwarmen tot 220 °C","Kommen eruit, dinerborden erin","Gang IV serveren",false],
+ ["T+100","Eend, 2 braadsleden op 2 richels, 25 min","","Dinerborden","Braadsleden halverwege wisselen",true],
+ ["T+110","Eend","Venkel, 2–3 schalen, 15 min, twee keer overgieten","Dinerborden","",true],
+ ["T+125","Eend eruit, 3 min rusten","Venkel eruit","Borden eruit","Hoofdgerecht opmaken",true],
+ ["T+130","Uit","Uit","Uit","Gang V serveren.",false]
+];
+function vEquipment(){
+  const q=s=>s==="#"?String(S.N+2):s==="W"?String(wineN())+" sets":s;
+  const lists=EQUIP.map(([cat,items])=>`<tr><td colspan="3" class="cat">${esc(cat)}${cat==="Serveren"?` · ${S.N} gasten plus 2 reserve`:""}</td></tr>`+items.map(([n,qty,note,uses])=>`<tr><td>${esc(n)}${note||uses.length?`<div class="used">${esc(note)}${uses.length?" · "+uses.map(id=>`<a href="#${id}">${esc(compById(id).name)}</a>`).join(", "):""}</div>`:""}</td><td></td><td class="q">${esc(q(qty))}</td></tr>`).join("")).join("");
+  const plan=OVENPLAN.map(([t,a,b,c,n,peak])=>`<tr class="${peak?"peak":""}"><td class="t">${t}</td>${[a,b,c].map(x=>`<td class="${x?"":"idle"}">${x?esc(x):"–"}</td>`).join("")}<td>${esc(n)}</td></tr>`).join("");
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Keukenspullen</div>
+  <div class="hero"><span class="eyebrow">Ovens, kookplaat, pannen, gereedschap en servies</span><h1>Keukenspullen</h1>
+  <p class="lede">Op de voorbereidingsdagen heb je maar één oven nodig. Op de avond zelf heeft het hoofdgerecht meerdere ovens tegelijk nodig. Met gewone ovens thuis betekent dat minstens twee, en drie is veiliger.</p></div>
+  <div class="verdict">
+    <div><div class="eyebrow">Minimaal</div><div class="big">2 ovens</div><p style="margin:8px 0 0">Eend en venkel hebben allebei 220 °C nodig, maar 20 eendenbouten vullen in hun eentje al twee richels van een oven thuis. De venkel heeft tegelijk nog 2–3 schalen nodig.</p></div>
+    <div><div class="eyebrow">Aangeraden</div><div class="big">3 ovens</div><p style="margin:8px 0 0">De derde oven verwarmt de soepkommen en dinerborden op 70 °C, en is reserve als het eendenvel langer nodig heeft of een oven ongelijk verwarmt.</p></div>
+  </div>
+  <section><h2>Ovenplanning op de avond</h2>
+  <p class="muted" style="margin:0;font-size:.88rem">T0 is het moment dat de gougères bij binnenkomst rondgaan. De tijden gaan uit van ongeveer 30–40 minuten per gang; schuif de rijen op als jullie tempo anders is. Gearceerde rijen zijn de drukke momenten. Een oven thuis heeft 15–20 minuten nodig om op te warmen, dus begin op tijd.</p>
+  <div class="tablewrap"><table class="ovens"><thead><tr><th>Tijd</th><th>Oven A</th><th>Oven B</th><th>Oven C (borden)</th><th>Opmerking</th></tr></thead><tbody>${plan}</tbody></table></div>
+  <div class="callout"><strong>Met maar 2 ovens</strong><ul>
+    <li>Verwarm de kommen en borden in de vaatwasser op een kort heet programma, of met heet water.</li>
+    <li>Fris de gougères op in oven B en maak de rösti krokant in oven A, zoals in de tabel.</li>
+    <li>Probeer de venkel niet bij de eend te passen. Twee braadsleden eend op twee richels vullen een oven thuis al.</li></ul></div>
+  </section>
+  <section><h2>Ovengebruik op de voorbereidingsdagen</h2>
+  <ul class="tasks">
+
+    <li><span class="mono">D-3</span><span>De eendenconfit op 130 °C, 2½–3 uur, twee schalen op twee richels. De oven is de hele middag bezet.</span></li>
+    <li><span class="mono">D-2</span><span>Gougères, 200 °C, ongeveer 35 min, twee bakplaten. Daarna de <a href="#tomato-tartare">tomaten</a> op 100 °C, 1½–2½ uur, twee bakplaten op twee richels.</span></li>
+    <li><span class="mono">D-1</span><span>Parmezaanse tuiles, 180 °C, 7 min, daarna de venkel op 190 °C, ongeveer 50 min. Drie schalen venkel passen zelden in één oven thuis: gebruik een tweede oven of rooster in twee rondes.</span></li>
+    <li><span class="mono">D0 midd.</span><span>Briochevingers, 180 °C, 6–8 min (<a href="#tomato-tartare">tomatentartaar</a>).</span></li>
+  </ul></section>
+  <section><h2>Alles wat je nodig hebt</h2>
+  <div class="tablewrap"><table class="shop">${lists}</table></div></section>`;
+}
+
+/* ---------- router ---------- */
+function route(){
+  const h=(location.hash||"#menu").slice(1);
+  let html, nav="menu";
+  if(h==="planning"){ html=vPlanning(); nav="planning"; }
+  else if(h==="shopping"){ html=vShopping(); nav="shopping"; }
+  else if(h==="equipment"){ html=vEquipment(); nav="equipment"; }
+  else if(/^course-\d$/.test(h)){ html=vCourse(+h.split("-")[1]); }
+  else if(compById(h)){ html=vComp(h); }
+  else html=vMenu();
+  document.getElementById("app").innerHTML=html;
+  document.querySelectorAll("#nav a").forEach(a=>{ if(a.dataset.r===nav) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+}
+function syncInputs(){ gN.value=S.N; gV.value=S.V; gP.value=S.P; if(document.activeElement!==gW) gW.value=wineN(); }
+const gN=document.getElementById("g-n"), gV=document.getElementById("g-v"), gP=document.getElementById("g-p"), gW=document.getElementById("g-w");
+gW.addEventListener("input",()=>{ const w=parseInt(gW.value); if(isNaN(w)) return; S.W=Math.max(0,Math.min(S.N,w)); save(); route(); });
+gW.addEventListener("change",syncInputs);
+function onGuests(){
+  const N=Math.max(1,Math.min(60,parseInt(gN.value)||1));
+  let V=Math.max(0,parseInt(gV.value)||0), P=Math.max(0,parseInt(gP.value)||0);
+  V=Math.min(V,N); P=Math.min(P,N-V);
+  Object.assign(S,{N,V,P}); save(); route(); if(document.activeElement!==gW) gW.value=wineN();
+}
+[gN,gV,gP].forEach(el=>el.addEventListener("change",()=>{onGuests();syncInputs();}));
+[gN,gV,gP].forEach(el=>el.addEventListener("input",onGuests));
+document.getElementById("app").addEventListener("click",e=>{
+  const v=e.target.closest("[data-view]"); if(v){ S.view=v.dataset.view; save(); route(); return; }
+  if(e.target.id==="clear"){ S.checked={}; save(); route(); }
+});
+document.getElementById("app").addEventListener("change",e=>{
+  const k=e.target.dataset&&e.target.dataset.key; if(!k) return;
+  if(e.target.checked) S.checked[k]=1; else delete S.checked[k];
+  e.target.closest("tr").classList.toggle("done",e.target.checked); save();
+});
+window.addEventListener("hashchange",()=>{ route(); window.scrollTo(0,0); });
+load(); syncInputs(); route();
+</script>
+
+</body></html>

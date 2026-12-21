@@ -10,7 +10,7 @@ Je doet dit één keer en bent er ongeveer 15 minuten mee bezig.
 1. Maak een gratis account aan op https://supabase.com en kies **New project**. Een naam als `zatteschoep-kookboek` is goed. Kies als regio **West EU** en bewaar het databasewachtwoord ergens; dat heb je verder niet nodig.
 2. Ga naar **SQL Editor > New query**, plak de inhoud van `supabase/schema.sql` erin en klik op **Run**.
 3. Ga naar **Authentication > Users > Add user > Create new user**. Vul je e-mailadres en een wachtwoord in en zet **Auto Confirm User** aan. Met deze gegevens log je straks in.
-4. Ga naar **Authentication > Sign In / Providers** en zet **Allow new users to sign up** uit. Dan kan niemand anders een account aanmaken.
+4. Ga naar **Authentication > Sign In / Providers** en zet **Allow new users to sign up** uit. Een account maken kan dan alleen met een uitnodiging van iemand die al een account heeft (zie Uitnodigen hieronder).
 5. Ga naar **Project Settings > API** (of **Data API**) en kopieer:
    - de **Project URL**
    - de **anon public** key
@@ -41,6 +41,48 @@ Open die link en log in.
 - **Android (Chrome):** tik op het menu ⋮ en dan op **Toevoegen aan startscherm**.
 
 Je blijft ingelogd, dus de app opent daarna meteen.
+
+## Projecten (zoals het kerstdiner)
+
+Onder **Projecten** in de app staan je diners en feesten. Elk project heeft een eigen pagina (`project.html?event=<slug>`) met menu, planning, keukenspullen en boodschappenlijst. Alle hoeveelheden schalen mee met het aantal gasten, vegetariërs, zwangeren en wijndrinkers. De boodschappenlijst kun je sorteren per ingrediënt (per winkelafdeling) of per gerecht. Een vinkje per ingrediënt vinkt het ingrediënt af in alle gerechten waarin het voorkomt.
+
+- **Nieuw project:** tab Projecten, onderaan. Daarna kom je in **Menu bewerken**: voeg gangen toe en kies per gang recepten uit het kookboek.
+- **Delen:** op de projectpagina onder **Delen** vul je een e-mailadres in. Heeft diegene al een account, dan wordt diegene meteen lid. Zo niet, dan krijg je een uitnodigingslink (zie hieronder). Alle leden zien hetzelfde menu, dezelfde aantallen en dezelfde vinkjes, live. De eigenaar kan leden weghalen en het project verwijderen; een lid kan zelf weggaan.
+- **Wat is van wie:** recepten zijn gedeeld met iedereen die een account heeft. Een project is alleen zichtbaar voor zijn leden. Je boodschappenlijst in de tab Boodschappen is alleen van jou.
+- Gewone recepten (zoals "400 g spaghetti" voor 4 personen) worden in een project automatisch per persoon omgerekend. De database haalt daarvoor de hoeveelheid, de eenheid en het ingrediënt uit elke regel.
+- `kerstdiner.html` stuurt door naar het kerstdinerproject, dus oude links blijven werken.
+
+### Uitnodigen
+
+Alleen wie is uitgenodigd kan een account maken. Uitnodigen kan op twee plekken:
+- in de app onder **Projecten > Iemand uitnodigen**, voor het kookboek zelf;
+- op een projectpagina onder **Delen**: dan komt de nieuwe gebruiker meteen in dat project.
+
+Je krijgt een persoonlijke link (`…/#uitnodiging=…`) die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Supabase stuurt dus geen mail. Wie de link opent, ziet het uitgenodigde e-mailadres, kiest een wachtwoord en is daarna meteen ingelogd. Een link werkt 14 dagen en maar één keer. Openstaande uitnodigingen kun je weer intrekken.
+
+Het account wordt gemaakt door de Edge Function `accept-invite` (`supabase/functions/accept-invite/index.ts`). Die controleert de uitnodiging en maakt het account met de geheime service-sleutel van Supabase. Die sleutel staat alleen in Supabase, niet op de website. De functie staat op "Verify JWT" uit, want wie de link opent heeft nog geen account. De geheime link is het bewijs.
+
+Eén keer instellen: open in Supabase de **SQL Editor** en voer na elkaar uit:
+1. `supabase/draaiboek.sql`: de tabellen (ingrediënten, receptregels, planning, projecten, vinkjes).
+2. `supabase/projecten.sql`: leden, delen, je eigen boodschappenlijst, en het automatisch omzetten van ingrediëntregels.
+3. `supabase/kerstdiner-seed.sql`: het kerstdiner zelf. Het komt bij de eerste gebruiker van het project terecht.
+4. `supabase/uitnodigingen.sql`: uitnodigingen.
+
+Publiceer daarna de Edge Function: `supabase functions deploy accept-invite --no-verify-jwt`, of laat Claude dat doen.
+
+Alle vier mag je later opnieuw draaien; je vinkjes, leden en gastenaantallen blijven staan.
+`supabase/kerstdiner-seed.sql` wordt gemaakt met `node tools/kerstdiner-naar-sql.mjs` uit de oude, statische versie in `archief/kerstdiner-origineel.html`.
+
+Hoe het in de database zit:
+- `ingredients`: producten die je koopt, met winkelafdeling en verpakking (fles, bol, potje).
+- `recipes`: recepten, met stappen, keukenspullen en aanpassingen voor vegetarische en zwangere gasten. Bij recepten uit het kerstdiner zijn de ingrediëntregels (`ingredients`) een leesbare kopie voor 4 personen. De bron is `recipe_ingredients`, en dat zie je aan `ingredients_source = 'structured'`.
+- `recipe_ingredients`: per recept de hoeveelheid **per persoon** en voor wie (iedereen, vleeseters, vegetariërs, ...).
+- `recipe_plan`: wanneer je wat doet (D-5 tot en met het diner).
+- `events`, `event_courses`, `course_recipes`: de projecten, de gangen met wijn, en welke recepten bij welke gang horen.
+- `project_members`: wie lid is van welk project.
+- `invitations`: uitnodigingen, met geheime token, verloopdatum en eventueel een project.
+- `event_checks`: de vinkjes van een project.
+- `groceries`: je persoonlijke boodschappenlijst (per gebruiker).
 
 ## Recepten laten toevoegen door Claude
 

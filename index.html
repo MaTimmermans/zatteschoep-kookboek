@@ -37,7 +37,7 @@ h3{font-size:1.05rem;font-weight:600}
 .date{color:var(--muted);font-size:.85rem}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
   background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
-.tabs button{flex:1;max-width:220px}
+.tabs button{flex:1;max-width:220px;padding-inline:8px}
 @media (min-width:760px){
   .tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);background:var(--bg)}
   .wrap{padding-block:20px 40px}
@@ -85,6 +85,9 @@ label small{font-weight:400;color:var(--muted)}
 a{color:var(--basil)}
 .status{font-size:.85rem;color:var(--muted)}
 .err{color:var(--danger)}
+.ok{color:var(--basil);font-weight:700}
+.linkbox{display:grid;gap:8px;background:var(--basil-soft);border-radius:12px;padding:12px}
+.linkbox input{font-size:.85rem}
 .login{max-width:380px;margin:12vh auto 0;padding-inline:16px}
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.card,button{transition:border-color .15s,background .15s}}
@@ -100,14 +103,30 @@ a{color:var(--basil)}
     <label>E-mailadres <input id="l-email" type="email" autocomplete="username" required></label>
     <label>Wachtwoord <input id="l-pass" type="password" autocomplete="current-password" required></label>
     <button class="primary" type="submit" id="l-btn">Inloggen</button>
-    <p class="note err" id="l-status"></p>
+    <p class="note err" id="l-status" role="alert"></p>
+    <p class="note ok" id="l-ok" role="status" hidden></p>
   </form>
+  <p class="note">Nog geen account? Het kookboek werkt alleen op uitnodiging. Vraag iemand die al een account heeft om je een uitnodigingslink te sturen.</p>
+</section>
+
+<!-- UITNODIGING ACCEPTEREN -->
+<section id="view-invite" class="login stack" hidden>
+  <h1>Welkom bij het ZatteSchoep Kookboek</h1>
+  <p class="note" id="i-intro">Uitnodiging controleren…</p>
+  <form id="invite-form" class="stack" hidden>
+    <label>E-mailadres <input id="i-email" type="email" autocomplete="username" readonly></label>
+    <label>Kies een wachtwoord <small>minstens 8 tekens</small><input id="i-pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
+    <button class="primary" type="submit" id="i-btn">Account maken</button>
+  </form>
+  <p class="note err" id="i-status" role="alert"></p>
+  <a class="note" href="./" id="i-login">Ik heb al een account: naar inloggen</a>
 </section>
 
 <div id="app" hidden>
 <nav class="tabs" aria-label="Onderdelen">
   <button id="tab-boodschappen" aria-pressed="true">Boodschappen<span class="badge" id="count" hidden></span></button>
   <button id="tab-recepten" aria-pressed="false">Recepten</button>
+  <button id="tab-projecten" aria-pressed="false">Projecten</button>
 </nav>
 
 <main class="wrap">
@@ -131,11 +150,33 @@ a{color:var(--basil)}
       <input id="search" placeholder="Zoek in je recepten" aria-label="Zoek in recepten">
       <button class="primary" id="new-recipe">Nieuw</button>
     </div>
-    <a class="card" href="kerstdiner.html" style="display:block;text-decoration:none;color:inherit"><strong>Kerstdiner</strong><br><span class="note">Draaiboek: menu, planning, keukenspullen en boodschappen</span></a>
     <div id="recipe-list" class="cards"></div>
-    <p class="note">Tip: vraag Claude op je computer om een recept te zoeken. Claude zet het dan hier neer.</p>
-    <button class="ghost" id="logout" type="button">Uitloggen</button>
+    <p class="note">Tip: vraag Claude op je computer om een recept te zoeken. Claude zet het dan hier neer. Recepten zijn gedeeld met iedereen die een account heeft.</p>
   </section>
+
+  <section id="view-projecten" class="stack" hidden>
+    <p class="note">Een project is een diner of feest met een eigen menu, planning en boodschappenlijst. Je deelt het met de mensen die meehelpen; je eigen boodschappenlijst blijft van jou.</p>
+    <div id="project-list" class="cards"></div>
+    <form id="project-form" class="stack section" autocomplete="off">
+      <h2>Nieuw project</h2>
+      <label>Naam <input id="p-title" required maxlength="80" placeholder="Bijv. Verjaardag oma"></label>
+      <div class="grid2">
+        <label>Datum (optioneel) <input id="p-date" type="date"></label>
+        <label>Gasten <input id="p-guests" type="number" min="1" max="60" value="8" inputmode="numeric" required></label>
+      </div>
+      <button class="primary" type="submit" id="p-btn">Project maken</button>
+      <p class="note err" id="p-status"></p>
+    </form>
+    <form id="invite-new" class="stack section" autocomplete="off">
+      <h2>Iemand uitnodigen</h2>
+      <p class="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
+      <div class="row"><input id="inv-email" type="email" required placeholder="naam@voorbeeld.nl" aria-label="E-mailadres om uit te nodigen"><button class="primary" type="submit" id="inv-btn">Uitnodigen</button></div>
+      <div id="inv-result"></div>
+      <div id="inv-list"></div>
+    </form>
+  </section>
+  <p class="note" id="who" style="margin-top:28px"></p>
+  <button class="ghost" id="logout" type="button">Uitloggen</button>
 
   <section id="view-detail" class="stack detail" hidden></section>
 
@@ -148,7 +189,7 @@ a{color:var(--basil)}
         <label>Bereidingstijd <small>in minuten</small><input id="f-minutes" type="number" min="1" inputmode="numeric"></label>
       </div>
       <label>Labels <small>gescheiden door komma's, bijv. vega, pasta, doordeweeks</small><input id="f-tags"></label>
-      <label>Ingrediënten <small>één per regel, met hoeveelheid</small><textarea id="f-ingredients" rows="8" placeholder="400 g spaghetti&#10;2 teentjes knoflook"></textarea></label>
+      <label>Ingrediënten <small id="f-ing-hint">één per regel, met hoeveelheid voor het aantal personen hierboven</small><textarea id="f-ingredients" rows="8" placeholder="400 g spaghetti&#10;2 teentjes knoflook"></textarea></label>
       <label>Bereiding <small>één stap per regel</small><textarea id="f-steps" rows="8"></textarea></label>
       <label>Notities <textarea id="f-notes" rows="3"></textarea></label>
       <label>Bron <small>link naar de website, optioneel</small><input id="f-source" type="url" placeholder="https://"></label>
@@ -194,6 +235,7 @@ a{color:var(--basil)}
 
   $("date").textContent = new Date().toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"});
 
+  let projects = [], loadedP = false, me = null;
   let groceries = [], recipes = [], view = "boodschappen", current = null, editingId = null, loadedG = false, loadedR = false, channel = null;
 
   function toast(msg){
@@ -205,16 +247,99 @@ a{color:var(--basil)}
   // ---------- inloggen ----------
   $("login-form").onsubmit = async e => {
     e.preventDefault();
-    $("l-btn").disabled = true; $("l-status").textContent = "";
+    $("l-btn").disabled = true; $("l-status").textContent = ""; $("l-ok").hidden = true;
     const { error } = await sb.auth.signInWithPassword({ email: $("l-email").value.trim(), password: $("l-pass").value });
     $("l-btn").disabled = false;
     if (error) $("l-status").textContent = error.message === "Invalid login credentials" ? "E-mailadres of wachtwoord klopt niet." : error.message;
   };
+
+  // ---------- uitnodiging accepteren: index.html#uitnodiging=<token> ----------
+  const inviteMatch = /^#uitnodiging=([0-9a-f]{64})$/.exec(location.hash);
+  let inviteToken = inviteMatch ? inviteMatch[1] : null, inviteInfo = null;
+  async function openInvite(){
+    $("view-login").hidden = true; $("app").hidden = true; $("view-invite").hidden = false;
+    const { data, error } = await sb.rpc("invitation_info", { p_token: inviteToken });
+    const info = data && data[0];
+    if (error || !info){ $("i-intro").textContent = "Deze uitnodiging bestaat niet. Controleer of je de hele link hebt gekopieerd."; return; }
+    if (!info.valid){ $("i-intro").textContent = "Deze uitnodiging is verlopen of al gebruikt. Vraag " + (info.invited_by || "degene die je uitnodigde") + " om een nieuwe link."; return; }
+    inviteInfo = info;
+    $("i-intro").textContent = (info.invited_by || "Iemand") + " nodigt je uit" + (info.project_title ? " voor “" + info.project_title + "”" : "") + ". Kies een wachtwoord om je account te maken.";
+    $("i-email").value = info.email;
+    $("invite-form").hidden = false; $("i-pass").focus();
+  }
+  $("invite-form").onsubmit = async e => {
+    e.preventDefault();
+    const password = $("i-pass").value;
+    $("i-btn").disabled = true; $("i-status").textContent = "";
+    let res, body = {};
+    try {
+      res = await fetch(cfg.supabaseUrl + "/functions/v1/accept-invite", { method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey },
+        body: JSON.stringify({ token: inviteToken, password }) });
+      body = await res.json().catch(() => ({}));
+    } catch(err){ body = { error: "Geen verbinding. Controleer je internet en probeer het opnieuw." }; }
+    if (!res || !res.ok || !body.ok){ $("i-btn").disabled = false; $("i-status").textContent = body.error || "Account maken mislukte."; return; }
+    await sb.auth.signOut();
+    // Vanaf hier gewoon de app: het inloggen hieronder toont het kookboek (of het project).
+    inviteToken = null; history.replaceState(null, "", location.pathname + location.search);
+    if (body.project_slug){
+      const r = await sb.auth.signInWithPassword({ email: body.email, password });
+      if (!r.error){ location.replace(projectUrl(body.project_slug)); return; }
+    }
+    $("view-invite").hidden = true;
+    $("l-email").value = body.email;
+    const { error } = await sb.auth.signInWithPassword({ email: body.email, password });
+    if (error){ $("view-login").hidden = false; $("l-ok").hidden = false; $("l-ok").textContent = "Je account is gemaakt. Log nu in met je wachtwoord."; }
+    else toast("Welkom! Je account is gemaakt.");
+  };
+
+  // ---------- iemand uitnodigen ----------
+  const inviteLink = token => new URL("./", location.href).href + "#uitnodiging=" + token;
+  function linkBox(email, token){
+    const url = inviteLink(token), input = h("input",{value:url,readonly:true,"aria-label":"Uitnodigingslink",onfocus:e=>e.target.select()});
+    return h("div",{class:"linkbox"},
+      h("span",{class:"note",text:"Stuur deze link naar "+email+". Hij werkt 14 dagen en maar één keer."}), input,
+      h("div",{class:"row"},
+        h("button",{type:"button",onclick:async()=>{ try { await navigator.clipboard.writeText(url); toast("Link gekopieerd"); } catch(e){ input.select(); toast("Kopieer de link hierboven"); } }},"Kopieer link"),
+        navigator.share ? h("button",{type:"button",onclick:()=>navigator.share({title:"Uitnodiging ZatteSchoep Kookboek",text:"Je bent uitgenodigd voor het ZatteSchoep Kookboek. Maak hier je account:",url}).catch(()=>{})},"Delen…") : null));
+  }
+  async function loadInvites(){
+    const { data, error } = await sb.from("invitations").select("id, email, token, expires_at, events(title)").is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
+    const box = $("inv-list"); box.replaceChildren();
+    if (error || !data.length) return;
+    box.append(h("span",{class:"eyebrow",text:"Openstaande uitnodigingen"}),
+      h("ul",{class:"list"}, data.map(i => h("li",{class:"item"},
+        h("span",{class:"name"}, i.email, h("span",{class:"from",text:(i.events ? "voor "+i.events.title+" · " : "")+"geldig tot "+new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})})),
+        h("button",{type:"button",class:"ghost x",onclick:()=>{ $("inv-result").replaceChildren(linkBox(i.email, i.token)); }},"Link"),
+        h("button",{type:"button",class:"ghost x danger","aria-label":"Uitnodiging voor "+i.email+" intrekken",onclick:async()=>{
+          const { error } = await sb.from("invitations").delete().eq("id", i.id);
+          if (error) return fail(error);
+          $("inv-result").replaceChildren(); toast("Uitnodiging ingetrokken"); loadInvites();
+        }},"Intrekken")))));
+  }
+  $("invite-new").onsubmit = async e => {
+    e.preventDefault();
+    const email = $("inv-email").value.trim(); if (!email) return;
+    $("inv-btn").disabled = true;
+    const { data, error } = await sb.rpc("invite", { p_email: email });
+    $("inv-btn").disabled = false;
+    const out = $("inv-result"); out.replaceChildren();
+    if (error){ out.append(h("p",{class:"note err",text:error.message})); return; }
+    if (data.status === "exists"){ out.append(h("p",{class:"note",text:email+" heeft al een account. Deel een project met diegene via Delen op de projectpagina."})); return; }
+    $("inv-email").value = "";
+    out.append(linkBox(email.toLowerCase(), data.token)); loadInvites();
+  };
   $("logout").onclick = () => sb.auth.signOut();
 
   let started = false;
+  if (inviteToken) openInvite();
+  // Een (andere) uitnodigingslink in hetzelfde tabblad: opnieuw beginnen.
+  window.addEventListener("hashchange", () => { if (/^#uitnodiging=/.test(location.hash)) location.reload(); });
   sb.auth.onAuthStateChange((_event, session) => {
+    if (inviteToken) return;
     if (session){
+      me = session.user;
+      $("who").textContent = "Ingelogd als " + (me.email || "");
       $("view-login").hidden = true; $("app").hidden = false;
       if (!started){ started = true; startData(); }
     } else {
@@ -231,33 +356,49 @@ a{color:var(--basil)}
     groceries = data; loadedG = true; $("status").hidden = true; renderGroceries();
   }
   async function loadRecipes(){
-    const { data, error } = await sb.from("recipes").select("*").order("title");
+    // Recepten uit een draaiboek hebben gestructureerde ingrediënten; die halen we mee (en vallen terug als die tabellen er nog niet zijn).
+    let { data, error } = await sb.from("recipes").select("*, course_recipes(event_courses(events(slug, title)))").order("title");
+    if (error) ({ data, error } = await sb.from("recipes").select("*").order("title"));
     if (error){ $("recipe-list").replaceChildren(h("p",{class:"err",text:"Recepten laden mislukte: " + error.message})); return; }
     recipes = data; loadedR = true; renderRecipes();
     if (view === "detail") renderDetail();
   }
+  async function loadProjects(){
+    const { data, error } = await sb.from("events").select("id, slug, title, dinner_date, guests, created_by, project_members(count)").order("dinner_date", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false });
+    if (error){ $("project-list").replaceChildren(h("p",{class:"err",text:"Projecten laden mislukte: " + error.message})); return; }
+    projects = data; loadedP = true; renderProjects();
+  }
   function startData(){
-    loadGroceries(); loadRecipes();
+    loadGroceries(); loadRecipes(); loadProjects(); loadInvites();
     channel = sb.channel("zatteschoep-kookboek")
       .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
       .on("postgres_changes",{event:"*",schema:"public",table:"recipes"}, loadRecipes)
+      .on("postgres_changes",{event:"*",schema:"public",table:"events"}, loadProjects)
+      .on("postgres_changes",{event:"*",schema:"public",table:"project_members"}, loadProjects)
       .subscribe();
   }
   // Na terugkomen in de app (telefoon uit slaapstand) opnieuw ophalen.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); loadProjects(); } });
 
   // ---------- navigatie ----------
+  const tabOf = v => v === "detail" || v === "form" ? "recepten" : v;
   function show(v){
     view = v;
-    for (const n of ["boodschappen","recepten","detail","form"]) $("view-"+n).hidden = n !== v;
-    $("tab-boodschappen").setAttribute("aria-pressed", v === "boodschappen");
-    $("tab-recepten").setAttribute("aria-pressed", v !== "boodschappen");
-    try { localStorage.setItem("kb-tab", v === "boodschappen" ? "boodschappen" : "recepten"); } catch(e){}
+    for (const n of ["boodschappen","recepten","projecten","detail","form"]) $("view-"+n).hidden = n !== v;
+    for (const t of ["boodschappen","recepten","projecten"]) $("tab-"+t).setAttribute("aria-pressed", tabOf(v) === t);
+    try { localStorage.setItem("kb-tab", tabOf(v)); } catch(e){}
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     window.scrollTo(0,0);
   }
   $("tab-boodschappen").onclick = () => show("boodschappen");
   $("tab-recepten").onclick = () => { show("recepten"); renderRecipes(); };
-  try { if (localStorage.getItem("kb-tab") === "recepten") show("recepten"); } catch(e){}
+  $("tab-projecten").onclick = () => { show("projecten"); renderProjects(); };
+  {
+    // Links vanaf een projectpagina: index.html#projecten of #recepten.
+    let start = (location.hash || "").slice(1);
+    if (!["boodschappen","recepten","projecten"].includes(start)) try { start = localStorage.getItem("kb-tab"); } catch(e){}
+    if (start === "recepten" || start === "projecten") show(start);
+  }
 
   // ---------- boodschappen ----------
   function renderGroceries(){
@@ -322,24 +463,63 @@ a{color:var(--basil)}
     const list = $("recipe-list"); list.replaceChildren();
     if (!loadedR) return;
     const q = $("search").value.trim().toLowerCase();
-    const shown = recipes.filter(r => !q ||
-      [r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" ").toLowerCase().includes(q));
+    const shown = recipes.filter(r => !q || [r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" ").toLowerCase().includes(q));
     if (!recipes.length){
       list.append(h("div",{class:"empty"},"Nog geen recepten. Kies Nieuw om er zelf een in te vullen, of vraag Claude op je computer om er een te zoeken."));
       return;
     }
     if (!shown.length){ list.append(h("div",{class:"empty",text:"Geen recept gevonden voor “"+q+"”."})); return; }
     for (const r of shown){
+      const n = (r.ingredients||[]).length, evs = eventsOf(r);
       list.append(h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; show("detail"); renderDetail(); }},
         h("h3",{text:r.title}),
         h("div",{class:"meta"},
           r.minutes ? h("span",{text:r.minutes+" min"}) : null,
           r.servings ? h("span",{text:r.servings+" pers."}) : null,
-          h("span",{text:(r.ingredients||[]).length+" ingrediënten"}),
+          h("span",{text:n+" ingrediënten"}),
+          evs.length ? h("span",{text:"in "+evs.map(e=>e.title).join(", ")}) : null,
           (r.tags||[]).map(t=>h("span",{class:"tag",text:t})))));
     }
   }
   $("search").oninput = renderRecipes;
+  const isStructured = r => r.ingredients_source === "structured";
+  const projectUrl = (slug, hash) => "project.html?event=" + encodeURIComponent(slug) + (hash ? "#" + encodeURIComponent(hash) : "");
+  // Projecten waarin dit recept zit (alleen projecten die met jou gedeeld zijn).
+  function eventsOf(r){
+    const seen = new Map();
+    for (const cr of (r.course_recipes||[])){ const ev = cr.event_courses && cr.event_courses.events; if (ev && ev.slug) seen.set(ev.slug, ev); }
+    return [...seen.values()];
+  }
+
+  // ---------- projecten ----------
+  function renderProjects(){
+    const list = $("project-list"); list.replaceChildren();
+    if (!loadedP) return;
+    if (!projects.length){ list.append(h("div",{class:"empty"},"Je hebt nog geen projecten. Maak hieronder een nieuw project, of vraag iemand om een project met je te delen.")); return; }
+    for (const p of projects){
+      const members = (p.project_members && p.project_members[0] && p.project_members[0].count) || 1;
+      const date = p.dinner_date ? new Date(p.dinner_date + "T12:00:00").toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"long",year:"numeric"}) : null;
+      list.append(h("a",{class:"card",style:"text-decoration:none;color:inherit",href:projectUrl(p.slug)},
+        h("h3",{text:p.title}),
+        h("div",{class:"meta"},
+          date ? h("span",{text:date}) : null,
+          h("span",{text:p.guests+" gasten"}),
+          h("span",{text: members === 1 ? "alleen jij" : members+" leden"}),
+          me && p.created_by !== me.id ? h("span",{class:"tag",text:"gedeeld met jou"}) : null)));
+    }
+  }
+  const slugify = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) || "project";
+  $("project-form").onsubmit = async e => {
+    e.preventDefault();
+    const title = $("p-title").value.trim(); if (!title || !me) return;
+    const guests = Math.max(1, Math.min(60, parseInt($("p-guests").value,10) || 1));
+    const slug = slugify(title) + "-" + Math.random().toString(36).slice(2,6);
+    $("p-btn").disabled = true; $("p-status").textContent = "";
+    const { error } = await sb.from("events").insert({ slug, title, guests, dinner_date: $("p-date").value || null, created_by: me.id });
+    $("p-btn").disabled = false;
+    if (error){ $("p-status").textContent = "Niet aangemaakt: " + error.message; return; }
+    location.href = projectUrl(slug, "edit");
+  };
 
   function renderDetail(){
     const r = recipes.find(x=>x.id===current), d = $("view-detail");
@@ -351,7 +531,7 @@ a{color:var(--basil)}
       return h("li",{}, h("label",{for:id}, h("input",{type:"checkbox",id,checked:true,"data-ing":ing}), ing));
     });
     let confirmDel;
-    d.append(
+    d.append(...[
       h("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},
         h("button",{class:"ghost",type:"button",onclick:()=>{show("recepten");renderRecipes();}},"← Recepten"),
         h("div",{class:"row"},
@@ -371,6 +551,8 @@ a{color:var(--basil)}
         r.minutes ? h("span",{text:r.minutes+" minuten"}) : null,
         r.servings ? h("span",{text:r.servings+" personen"}) : null,
         (r.tags||[]).map(t=>h("span",{class:"tag",text:t}))),
+      r.about ? h("p",{style:"margin:0",text:r.about}) : null,
+      eventsOf(r).length ? h("p",{class:"note"}, "In project: ", eventsOf(r).flatMap((ev,i)=>[i?", ":null, h("a",{href:projectUrl(ev.slug, r.slug||r.id),text:ev.title})])) : null,
       h("div",{class:"section"},
         h("span",{class:"eyebrow",text:"Ingrediënten"}),
         picks.length ? h("ul",{class:"pick list"}, picks) : h("p",{class:"note"},"Geen ingrediënten ingevuld."),
@@ -379,13 +561,16 @@ a{color:var(--basil)}
           if (!chosen.length){ toast("Vink eerst iets aan"); return; }
           if (await addItems(chosen, r.title)) toast(chosen.length+" op je boodschappenlijst gezet");
         }},"Aangevinkte op boodschappenlijst") : null,
-        picks.length ? h("p",{class:"note"},"Vink uit wat je al in huis hebt.") : null),
+        picks.length ? h("p",{class:"note"}, isStructured(r)
+          ? "Voor "+(r.servings||4)+" personen. In een project rekent het draaiboek alles om naar het aantal gasten. Vink uit wat je al in huis hebt."
+          : "Vink uit wat je al in huis hebt.") : null),
+      (r.equipment||[]).length ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Keukenspullen"}), h("p",{style:"margin:0",text:r.equipment.join(" · ")})) : null,
       (r.steps||[]).length ? h("div",{class:"section"},
         h("span",{class:"eyebrow",text:"Bereiding"}),
         h("ol",{}, r.steps.map(s=>h("li",{text:s})))) : null,
       r.notes ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Notities"}), h("p",{style:"margin:0;white-space:pre-wrap",text:r.notes})) : null,
       src ? h("p",{class:"note"},"Bron: ", h("a",{href:src,target:"_blank",rel:"noopener",text:src})) : null
-    );
+    ].filter(Boolean));
   }
 
   // ---------- formulier ----------
@@ -397,6 +582,11 @@ a{color:var(--basil)}
     $("f-minutes").value = r && r.minutes ? r.minutes : "";
     $("f-tags").value = r ? arr(r.tags).join(", ") : "";
     $("f-ingredients").value = r ? arr(r.ingredients).join("\n") : "";
+    const locked = !!(r && isStructured(r));
+    $("f-ingredients").readOnly = locked;
+    $("f-ing-hint").textContent = locked
+      ? "dit recept komt uit een draaiboek; de ingrediënten worden daar per gast bijgehouden en kun je hier niet wijzigen"
+      : "één per regel, met hoeveelheid voor het aantal personen hierboven";
     $("f-steps").value = r ? arr(r.steps).join("\n") : "";
     $("f-notes").value = r ? (r.notes||"") : "";
     $("f-source").value = r && safeUrl(r.source) ? r.source : "";
@@ -412,7 +602,7 @@ a{color:var(--basil)}
       servings: parseInt($("f-servings").value,10) || null,
       minutes: parseInt($("f-minutes").value,10) || null,
       tags: $("f-tags").value.split(",").map(t=>t.trim().toLowerCase()).filter(Boolean),
-      ingredients: lines($("f-ingredients").value),
+      ...($("f-ingredients").readOnly ? {} : { ingredients: lines($("f-ingredients").value) }),
       steps: lines($("f-steps").value),
       notes: $("f-notes").value.trim(),
       source: safeUrl($("f-source").value.trim()) || "",

@@ -24,7 +24,7 @@ create table if not exists public.groceries (
 );
 
 -- Alleen ingelogde gebruikers mogen lezen en schrijven.
--- Zet daarnaast "Allow new users to sign up" uit (zie LEESMIJ), dan ben jij de enige.
+-- projecten.sql scherpt dit daarna aan: boodschappen per gebruiker, projecten alleen voor leden.
 alter table public.recipes   enable row level security;
 alter table public.groceries enable row level security;
 
