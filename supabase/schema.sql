@@ -33,5 +33,8 @@ drop policy if exists "ingelogd" on public.groceries;
 create policy "ingelogd" on public.recipes   for all to authenticated using (true) with check (true);
 create policy "ingelogd" on public.groceries for all to authenticated using (true) with check (true);
 
+-- Nieuwere Supabase-projecten geven tabellen standaard geen rechten; ingelogde gebruikers krijgen ze hier.
+grant select, insert, update, delete on public.recipes, public.groceries to authenticated;
+
 -- Live bijwerken tussen telefoon en computer.
 alter publication supabase_realtime add table public.recipes, public.groceries;
