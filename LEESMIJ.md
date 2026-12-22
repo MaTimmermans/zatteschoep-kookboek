@@ -85,9 +85,11 @@ Eén keer instellen: voer `supabase/voorraad.sql` uit in de **SQL Editor** (na `
 
 Je logt in met een gebruikersnaam en wachtwoord. Het kookboek stuurt nooit mail. Supabase kent alleen inloggen met e-mail, dus achter de schermen is gebruikersnaam `piet` het account `piet@zatteschoep.invalid`. Dat adres bestaat niet (`.invalid` is daarvoor bedoeld) en de app laat overal alleen de naam zien. Inloggen kan met of zonder hoofdletters; getoond wordt de naam zoals iemand hem koos (`Piet`), bewaard in de user metadata als `naam`. Accounts met een echt e-mailadres blijven werken: daar log je in met het hele adres. Wachtwoord vergeten? Zet een nieuw wachtwoord in Supabase onder **Authentication > Users**.
 
-### Beheer: wie mag uitnodigen
+### Beheer: wie mag uitnodigen en recepten aanpassen
 
 Nieuwe mensen uitnodigen mag standaard alleen een beheerder. De eerste beheerder is het oudste account. Een beheerder ziet in **Instellingen** het blok **Beheer** met de schakelaar **Iedereen mag nieuwe mensen uitnodigen**. Zet je die aan, dan kan iedereen met een account links maken. Zet je hem weer uit, dan blijven de links die al gemaakt zijn wel werken. Een bestaand account aan een project toevoegen (Delen) kan elk lid van dat project altijd.
+
+Recepten: iedereen kan alle recepten lezen en nieuwe recepten maken. Een recept bewerken of verwijderen kan alleen wie het maakte, of een beheerder. Bij andermans recept zie je de knoppen Bewerken en Verwijderen niet. Met de schakelaar **Iedereen mag alle recepten bewerken en verwijderen** geef je dat vrij voor iedereen. Recepten van vóór deze regel staan op naam van de eerste beheerder. De regels staan in `supabase/recepten-rechten.sql`.
 
 Nog een beheerder erbij: in Supabase, SQL Editor, `insert into public.beheerders (user_id) select id from auth.users where email = 'naam@zatteschoep.invalid';`. De database controleert de rechten zelf (`mag_uitnodigen()` in `supabase/uitnodigingen.sql`), dus een handige gebruiker kan de knop in de app niet omzeilen.
 
@@ -105,11 +107,12 @@ Eén keer instellen: open in Supabase de **SQL Editor** en voer na elkaar uit:
 1. `supabase/draaiboek.sql`: de tabellen (ingrediënten, receptregels, planning, projecten, vinkjes).
 2. `supabase/projecten.sql`: leden, delen, je eigen boodschappenlijst, en het automatisch omzetten van ingrediëntregels.
 3. `supabase/kerstdiner-seed.sql`: het kerstdiner zelf. Het komt bij de eerste gebruiker van het project terecht.
-4. `supabase/uitnodigingen.sql`: uitnodigingen.
+4. `supabase/uitnodigingen.sql`: uitnodigingen, beheerders en de beheer-schakelaars.
+5. `supabase/recepten-rechten.sql`: wie recepten mag bewerken en verwijderen (na `uitnodigingen.sql`).
 
 Publiceer daarna de Edge Function: `supabase functions deploy accept-invite --no-verify-jwt`, of laat Claude dat doen.
 
-Alle vier mag je later opnieuw draaien; je vinkjes, leden en gastenaantallen blijven staan.
+Al deze bestanden mag je later opnieuw draaien; je vinkjes, leden en gastenaantallen blijven staan.
 `supabase/kerstdiner-seed.sql` wordt gemaakt met `node tools/kerstdiner-naar-sql.mjs` uit de oude, statische versie in `archief/kerstdiner-origineel.html`.
 
 Hoe het in de database zit:

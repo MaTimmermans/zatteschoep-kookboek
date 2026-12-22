@@ -55,6 +55,7 @@ create table if not exists public.app_instellingen (
   id                      int primary key default 1 check (id = 1),
   iedereen_mag_uitnodigen boolean not null default false
 );
+alter table public.app_instellingen add column if not exists iedereen_mag_recepten_bewerken boolean not null default false;  -- zie recepten-rechten.sql
 insert into public.app_instellingen (id) values (1) on conflict do nothing;
 alter table public.app_instellingen enable row level security;
 revoke all on public.app_instellingen from anon, authenticated;
@@ -77,6 +78,7 @@ language sql stable security definer set search_path = public as $$
     'beheerder', public.is_beheerder(),
     'mag_uitnodigen', public.mag_uitnodigen(),
     'iedereen_mag_uitnodigen', coalesce((select iedereen_mag_uitnodigen from public.app_instellingen where id = 1), false),
+    'iedereen_mag_recepten_bewerken', coalesce((select iedereen_mag_recepten_bewerken from public.app_instellingen where id = 1), false),
     'beheerders', coalesce((select jsonb_agg(coalesce(nullif(u.raw_user_meta_data->>'naam', ''), split_part(u.email, '@', 1)) order by b.created_at)
                             from public.beheerders b join auth.users u on u.id = b.user_id), '[]'::jsonb))
   where auth.uid() is not null;

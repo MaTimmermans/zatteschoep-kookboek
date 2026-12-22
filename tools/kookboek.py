@@ -174,8 +174,11 @@ def add_recipes(token, source, replace):
         elif old and old.get("ingredients_source") == "structured":
             out("Overgeslagen: {} hoort bij een draaiboek; pas het aan in de app.".format(rec["title"]))
         elif old:
-            call("PATCH", "/rest/v1/recipes?id=eq." + old["id"], token, rec)
-            out("Vervangen: " + rec["title"])
+            changed = call("PATCH", "/rest/v1/recipes?id=eq." + old["id"], token, rec, prefer="return=representation")
+            if changed:
+                out("Vervangen: " + rec["title"])
+            else:
+                out("Overgeslagen: {} is van iemand anders; alleen de maker of een beheerder kan het vervangen.".format(rec["title"]))
         else:
             saved = call("POST", "/rest/v1/recipes?select=id,title,ingredients_source", token, [rec], prefer="return=representation")
             by_title[rec["title"].lower()] = saved[0]

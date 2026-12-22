@@ -369,6 +369,11 @@ a{color:var(--basil)}
           <label for="pref-iedereen" class="name">Iedereen mag nieuwe mensen uitnodigen
             <span class="from">Uit: alleen beheerders maken uitnodigingslinks. Aan: iedereen met een account kan dat. Bestaande accounts aan een project toevoegen kan elk projectlid altijd. Dit geldt voor het hele kookboek, niet alleen voor dit apparaat.</span></label>
         </li>
+        <li class="item setting">
+          <input type="checkbox" id="pref-recepten">
+          <label for="pref-recepten" class="name">Iedereen mag alle recepten bewerken en verwijderen
+            <span class="from">Uit: een recept bewerken of verwijderen kan alleen wie het maakte, en een beheerder. Aan: iedereen met een account kan elk recept aanpassen. Nieuwe recepten maken kan iedereen altijd.</span></label>
+        </li>
       </ul>
     </div>
     <div class="section">
@@ -546,7 +551,9 @@ a{color:var(--basil)}
         navigator.share ? h("button",{type:"button",onclick:()=>navigator.share({title:"Uitnodiging ZatteSchoep Kookboek",text:"Je bent uitgenodigd voor het ZatteSchoep Kookboek. Maak hier je account:",url}).catch(()=>{})},"Delen…") : null));
   }
   // ---------- rechten: wie mag nieuwe mensen uitnodigen (zie uitnodigingen.sql, Beheer) ----------
-  let rechten = { beheerder: false, mag_uitnodigen: false, iedereen_mag_uitnodigen: false, beheerders: [] };
+  let rechten = { beheerder: false, mag_uitnodigen: false, iedereen_mag_uitnodigen: false, iedereen_mag_recepten_bewerken: false, beheerders: [] };
+  // Mag ik dit recept bewerken of verwijderen? De database controleert het ook (recepten-rechten.sql).
+  const magReceptBewerken = r => !!r && (rechten.beheerder || rechten.iedereen_mag_recepten_bewerken || (!!me && r.created_by === me.id));
   const wieBeheert = () => rechten.beheerders && rechten.beheerders.length ? rechten.beheerders.join(" of ") : "een beheerder";
   function applyRechten(){
     const mag = !!rechten.mag_uitnodigen;
@@ -555,6 +562,8 @@ a{color:var(--basil)}
     if (!mag) $("inv-result").replaceChildren();
     $("sect-beheer").hidden = !rechten.beheerder;
     $("pref-iedereen").checked = !!rechten.iedereen_mag_uitnodigen;
+    $("pref-recepten").checked = !!rechten.iedereen_mag_recepten_bewerken;
+    if (view === "detail" && current) renderDetail();
   }
   async function loadRechten(){
     const { data, error } = await sb.rpc("mijn_rechten");
@@ -566,6 +575,13 @@ a{color:var(--basil)}
     const { data, error } = await sb.rpc("zet_iedereen_mag_uitnodigen", { p_aan: aan });
     e.target.disabled = false;
     if (error){ toast("Niet opgeslagen: " + error.message); } else { rechten = data; toast(aan ? "Iedereen mag nu uitnodigen" : "Alleen beheerders mogen nu uitnodigen"); }
+    applyRechten();
+  };
+  $("pref-recepten").onchange = async e => {
+    const aan = e.target.checked; e.target.disabled = true;
+    const { data, error } = await sb.rpc("zet_iedereen_mag_recepten_bewerken", { p_aan: aan });
+    e.target.disabled = false;
+    if (error){ toast("Niet opgeslagen: " + error.message); } else { rechten = data; toast(aan ? "Iedereen mag nu alle recepten bewerken" : "Recepten bewerken kan nu alleen de maker of een beheerder"); }
     applyRechten();
   };
   async function loadInvites(){
@@ -1589,15 +1605,16 @@ a{color:var(--basil)}
       h("div",{class:"row",style:"justify-content:space-between;flex-wrap:wrap"},
         detailFrom === "menu" ? h("button",{class:"ghost",type:"button",onclick:()=>{show("menu");renderMenu();}},"← Menu")
                               : h("button",{class:"ghost",type:"button",onclick:()=>{show("recepten");renderRecipes();}},"← Recepten"),
-        h("div",{class:"row"},
+        magReceptBewerken(r) ? h("div",{class:"row"},
           h("button",{type:"button",onclick:()=>openForm(r)},"Bewerken"),
-          h("button",{type:"button",class:"danger",onclick:()=>{confirmDel.hidden=!confirmDel.hidden;}},"Verwijderen"))),
+          h("button",{type:"button",class:"danger",onclick:()=>{confirmDel.hidden=!confirmDel.hidden;}},"Verwijderen")) : null),
       confirmDel = h("div",{class:"empty",hidden:true},
         h("p",{style:"margin:0 0 10px"},"Weet je zeker dat je “"+r.title+"” wilt verwijderen? Dit kun je niet terugdraaien."),
         h("div",{class:"row"},
           h("button",{class:"danger",type:"button",onclick:async()=>{
-            const { error } = await sb.from("recipes").delete().eq("id", r.id);
+            const { data, error } = await sb.from("recipes").delete().eq("id", r.id).select("id");
             if (error) return fail(error);
+            if (!data || !data.length) return toast("Niet verwijderd: alleen wie dit recept maakte of een beheerder kan dat.");
             toast("Recept verwijderd"); show("recepten"); loadRecipes();
           }},"Ja, verwijder"),
           h("button",{type:"button",onclick:()=>{confirmDel.hidden=true;}},"Nee"))),
@@ -1676,7 +1693,9 @@ a{color:var(--basil)}
     const res = editingId
       ? await sb.from("recipes").update(data).eq("id", editingId).select().single()
       : await sb.from("recipes").insert(data).select().single();
-    if (res.error){ $("form-status").textContent = "Niet opgeslagen: " + res.error.message; return; }
+    if (res.error){ $("form-status").textContent = editingId && res.error.code === "PGRST116"
+      ? "Niet opgeslagen: alleen wie dit recept maakte of een beheerder kan het aanpassen."
+      : "Niet opgeslagen: " + res.error.message; return; }
     current = res.data.id; editingId = null;
     toast("Recept opgeslagen");
     await loadRecipes(); show("detail"); renderDetail();
