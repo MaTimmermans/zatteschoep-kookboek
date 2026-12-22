@@ -33,7 +33,10 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 h1{font-size:1.9rem;font-weight:800;letter-spacing:-.01em}
 h2{font-size:1.35rem;font-weight:800}
 h3{font-size:1.05rem;font-weight:600}
-.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand img{width:64px;height:64px;flex:none}
+.hero-logo{display:block;width:160px;height:160px;margin:0 auto}
 .date{color:var(--muted);font-size:.85rem}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
   background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
@@ -119,6 +122,7 @@ a{color:var(--basil)}
 
 <!-- INLOGGEN -->
 <section id="view-login" class="login stack" hidden>
+  <img class="hero-logo" src="logo.png" alt="Logo van De Zatte Schoep" width="160" height="160">
   <h1>ZatteSchoep Kookboek</h1>
   <p class="note">Log één keer in. Daarna onthoudt dit apparaat je.</p>
   <form id="login-form" class="stack">
@@ -133,6 +137,7 @@ a{color:var(--basil)}
 
 <!-- UITNODIGING ACCEPTEREN -->
 <section id="view-invite" class="login stack" hidden>
+  <img class="hero-logo" src="logo.png" alt="Logo van De Zatte Schoep" width="160" height="160">
   <h1>Welkom bij het ZatteSchoep Kookboek</h1>
   <p class="note" id="i-intro">Uitnodiging controleren…</p>
   <form id="invite-form" class="stack" hidden>
@@ -154,7 +159,7 @@ a{color:var(--basil)}
 
 <main class="wrap">
   <div class="top">
-    <h1>ZatteSchoep Kookboek</h1>
+    <div class="brand"><img src="logo.png" alt="" width="64" height="64"><h1>ZatteSchoep Kookboek</h1></div>
     <span class="date" id="date"></span>
   </div>
   <p class="status" id="status">Je lijst wordt geladen…</p>
