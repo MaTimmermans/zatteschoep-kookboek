@@ -1419,7 +1419,7 @@ a{color:var(--basil)}
     const out = new Map(), rows = r.recipe_ingredients || [];
     const put = (name, alt, req) => { if (!name || notFood(name)) return; const k = plain(name), prev = out.get(k); out.set(k, { name, alt, required: !!(prev && prev.required) || req }); };
     if (rows.length) for (const x of rows) put((x.ingredients && x.ingredients.name) || x.label, x.label || null, !x.optional && x.qty != null && ["all","nonveg","std","nonpreg"].includes(x.scope));
-    else for (const line of (r.ingredients || [])){ const p = Voorraad.parse(line); put(p.name, null, p.qty != null && !/optioneel/i.test(line)); }
+    else for (const line of (r.ingredients || [])){ const p = Voorraad.parse(line); put(p.name, null, p.qty != null && !/[,(]\s*(optioneel|om te serveren|om te garneren)/i.test(line)); }
     return [...out.values()].filter(n => n.required);
   }
   const inPantry = need => pantry.some(p => Voorraad.findIngredient(p.name, [need.name, need.alt].filter(Boolean)) || Voorraad.findIngredient(need.name, [p.name]));
@@ -1501,7 +1501,8 @@ a{color:var(--basil)}
       }).filter(Boolean);
     }
     const f = N / (r.servings || 4);
-    return (r.ingredients || []).map((line,i)=>({ key: "t"+i, text: scaleLine(line, f), who: "", optional: false }));
+    // Zelfde regel als sync_text_recipe in projecten.sql: ", optioneel", ", om te serveren" en ", om te garneren" zijn optioneel.
+    return (r.ingredients || []).map((line,i)=>({ key: "t"+i, text: scaleLine(line, f), who: "", optional: /[,(]\s*(optioneel|om te serveren|om te garneren)/i.test(line) }));
   }
   // Welke extra aantallen een recept nodig heeft (vegetarisch, zwanger).
   function needsVP(r){
@@ -1642,7 +1643,7 @@ a{color:var(--basil)}
             h("label",{class:"row",style:"font-weight:400;gap:10px"}, "Personen", stepper("Personen voor " + r.title, m.servings, v => updateMenu(m, { servings: v }))),
             h("button",{type:"button","aria-pressed":String(m.done),onclick:()=>updateMenu(m, { done: !m.done })}, m.done ? "Klaar ✓" : "Markeer als klaar")),
           lines.length ? h("div",{class:"stack",style:"gap:6px"}, h("span",{class:"eyebrow",text:"Ingrediënten"}),
-            h("ul",{}, lines.map(l => h("li",{}, l.text, l.optional ? h("span",{class:"note"}," · optioneel") : null)))) : null,
+            h("ul",{}, lines.map(l => h("li",{}, l.text, l.optional && !/optioneel/i.test(l.text) ? h("span",{class:"note"}," · optioneel") : null)))) : null,
           (r.equipment||[]).length ? h("p",{class:"note",text:"Keukenspullen: " + r.equipment.join(" · ")}) : null,
           (r.steps||[]).length ? h("div",{class:"stack",style:"gap:6px"}, h("span",{class:"eyebrow",text:"Bereiding"}),
             h("ol",{}, r.steps.map(s => h("li",{text:s})))) : h("p",{class:"note",text:"Bij dit recept staat geen bereiding."}),
@@ -1730,7 +1731,7 @@ a{color:var(--basil)}
         const box = h("input",{type:"checkbox",id,checked:!portion.off.has(l.key),"data-ing":l.text});
         box.onchange = () => { if (box.checked) portion.off.delete(l.key); else portion.off.add(l.key); };
         return h("li",{}, h("label",{for:id}, box, h("span",{}, l.text,
-          l.optional ? h("span",{class:"opt"}," · optioneel") : null,
+          l.optional && !/optioneel/i.test(l.text) ? h("span",{class:"opt"}," · optioneel") : null,
           l.who ? h("span",{class:"opt"}," · voor "+l.who) : null)));
       }));
     };

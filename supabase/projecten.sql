@@ -182,17 +182,18 @@ language sql stable set search_path = public as $$
     where ri.recipe_id = p_recipe) x;
 $$;
 
--- Winkelafdeling raden voor een nieuw ingrediënt uit een gewoon recept.
+-- Winkelafdeling raden voor een nieuw ingrediënt uit een gewoon recept (en voor boodschappen, zie afdelingen.sql).
+-- De volgorde telt: houdbaar eerst (gedroogde tijm, tomatenpuree, bonen uit blik), groente vóór fruit (aardappel bevat "appel").
 create or replace function public.guess_category(p_name text) returns text
 language sql immutable set search_path = public as $$
   select case
-    when p_name ~* '(bouillon|fond|olie|azijn|saus|ketjap|sojasaus|mosterd|ketchup|mayonaise|pasta|spaghetti|penne|macaroni|noedel|rijst|couscous|bulgur|bloem|meel|suiker|zout|peper(korrels)?\M|kruiden|specerij|paprikapoeder|kaneel|nootmuskaat|komijn|kerrie|curry|bakpoeder|gist|honing|siroop|jam|chocola|cacao|noten|amandel|hazelno|walno|pinda|linzen|kikkererwt|blik|gedroogd|vanille|maizena|paneermeel)' then 'Voorraadkast'
-    when p_name ~* '(wijn|\mport\M|bier|cognac|rum|likeur|sherry)' then 'Wijn, port & bier om mee te koken'
-    when p_name ~* '(kip|vlees|gehakt|spek|\mham\M|worst|biefstuk|rund|varken|\mlam|eend|kalkoen|\mvis\M|zalm|tonijn|garnal|kabeljauw|mossel|forel|schelvis|ossenhaas|bacon|chorizo)' then 'Slager & visboer'
-    when p_name ~* '(melk|room|boter|kaas|yoghurt|kwark|\mei\M|eieren|eidooier|crème fraîche|mascarpone|mozzarella|parmezaan|feta|ricotta|zuivel)' then 'Zuivel & eieren'
-    when p_name ~* '(appel|\mpeer|peren|citroen|limoen|sinaasappel|banaan|framb|aardbei|bessen|druif|druiven|mango|ananas|meloen|kers|pruim|vijg|granaatappel)' then 'Fruit'
-    when p_name ~* '(\mui\M|uien|sjalot|knoflook|tomaat|tomaten|paprika|courgette|aubergine|wortel|prei|selderij|spinazie|\msla\M|rucola|komkommer|broccoli|bloemkool|\mkool|spruit|champignon|paddenstoel|aardappel|peterselie|basilicum|koriander|tijm|rozemarijn|bieslook|dille|munt|gember|venkel|biet|pompoen|sperzie|boontjes|doperwt|mais|avocado|lente-?ui|salie|laurier|chili|rode peper|groene peper)' then 'Groente & kruiden'
-    when p_name ~* '(brood|stokbrood|brioche|bolletje|broodje|wrap|tortilla|croissant|beschuit)' then 'Bakker'
+    when p_name ~* '(\mblik|gedroogd|puree|passata|poeder|bouillon|\mfond\M|olie\M|azijn|saus|ketjap|mosterd|ketchup|mayonaise|pasta\M|spaghetti|penne|macaroni|fusilli|tagliatelle|linguine|farfalle|orzo|lasagne|noedel|rijst|couscous|bulgur|bloem\M|meel\M|suiker|zout|peperkorrels|(?<!rode |groene |spaanse )\mpeper\M|kruiden\M|specerij|kaneel|piment|nootmuskaat|komijn|kerrie|curry|bakpoeder|\mgist|honing|siroop|\mjam\M|chocola|cacao|noten|amandel|hazelno|walno|pinda|pijnboompit|linzen|kikkererwt|vanille|maizena|paneermeel|olijven|kappertjes|ansjovis|pesto|chips)' then 'Voorraadkast'
+    when p_name ~* '(wijn|\mport\M|bier|cognac|\mrum\M|likeur|sherry)' then 'Wijn, port & bier om mee te koken'
+    when p_name ~* '(\mkip|vlees|\mgehakt|spek|\mham\M|worst|biefstuk|rund|varken|\mlam|eend|kalkoen|\mvis\M|zalm|tonijn|garnal|kabeljauw|mossel|forel|schelvis|octopus|inktvis|ossenhaas|bacon|chorizo|pancetta|salami|prosciutto|karbonade)' then 'Slager & visboer'
+    when p_name ~* '(melk|room|boter|kaas|yoghurt|kwark|\mei\M|eieren|eidooier|crème fraîche|mascarpone|mozzarella|parmezaan|pecorino|kefalotiri|feta|ricotta|tzatziki|zuivel)' then 'Zuivel & eieren'
+    when p_name ~* '(brood|brioche|\mbol\M|\mbollen|bolletje|pita|wrap|tortilla\M|croissant|beschuit|croutons)' then 'Bakker'
+    when p_name ~* '(\mui\M|uien|uitjes|sjalot|knoflook|tomaat|tomaten|paprika|courgette|aubergine|wortel|peen|prei|selderij|spinazie|\msla\M|salade|ijsberg|rucola|komkommer|broccoli|bloemkool|\mkool|spruit|champignon|paddenstoel|aardappel|peultje|tuinbonen|peterselie|basilicum|koriander|tijm|rozemarijn|bieslook|dille|kervel|majoraan|oregano|munt|gember|venkel|biet|pompoen|sperzie|boontjes|doperwt|mais|avocado|bosui|lente-?ui|salie|laurier|chili|rode peper|groene peper)' then 'Groente & kruiden'
+    when p_name ~* '(appel|\mpeer|peren|citroen|limoen|sinaasappel|banaan|framb|aardbei|bessen|druif|druiven|mango|ananas|meloen|kers|pruim|vijg)' then 'Fruit'
     else 'Overig' end;
 $$;
 
@@ -242,9 +243,11 @@ end $$;
 
 -- Gestructureerde regels opnieuw opbouwen uit de tekstregels van een gewoon recept.
 -- Bestaande regels houden hun id (en dus de vinkjes in projecten) als het ingrediënt gelijk blijft.
+-- Schrijf een regel als "hoeveelheid eenheid ingrediënt, toelichting": "1 ui, klein, fijngesnipperd" wordt ingrediënt Ui.
+-- Een regel met ", optioneel", ", om te serveren" of ", om te garneren" is optioneel: die gaat niet vanzelf op de boodschappenlijst.
 create or replace function public.sync_text_recipe(p_recipe uuid) returns void
 language plpgsql set search_path = public as $$
-declare r public.recipes; line text; pos int := 0; p record; v_ing uuid; v_row uuid; keep uuid[] := '{}';
+declare r public.recipes; line text; pos int := 0; p record; v_ing uuid; v_row uuid; keep uuid[] := '{}'; v_opt boolean;
 begin
   select * into r from public.recipes where id = p_recipe;
   if not found or r.ingredients_source <> 'text' then return; end if;
@@ -256,13 +259,14 @@ begin
       insert into public.ingredients (name, category) values (p.name, public.guess_category(p.name))
       on conflict (name) do update set name = excluded.name returning id into v_ing;
     end if;
+    v_opt := line ~* '[,(]\s*(optioneel|om te serveren|om te garneren)';
     select id into v_row from public.recipe_ingredients
       where recipe_id = p_recipe and ingredient_id = v_ing and not (id = any(keep)) order by position limit 1;
     if v_row is null then
       insert into public.recipe_ingredients (recipe_id, ingredient_id, position, label, qty, unit, scope, optional)
-      values (p_recipe, v_ing, pos, p.label, p.qty, p.unit, 'all', false) returning id into v_row;
+      values (p_recipe, v_ing, pos, p.label, p.qty, p.unit, 'all', v_opt) returning id into v_row;
     else
-      update public.recipe_ingredients set position = pos, label = p.label, qty = p.qty, unit = p.unit, scope = 'all', optional = false where id = v_row;
+      update public.recipe_ingredients set position = pos, label = p.label, qty = p.qty, unit = p.unit, scope = 'all', optional = v_opt where id = v_row;
     end if;
     keep := keep || v_row; pos := pos + 1;
   end loop;
