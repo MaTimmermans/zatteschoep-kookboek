@@ -82,6 +82,9 @@ label small{font-weight:400;color:var(--muted)}
 .card:hover{border-color:var(--basil)}
 .meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted);font-size:.85rem;margin-top:4px}
 .tag{background:var(--basil-soft);color:var(--basil);border-radius:99px;padding:1px 9px;font-size:.78rem;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;gap:8px;align-items:center;background:var(--basil-soft);color:var(--basil);border-color:var(--basil);border-radius:99px;padding:4px 12px;min-height:36px}
+.meta .hit{color:var(--basil);font-weight:700}
 .detail ol{padding-left:1.3em;margin:0;display:grid;gap:6px}
 .pick{list-style:none;padding:10px 12px;display:grid;gap:8px}
 .pick label{display:flex;gap:10px;align-items:center;font-weight:400;font-size:1rem}
@@ -179,9 +182,19 @@ a{color:var(--basil)}
 
   <section id="view-recepten" class="stack" hidden>
     <div class="row">
-      <input id="search" placeholder="Zoek in je recepten" aria-label="Zoek in recepten">
+      <input id="search" type="search" placeholder="Zoek op naam of ingrediënt" aria-label="Zoek in recepten">
       <button class="primary" id="new-recipe">Nieuw</button>
     </div>
+    <form id="ing-form" class="stack" style="gap:8px" autocomplete="off">
+      <label for="ing-input">Met ingrediënten <small>voeg er één of meer toe; je ziet alleen recepten met al deze ingrediënten</small></label>
+      <div class="row">
+        <input id="ing-input" list="ing-list" placeholder="Bijv. kip" enterkeyhint="done">
+        <button type="submit">Toevoegen</button>
+      </div>
+      <datalist id="ing-list"></datalist>
+      <div id="ing-chips" class="chips" hidden></div>
+    </form>
+    <p class="note" id="recipe-count" role="status"></p>
     <div id="recipe-list" class="cards"></div>
     <p class="note">Tip: vraag Claude op je computer om een recept te zoeken. Claude zet het dan hier neer. Recepten zijn gedeeld met iedereen die een account heeft.</p>
   </section>
@@ -622,21 +635,72 @@ a{color:var(--basil)}
   };
 
   // ---------- recepten ----------
+  // Zoeken: in het zoekvak scheid je termen met komma's ("kip, paprika"); elk ingrediënt in de filter moet in het recept zitten.
+  let ingFilter = [];
+  try { ingFilter = JSON.parse(localStorage.getItem("kb-ing") || "[]").filter(x => typeof x === "string"); } catch(e){}
+  const saveIngFilter = () => { try { localStorage.setItem("kb-ing", JSON.stringify(ingFilter)); } catch(e){} };
+  const plain = s => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  // De ingrediëntnamen van een recept: uit de gestructureerde regels en uit de tekstregels.
+  function ingNames(r){
+    if (!r._ing){
+      const set = new Map();
+      for (const x of (r.recipe_ingredients || [])) for (const n of [x.ingredients && x.ingredients.name, x.label]) if (n) set.set(plain(n), n);
+      // Alleen als er geen gestructureerde regels zijn (dan staan daar ook regels als "Per vegetarische gast extra: ...").
+      if (!set.size) for (const line of (r.ingredients || [])){ const n = Voorraad.parse(line).name; if (n) set.set(plain(n), n); }
+      r._ing = [...set.values()];
+    }
+    return r._ing;
+  }
+  function recipeHits(r, q){
+    const hay = plain([r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" "));
+    const terms = q.split(",").map(t => t.trim()).filter(Boolean);
+    if (!terms.every(t => hay.includes(plain(t)) || Voorraad.findIngredient(t, ingNames(r)))) return null;
+    const hits = [];
+    for (const t of ingFilter){ const n = Voorraad.findIngredient(t, ingNames(r)); if (!n) return null; hits.push(n.replace(/\s*\([^)]*\)/g, "").split(",")[0]); }
+    return hits;
+  }
+  function renderIngFilter(){
+    const box = $("ing-chips");
+    box.hidden = !ingFilter.length;
+    box.replaceChildren(...ingFilter.map(t => h("button",{type:"button",class:"chip","aria-label":"Filter "+t+" weghalen",onclick:()=>{
+        ingFilter = ingFilter.filter(x => x !== t); saveIngFilter(); renderRecipes(); }}, t, h("span",{"aria-hidden":"true"},"✕"))),
+      ingFilter.length > 1 ? h("button",{type:"button",class:"ghost",onclick:()=>{ ingFilter = []; saveIngFilter(); renderRecipes(); }},"Alles wissen") : null);
+    // Suggesties: alle ingrediënten uit het kookboek.
+    const all = new Map();
+    for (const r of recipes) for (const n of ingNames(r)){ const k = plain(n).replace(/\s*\([^)]*\)/g, ""); if (!all.has(k)) all.set(k, n.replace(/\s*\([^)]*\)/g, "").split(",")[0]); }
+    $("ing-list").replaceChildren(...[...new Set(all.values())].sort((a,b)=>a.localeCompare(b,"nl")).map(n => h("option",{value:n})));
+  }
+  $("ing-form").onsubmit = e => {
+    e.preventDefault();
+    const terms = $("ing-input").value.split(",").map(t => t.trim()).filter(Boolean);
+    if (!terms.length) return;
+    for (const t of terms) if (!ingFilter.some(x => plain(x) === plain(t))) ingFilter.push(t);
+    $("ing-input").value = ""; saveIngFilter(); renderRecipes();
+  };
   function renderRecipes(){
     const list = $("recipe-list"); list.replaceChildren();
+    renderIngFilter();
+    $("recipe-count").textContent = "";
     if (!loadedR) return;
-    const q = $("search").value.trim().toLowerCase();
-    const shown = recipes.filter(r => !q || [r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" ").toLowerCase().includes(q));
+    const q = $("search").value.trim();
     if (!recipes.length){
       list.append(h("div",{class:"empty"},"Nog geen recepten. Kies Nieuw om er zelf een in te vullen, of vraag Claude op je computer om er een te zoeken."));
       return;
     }
-    if (!shown.length){ list.append(h("div",{class:"empty",text:"Geen recept gevonden voor “"+q+"”."})); return; }
-    for (const r of shown){
+    const shown = recipes.map(r => ({ r, hits: recipeHits(r, q) })).filter(x => x.hits);
+    const what = [q ? "“" + q + "”" : "", ingFilter.length ? "met " + ingFilter.join(" en ") : ""].filter(Boolean).join(" ");
+    if (q || ingFilter.length) $("recipe-count").textContent = shown.length + (shown.length === 1 ? " recept" : " recepten") + " " + what + ".";
+    if (!shown.length){
+      list.append(h("div",{class:"empty"}, "Geen recept gevonden " + what + ".",
+        ingFilter.length > 1 ? " Haal een ingrediënt weg om meer recepten te zien." : ""));
+      return;
+    }
+    for (const { r, hits } of shown){
       const n = (r.ingredients||[]).length, evs = eventsOf(r);
       list.append(h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; show("detail"); renderDetail(); }},
         h("h3",{text:r.title}),
         h("div",{class:"meta"},
+          hits.length ? h("span",{class:"hit",text:"met "+[...new Set(hits.map(x=>x.toLowerCase()))].join(", ")}) : null,
           r.minutes ? h("span",{text:r.minutes+" min"}) : null,
           r.servings ? h("span",{text:r.servings+" pers."}) : null,
           h("span",{text:n+" ingrediënten"}),

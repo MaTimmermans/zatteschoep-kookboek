@@ -104,6 +104,27 @@
     return p.length === n.length && n.every(b => p.some(a => wordMatch(a, b))) ? 2 : 1;
   }
 
+  // ---------- zoeken op ingrediënt ----------
+  // Ruimer dan matchScore, voor het filteren van recepten: ook samenstellingen tellen mee.
+  // "kip" vindt "kippendijen" (begin van het woord), "tomaat" vindt "trostomaten" en "olie" vindt "olijfolie" (vanaf 4 letters overal in het woord).
+  function wordHit(tw, nw){
+    if (wordMatch(tw, nw)) return true;
+    for (const f of forms(tw)){
+      if (f.length >= 4 && nw.includes(f)) return true;
+      if (f.length === 3 && nw.startsWith(f)) return true;
+    }
+    return false;
+  }
+  // Geeft de eerste ingrediëntnaam uit names die bij de zoekterm past, of null.
+  function findIngredient(term, names){
+    const t = words(term); if (!t.length) return null;
+    for (const name of names){
+      const n = words(name);
+      if (t.every(tw => n.some(nw => wordHit(tw, nw)))) return name;
+    }
+    return null;
+  }
+
   // ---------- verrekenen ----------
   // needs : [{id, name, qty, unit}] in volgorde van de lijst (qty null = naar smaak)
   // pantry: [{name, qty, unit}] (qty null = genoeg)
@@ -136,6 +157,6 @@
     });
   }
 
-  root.Voorraad = { parse, fmtAmount, lineOf, matchScore, settle, words };
+  root.Voorraad = { parse, fmtAmount, lineOf, matchScore, settle, words, findIngredient };
   if (typeof module !== "undefined") module.exports = root.Voorraad;
 })(typeof window !== "undefined" ? window : globalThis);
