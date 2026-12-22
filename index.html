@@ -38,6 +38,9 @@ h3{font-size:1.05rem;font-weight:600}
 .brand img{width:64px;height:64px;flex:none}
 .hero-logo{display:block;width:160px;height:160px;margin:0 auto}
 .date{color:var(--muted);font-size:.85rem}
+.top-right{display:flex;align-items:center;gap:4px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:8px}
+.icon-btn svg{width:22px;height:22px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
   background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .tabs button{flex:1;max-width:220px;padding-inline:8px}
@@ -171,7 +174,12 @@ a{color:var(--basil)}
 <main class="wrap">
   <div class="top">
     <div class="brand"><img src="logo.png" alt="" width="64" height="64"><h1>ZatteSchoep Kookboek</h1></div>
-    <span class="date" id="date"></span>
+    <div class="top-right">
+      <span class="date" id="date"></span>
+      <button type="button" class="ghost icon-btn" id="settings-btn" aria-label="Instellingen" title="Instellingen" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
   </div>
   <p class="status" id="status">Je lijst wordt geladen…</p>
 
@@ -248,8 +256,26 @@ a{color:var(--basil)}
       <div id="inv-list"></div>
     </form>
   </section>
+  <section id="view-instellingen" class="stack" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2>Instellingen</h2>
+      <button type="button" id="settings-back">Terug</button>
+    </div>
+    <div class="section" style="margin-top:0">
+      <span class="eyebrow">Boodschappenlijst</span>
+      <ul class="list">
+        <li class="item setting">
+          <input type="checkbox" id="pref-mandje">
+          <label for="pref-mandje" class="name">Afgevinkte boodschappen naar je mandje verplaatsen
+            <span class="from">Aan: wat je afvinkt, schuift naar ‘In je mandje’ onder de lijst. Uit: het blijft op zijn plek staan, doorgestreept, zodat je lijst niet verspringt.</span></label>
+        </li>
+      </ul>
+      <p class="note">Instellingen gelden voor dit apparaat.</p>
+    </div>
+  </section>
   <p class="note" id="who" style="margin-top:28px"></p>
   <button class="ghost" id="logout" type="button">Uitloggen</button>
+
 
   <section id="view-detail" class="stack detail" hidden></section>
 
@@ -314,6 +340,10 @@ a{color:var(--basil)}
   let pantry = [], loadedV = false, editingPantry = null, stockResult = null, cookMode = false;
   let menu = [], loadedM = false, detailFrom = "recepten";
   const openDishes = new Set();
+
+  // Instellingen van dit apparaat. mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek).
+  const prefs = { mandje: false };
+  try { const p = JSON.parse(localStorage.getItem("kb-prefs") || "{}"); prefs.mandje = p.mandje === true; } catch(e){}
 
   function toast(msg){
     const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -475,9 +505,10 @@ a{color:var(--basil)}
   const tabOf = v => v === "detail" ? detailFrom : v === "form" ? "recepten" : v;
   function show(v){
     view = v;
-    for (const n of [...TABS,"detail","form"]) $("view-"+n).hidden = n !== v;
+    for (const n of [...TABS,"detail","form","instellingen"]) $("view-"+n).hidden = n !== v;
     for (const t of TABS) $("tab-"+t).setAttribute("aria-pressed", tabOf(v) === t);
-    try { localStorage.setItem("kb-tab", tabOf(v)); } catch(e){}
+    $("settings-btn").setAttribute("aria-pressed", v === "instellingen");
+    if (TABS.includes(tabOf(v))) try { localStorage.setItem("kb-tab", tabOf(v)); } catch(e){}
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     window.scrollTo(0,0);
   }
@@ -493,6 +524,19 @@ a{color:var(--basil)}
     if (TABS.includes(start) && start !== "boodschappen") show(start);
   }
 
+  // ---------- instellingen (per apparaat; prefs staat bovenaan) ----------
+  const savePrefs = () => { try { localStorage.setItem("kb-prefs", JSON.stringify(prefs)); } catch(e){} };
+  let settingsFrom = "boodschappen";
+  const backFromSettings = () => $("tab-"+settingsFrom).click();
+  $("settings-btn").onclick = () => {
+    if (view === "instellingen") return backFromSettings();
+    settingsFrom = TABS.includes(tabOf(view)) ? tabOf(view) : "boodschappen";
+    $("pref-mandje").checked = prefs.mandje;
+    show("instellingen");
+  };
+  $("settings-back").onclick = backFromSettings;
+  $("pref-mandje").onchange = e => { prefs.mandje = e.target.checked; savePrefs(); renderGroceries(); };
+
   // ---------- boodschappen ----------
   function renderGroceries(){
     const todo = groceries.filter(g=>!g.done), bought = groceries.filter(g=>g.done && !g.in_stock), stocked = groceries.filter(g=>g.done && g.in_stock);
@@ -501,18 +545,20 @@ a{color:var(--basil)}
     tw.replaceChildren(); dw.replaceChildren();
     renderStock();
     if (!loadedG) return;
-    if (!todo.length){
+    // Zonder de mandje-instelling blijft een afgevinkte boodschap op zijn plek in de lijst staan, zodat de lijst niet verspringt.
+    const inList = prefs.mandje ? todo : groceries.filter(g=>!(g.done && g.in_stock));
+    if (!inList.length){
       tw.append(h("div",{class:"empty"},
         bought.length || stocked.length ? "Alles is afgevinkt. Klaar met boodschappen doen." :
         "Je lijst is leeg. Typ hierboven wat je nodig hebt, of open een recept en zet de ingrediënten op je lijst."));
-    } else tw.append(h("ul",{class:"list"}, todo.map(itemRow)));
-    const doneSection = (title, items, btn) => h("div",{class:"section"},
-      h("div",{class:"row",style:"justify-content:space-between"},
-        h("span",{class:"eyebrow",text:title+" ("+items.length+")"}),
-        h("button",{class:"ghost danger",type:"button",onclick:()=>clearItems(items)},btn)),
-      h("ul",{class:"list"}, items.map(itemRow)));
+    } else tw.append(h("ul",{class:"list"}, inList.map(itemRow)));
+    const head = (title, items, btn) => h("div",{class:"row",style:"justify-content:space-between"},
+      h("span",{class:"eyebrow",text:title+" ("+items.length+")"}),
+      h("button",{class:"ghost danger",type:"button",onclick:()=>clearItems(items)},btn));
+    const doneSection = (title, items, btn) => h("div",{class:"section"}, head(title, items, btn), h("ul",{class:"list"}, items.map(itemRow)));
+    if (bought.length && !prefs.mandje) dw.append(h("div",{style:"margin-top:-6px"}, head("In je mandje", bought, "Afgevinkte wissen")));
     if (stocked.length) dw.append(doneSection("Al in huis", stocked, "Wissen"));
-    if (bought.length) dw.append(doneSection("In je mandje", bought, "Afgevinkte wissen"));
+    if (bought.length && prefs.mandje) dw.append(doneSection("In je mandje", bought, "Afgevinkte wissen"));
   }
   function itemRow(g){
     const id = "g-"+g.id, from = [g.in_stock && g.done ? "uit je voorraadkast" : "", g.recipe ? "voor "+g.recipe : ""].filter(Boolean).join(" · ");
