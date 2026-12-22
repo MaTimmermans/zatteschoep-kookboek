@@ -81,6 +81,25 @@ Op je boodschappenlijst en op de boodschappenlijst van een project staat de knop
 
 Eén keer instellen: voer `supabase/voorraad.sql` uit in de **SQL Editor** (na `projecten.sql`). De logica staat in `voorraad.js`; die gebruiken beide pagina's.
 
+## Boodschappenlijst per afdeling
+
+Je boodschappenlijst staat per winkelafdeling: groente bij groente, zuivel bij zuivel. De database bepaalt de afdeling zelf bij elke nieuwe boodschap, ook als Claude iets toevoegt met `tools/kookboek.py`: eerst via de ingrediëntenlijst (`ingredients`), anders geraden aan de naam. Staat iets verkeerd, tik dan onder de lijst op **Afdeling wijzigen** en kies per boodschap de juiste afdeling.
+
+In **Instellingen** zet je de afdelingen in de volgorde waarin je door je supermarkt loopt. Die volgorde geldt ook voor de boodschappenlijst van een project, op hetzelfde apparaat. Wil je liever de volgorde waarin je dingen toevoegde, zet dan **Per winkelafdeling sorteren** uit.
+
+Eén keer instellen: voer `supabase/afdelingen.sql` uit in de **SQL Editor** (na `projecten.sql`).
+
+## Zonder internet
+
+De app werkt ook zonder bereik, bijvoorbeeld achter in de supermarkt. `sw.js` bewaart de app op je telefoon en de app bewaart je laatste boodschappenlijst, recepten, voorraad, menu's en geopende projecten. Zonder verbinding zie je bovenaan een melding met de tijd van je laatste lijst.
+
+- Afvinken, toevoegen, verwijderen en verrekenen op je boodschappenlijst werkt gewoon. Die wijzigingen wachten op je telefoon en gaan naar de database zodra je weer verbinding hebt.
+- Vinkjes op de boodschappenlijst van een project werken ook zo.
+- Recepten bewerken, reviews, menu's, je voorraad en projecten aanpassen kan alleen met verbinding.
+- Bij uitloggen wist de app alles wat hij op het apparaat had bewaard.
+
+Voeg je later een bestand toe aan de app (een plaatje, een script), zet het dan in `SHELL` in `sw.js` en verhoog `VERSION`.
+
 ### Gebruikersnamen
 
 Je logt in met een gebruikersnaam en wachtwoord. Het kookboek stuurt nooit mail. Supabase kent alleen inloggen met e-mail, dus achter de schermen is gebruikersnaam `piet` het account `piet@zatteschoep.invalid`. Dat adres bestaat niet (`.invalid` is daarvoor bedoeld) en de app laat overal alleen de naam zien. Inloggen kan met of zonder hoofdletters; getoond wordt de naam zoals iemand hem koos (`Piet`), bewaard in de user metadata als `naam`. Accounts met een echt e-mailadres blijven werken: daar log je in met het hele adres. Wachtwoord vergeten? Zet een nieuw wachtwoord in Supabase onder **Authentication > Users**.
@@ -125,7 +144,7 @@ Hoe het in de database zit:
 - `beheerders` en `app_instellingen`: wie beheerder is, en of iedereen mag uitnodigen.
 - `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel de inlognaam (als e-mailadres), een naam (voor wie) en een project.
 - `event_checks`: de vinkjes van een project.
-- `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.
+- `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat. `category` is de winkelafdeling (zie `afdelingen.sql`).
 - `menus`: je menu's (per gebruiker), met een naam.
 - `menu_items`: per menu welk recept, voor hoeveel personen, volgorde en of het klaar is.
 - `recipe_reviews`: reviews van recepten (iedereen leest, je schrijft alleen je eigen): sterren voor lekker en moeilijk, opmerkingen en het pad naar de foto in de opslagmap `review-fotos`.

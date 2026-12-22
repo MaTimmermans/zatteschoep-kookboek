@@ -253,7 +253,9 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
 const SLUG = new URLSearchParams(location.search).get("event");
 if(!SLUG){ location.replace("./#projecten"); return; }
 // Volgorde van de winkelafdelingen op de boodschappenlijst; onbekende afdelingen komen achteraan.
-const CATS=["Slager & visboer","Groente & kruiden","Fruit","Zuivel & eieren","Bakker","Voorraadkast","Wijn, port & bier om mee te koken","Wegwerpservies"];
+// Heb je in het kookboek onder Instellingen een eigen volgorde gekozen (kb-prefs.volgorde), dan geldt die hier ook.
+const CATS=(()=>{ try{ const v=JSON.parse(localStorage.getItem("kb-prefs")||"{}").volgorde; if(Array.isArray(v)&&v.length) return v.filter(x=>typeof x==="string"); }catch(e){}
+  return ["Slager & visboer","Groente & kruiden","Fruit","Zuivel & eieren","Bakker","Voorraadkast","Wijn, port & bier om mee te koken","Wegwerpservies"]; })();
 const DAYS=[["D-5","5 of meer dagen vooraf",-5],["D-4","4 dagen vooraf",-4],["D-3","3 dagen vooraf",-3],["D-2","2 dagen vooraf",-2],
   ["D-1","De dag ervoor",-1],["D0-morning","Dinerdag, ochtend",0],["D0-afternoon","Dinerdag, middag",0],["D0-service","Dinerdag, tijdens het diner",0]];
 const DAYCODE={"D-5":"D-5","D-4":"D-4","D-3":"D-3","D-2":"D-2","D-1":"D-1","D0-morning":"D0 ocht.","D0-afternoon":"D0 midd.","D0-service":"Service"};
@@ -322,10 +324,60 @@ $("login-form").onsubmit=async e=>{
   $("l-btn").disabled=false;
   if(error) $("l-status").textContent=error.message==="Invalid login credentials"?"Gebruikersnaam of wachtwoord klopt niet.":error.message;
 };
+/* ---------- offline ----------
+   sw.js bewaart de pagina zelf. Het project (menu, recepten, aantallen, vinkjes) bewaren we hier in localStorage, per gebruiker.
+   Een vinkje zonder verbinding gaat in een wachtrij en wordt verstuurd zodra je weer online bent. Zie ook index.html. */
+const isNetErr=e=>!!e&&(navigator.onLine===false||/failed to fetch|networkerror|load failed|network request failed|network connection|timed? ?out|aborted/i.test(String(e.message||e)));
+let ME_ID=null, offlineUser=false, QUEUE=[], flushing=false;   // QUEUE: [{keys:[...], on:true|false}]
+const ckey=k=>ME_ID?"kb-cache:"+ME_ID+":project:"+SLUG+(k?":"+k:""):null;
+function cSave(k,data){ const key=ckey(k); if(key) try{ localStorage.setItem(key,JSON.stringify({at:Date.now(),data})); }catch(e){} }
+function cLoad(k){ const key=ckey(k); if(!key) return null; try{ return JSON.parse(localStorage.getItem(key)||"null"); }catch(e){ return null; } }
+function storedUser(){ try{ const s=JSON.parse(localStorage.getItem(sb.auth.storageKey)||"null"); return (s&&s.user)||null; }catch(e){ return null; } }
+function applyQueue(set){ for(const q of QUEUE) q.keys.forEach(k=>q.on?set.add(k):set.delete(k)); return set; }
+function offlineSync(){
+  const at=(cLoad()||{}).at, when=at?new Date(at).toLocaleString("nl-NL",{weekday:"short",hour:"2-digit",minute:"2-digit"}):"";
+  setSync("off","Offline"+(when?" · stand van "+when:"")+(QUEUE.length?" · "+QUEUE.length+" vinkje"+(QUEUE.length===1?"":"s")+" wacht"+(QUEUE.length===1?"":"en"):""));
+}
+async function flushQueue(){
+  if(flushing||!QUEUE.length||offlineUser||!EV) return true;
+  flushing=true;
+  try{
+    while(QUEUE.length){
+      const {keys,on}=QUEUE[0];
+      const res=on
+        ? await sb.from("event_checks").upsert(keys.map(k=>({event_id:EV.id,item_key:k})),{onConflict:"event_id,item_key",ignoreDuplicates:true})
+        : await sb.from("event_checks").delete().eq("event_id",EV.id).in("item_key",keys);
+      if(res.error&&isNetErr(res.error)){ offlineSync(); return false; }
+      QUEUE.shift(); cSave("queue",QUEUE);
+      if(res.error) toast("Vinkje niet opgeslagen: "+res.error.message);
+    }
+  } finally { flushing=false; }
+  return true;
+}
+// Het project uit de bewaarde versie tonen (zonder verbinding).
+function fromCache(){
+  const c=cLoad(); if(!c) return false;
+  build(c.data.ev,c.data.courses); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
+  route(); offlineSync(); return true;
+}
+
 sb.auth.onAuthStateChange((_e,session)=>{
-  if(session){ $("view-login").hidden=true; $("shell").hidden=false; if(!started){ started=true; start(); } }
-  else { started=false; if(channel){ sb.removeChannel(channel); channel=null; } $("shell").hidden=true; $("view-login").hidden=false; }
+  if(session){
+    ME_ID=session.user.id; $("view-login").hidden=true; $("shell").hidden=false;
+    if(!started){ started=true; start(); }
+    else if(offlineUser){ offlineUser=false; setSync("wait","Verbinden…"); start(); }   // weer verbinding: sessie is vernieuwd
+  }
+  else if(!started&&storedUser()){
+    // Geen sessie omdat vernieuwen niet lukte zonder verbinding: het bewaarde project tonen. Zonder sessie zou de database niets teruggeven.
+    const u=storedUser(); ME_ID=u.id; ME=u; offlineUser=true; started=true;
+    QUEUE=(cLoad("queue")||{}).data||[];
+    $("view-login").hidden=true; $("shell").hidden=false;
+    if(!fromCache()){ $("app").innerHTML=`<h1>Project</h1><p class="err">Geen verbinding, en dit project staat nog niet op dit apparaat. Open het een keer met internet, dan kan het daarna ook zonder.</p>`; setSync("off","Offline"); }
+  }
+  else if(offlineUser&&storedUser()){ /* nog steeds geen verbinding */ }
+  else { started=false; offlineUser=false; if(channel){ sb.removeChannel(channel); channel=null; } $("shell").hidden=true; $("view-login").hidden=false; }
 });
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 const RECIPE_FIELDS="id,slug,title,servings,about,yield_qty,yield_text,yield_scope,equipment,steps,veg_note,preg_note,"+
   "recipe_ingredients(id,position,label,qty,unit,scope,optional,ingredient_id,ingredients(id,name,category,pack_size,pack_name,pack_plural)),"+
@@ -338,8 +390,10 @@ async function loadAll(){
     sb.from("event_courses").select("*,course_recipes(position,recipes("+RECIPE_FIELDS+"))").eq("event_id",ev.data.id).order("position"),
     sb.from("event_checks").select("item_key").eq("event_id",ev.data.id)]);
   if(cr.error) throw cr.error; if(ck.error) throw ck.error;
-  build(ev.data,cr.data); CHECKS=new Set(ck.data.map(r=>r.item_key));
-  ME=(await sb.auth.getUser()).data.user;
+  const checks=ck.data.map(r=>r.item_key);
+  build(ev.data,cr.data); CHECKS=applyQueue(new Set(checks));
+  cSave("",{ev:ev.data,courses:cr.data,checks});
+  ME=(await sb.auth.getUser()).data.user||ME;
 }
 function build(ev,courses){
   EV=ev; applyEvent(ev,true);
@@ -395,10 +449,14 @@ gD.addEventListener("change",()=>{ S.date=gD.value||null; scheduleSave(); route(
 async function setChecks(keys,on){
   keys=keys.filter(k=>CHECKS.has(k)!==on); if(!keys.length) return;
   keys.forEach(k=>on?CHECKS.add(k):CHECKS.delete(k)); refreshChecks();
+  // Zonder verbinding (of als er al vinkjes wachten): in de wachtrij, zodat de volgorde klopt.
+  if(offlineUser||QUEUE.length){ QUEUE.push({keys,on}); cSave("queue",QUEUE); if(!await flushQueue()||offlineUser) offlineSync(); return; }
   const res=on
     ? await sb.from("event_checks").upsert(keys.map(k=>({event_id:EV.id,item_key:k})),{onConflict:"event_id,item_key",ignoreDuplicates:true})
     : await sb.from("event_checks").delete().eq("event_id",EV.id).in("item_key",keys);
-  if(res.error){ keys.forEach(k=>on?CHECKS.delete(k):CHECKS.add(k)); refreshChecks(); toast("Niet opgeslagen: "+res.error.message); }
+  if(res.error&&isNetErr(res.error)){ QUEUE.push({keys,on}); cSave("queue",QUEUE); offlineSync(); toast("Geen verbinding: het vinkje wordt opgeslagen zodra je weer online bent"); return; }
+  if(res.error){ keys.forEach(k=>on?CHECKS.delete(k):CHECKS.add(k)); refreshChecks(); toast("Niet opgeslagen: "+res.error.message); return; }
+  cSave("",{...(cLoad()||{}).data,checks:[...CHECKS]});   // de bewaarde versie bijhouden
 }
 function refreshChecks(){
   const app=$("app");
@@ -883,8 +941,10 @@ window.addEventListener("hashchange",()=>{ route(); window.scrollTo(0,0); });
 /* ---------- laden en live bijwerken ---------- */
 function setSync(s,text){ const el=$("sync"); el.dataset.s=s; el.textContent=text; }
 async function reload(){
-  try{ await loadAll(); route(); }
+  if(offlineUser) return fromCache();
+  try{ await flushQueue(); await loadAll(); route(); }
   catch(err){
+    if(isNetErr(err)&&fromCache()) return true;   // geen verbinding: de bewaarde versie
     if(err.noAccess){ EV=null; $("app").innerHTML=`<h1>Geen toegang</h1><p>${esc(err.message)}</p><p><a href="./#projecten">← Naar je projecten</a></p>`; setSync("off","Geen toegang"); return false; }
     $("app").innerHTML=`<h1>${esc(EV?EV.title:"Project")}</h1><p class="err">Het project kon niet laden: ${esc(err.message||err)}</p>`; setSync("off","Fout"); return false; }
   return true;
@@ -892,6 +952,8 @@ async function reload(){
 let reloadTimer=null;
 const reloadSoon=()=>{ clearTimeout(reloadTimer); reloadTimer=setTimeout(reload,400); };
 async function start(){
+  QUEUE=(cLoad("queue")||{}).data||[];
+  if(!EV) fromCache();   // meteen iets laten zien; daarna vers uit de database
   if(!await reload()) return;
   if(channel) sb.removeChannel(channel);
   channel=sb.channel("draaiboek-"+EV.id)
@@ -918,9 +980,13 @@ async function start(){
     });
 }
 // Terug in de app (telefoon uit slaapstand, ander tabblad): alles opnieuw ophalen, want live-berichten kunnen gemist zijn.
-document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&started&&EV) reload(); });
-window.addEventListener("online",()=>{ if(started&&EV){ setSync("wait","Verbinden…"); reload(); } });
-window.addEventListener("offline",()=>setSync("off","Offline: vinkjes worden niet opgeslagen"));
+document.addEventListener("visibilitychange",()=>{ if(document.hidden||!started) return; if(offlineUser) sb.auth.getSession(); else if(EV) reload(); });
+window.addEventListener("online",()=>{
+  if(!started) return;
+  if(offlineUser){ sb.auth.getSession(); return; }   // vernieuwt de sessie; onAuthStateChange gaat daarna verder
+  if(EV){ setSync("wait","Verbinden…"); reload(); }
+});
+window.addEventListener("offline",()=>offlineSync());
 })();
 </script>
 </body>

@@ -158,6 +158,16 @@ a{color:var(--basil)}
 .stockbox ul{margin:0;padding-left:1.2em;display:grid;gap:2px}
 .stockbox p{margin:0}
 .stockbox .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.aisles{display:grid;gap:14px}
+.aisle{display:grid;gap:6px}
+.aisle > .eyebrow{display:flex;justify-content:space-between;gap:8px;padding-inline:4px}
+.item select.aisle-pick{width:auto;max-width:46%;flex:none;min-height:36px;padding:4px 8px;font-size:max(16px,.85rem)}
+.offline{display:flex;gap:10px;align-items:flex-start;background:var(--basil-soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:.88rem}
+.offline::before{content:"";flex:none;width:10px;height:10px;margin-top:.4em;border-radius:50%;background:var(--mustard)}
+.order{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.order li{display:flex;align-items:center;gap:6px}
+.order li span{flex:1;min-width:0}
+.order button{min-height:36px;min-width:40px;padding:4px 0}
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.card,button{transition:border-color .15s,background .15s}}
 </style>
@@ -213,6 +223,7 @@ a{color:var(--basil)}
     </div>
   </div>
   <p class="status" id="status">Je lijst wordt geladen…</p>
+  <p class="offline" id="offline" role="status" hidden></p>
 
   <section id="view-boodschappen" class="stack">
     <form id="add-form" class="row" autocomplete="off">
@@ -308,6 +319,15 @@ a{color:var(--basil)}
           <input type="checkbox" id="pref-mandje">
           <label for="pref-mandje" class="name">Afgevinkte boodschappen naar je mandje verplaatsen
             <span class="from">Aan: wat je afvinkt, schuift naar ‘In je mandje’ onder de lijst. Uit: het blijft op zijn plek staan, doorgestreept, zodat je lijst niet verspringt.</span></label>
+        </li>
+        <li class="item setting">
+          <input type="checkbox" id="pref-afdeling">
+          <label for="pref-afdeling" class="name">Per winkelafdeling sorteren
+            <span class="from">Aan: groente bij groente, zuivel bij zuivel, in de volgorde hieronder. Uit: in de volgorde waarin je ze toevoegde.</span></label>
+        </li>
+        <li class="item setting-block" id="order-block">
+          <span class="name">Volgorde van de afdelingen <span class="from">Zet ze zoals je door je supermarkt loopt. Geldt ook voor de boodschappenlijst van een project.</span></span>
+          <ul class="order" id="order-list"></ul>
         </li>
       </ul>
     </div>
@@ -461,10 +481,15 @@ a{color:var(--basil)}
   //   mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek)
   //   thema:  auto | licht | donker       start: laatst | boodschappen       wakker: scherm aan bij recept/menu
   //   tekst:  normaal | groot | extragroot
-  const prefs = { mandje: false, thema: "auto", start: "laatst", wakker: false, tekst: "normaal" };
+  //   afdeling: boodschappen per winkelafdeling (standaard aan)   volgorde: de afdelingen zoals je door de winkel loopt (project.html leest die ook)
+  // Winkelafdelingen: dezelfde namen als ingredients.category en guess_category() in de database (afdelingen.sql).
+  const AISLES = ["Groente & kruiden","Fruit","Bakker","Slager & visboer","Zuivel & eieren","Voorraadkast","Wijn, port & bier om mee te koken","Wegwerpservies","Overig"];
+  const prefs = { mandje: false, thema: "auto", start: "laatst", wakker: false, tekst: "normaal", afdeling: true, volgorde: AISLES.slice() };
   try {
     const p = JSON.parse(localStorage.getItem("kb-prefs") || "{}");
     prefs.mandje = p.mandje === true;
+    prefs.afdeling = p.afdeling !== false;
+    if (Array.isArray(p.volgorde)) prefs.volgorde = [...p.volgorde.filter(a => AISLES.includes(a)), ...AISLES.filter(a => !p.volgorde.includes(a))];
     if (["licht","donker"].includes(p.thema)) prefs.thema = p.thema;
     if (p.start === "boodschappen") prefs.start = p.start;
     prefs.wakker = p.wakker === true;
@@ -475,7 +500,74 @@ a{color:var(--basil)}
     const t = $("toast"); t.textContent = msg; t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.hidden = true; }, 2200);
   }
-  function fail(error){ toast("Niet opgeslagen: " + ((error && error.message) || "probeer het opnieuw")); }
+  function fail(error){ toast(isNetErr(error) ? "Niet opgeslagen: geen verbinding. Probeer het opnieuw als je weer internet hebt." : "Niet opgeslagen: " + ((error && error.message) || "probeer het opnieuw")); }
+
+  // ---------- offline ----------
+  // De app (de bestanden) bewaart sw.js op de telefoon. De gegevens bewaren we hier in localStorage, per gebruiker:
+  // boodschappen, recepten, voorraad en menu's. Zo opent de app ook zonder bereik, bijvoorbeeld achter in de supermarkt.
+  // Wijzigingen aan je boodschappenlijst gaan zonder verbinding in een wachtrij en worden verstuurd zodra je weer online bent.
+  const isNetErr = e => !!e && (navigator.onLine === false || /failed to fetch|networkerror|load failed|network request failed|network connection|timed? ?out|aborted/i.test(String(e.message || e)));
+  let netDown = navigator.onLine === false, offlineUser = false, queue = [], flushing = false;
+  const cacheKey = k => me ? "kb-cache:" + me.id + ":" + k : null;
+  function cacheSave(k, data){ const key = cacheKey(k); if (key) try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch(e){} }
+  function cacheLoad(k){ const key = cacheKey(k); if (!key) return null; try { return JSON.parse(localStorage.getItem(key) || "null"); } catch(e){ return null; } }
+  function cacheClear(){ try { Object.keys(localStorage).filter(k => k.startsWith("kb-cache:")).forEach(k => localStorage.removeItem(k)); } catch(e){} }
+  // Supabase bewaart de sessie in localStorage. Lukt het vernieuwen van de sessie niet door een netwerkfout, dan blijft hij daar staan;
+  // na uitloggen of met een ongeldige sessie is hij weg. Zo weten we zonder verbinding toch wie er ingelogd is.
+  function storedUser(){ try { const s = JSON.parse(localStorage.getItem(sb.auth.storageKey) || "null"); return (s && s.user) || null; } catch(e){ return null; } }
+  function setNet(down){ if (netDown !== down){ netDown = down; renderOffline(); } }
+  function renderOffline(){
+    const el = $("offline"), n = queue.length;
+    const at = (cacheLoad("groceries") || {}).at;
+    const when = at ? new Date(at).toLocaleString("nl-NL", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    el.hidden = !netDown && !n;
+    el.textContent = netDown
+      ? "Geen verbinding. Je ziet je lijst zoals die " + (when ? "was op " + when : "het laatst was") + ". Afvinken en toevoegen werkt gewoon" + (n ? "; " + plural(n, "wijziging wacht", "wijzigingen wachten") + " tot je weer online bent." : " en wordt opgeslagen zodra je weer online bent.")
+      : plural(n, "wijziging wordt", "wijzigingen worden") + " opgeslagen…";
+  }
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+  // Wachtrij van wijzigingen aan de boodschappenlijst: {op:"insert",rows} | {op:"update",ids,fields} | {op:"delete",ids}
+  function applyQueue(list){
+    for (const q of queue){
+      if (q.op === "insert") for (const r of q.rows){ if (!list.some(g => g.id === r.id)) list.push({ done: false, in_stock: false, category: null, ...r }); }
+      else if (q.op === "update") for (const g of list){ if (q.ids.includes(g.id)) Object.assign(g, q.fields); }
+      else if (q.op === "delete") list = list.filter(g => !q.ids.includes(g.id));
+    }
+    return list;
+  }
+  function runOp(q){
+    const t = sb.from("groceries");
+    if (q.op === "insert") return t.upsert(q.rows, { onConflict: "id", ignoreDuplicates: true });   // nog eens versturen na een half gelukte poging geeft geen dubbele
+    if (q.op === "update") return t.update(q.fields).in("id", q.ids);
+    return t.delete().in("id", q.ids);
+  }
+  async function flushQueue(){
+    if (flushing || !queue.length || offlineUser) return;
+    flushing = true; renderOffline();
+    let sent = false;
+    try {
+      while (queue.length){
+        const { error } = await runOp(queue[0]);
+        if (error && isNetErr(error)){ setNet(true); break; }
+        queue.shift(); cacheSave("queue", queue); sent = true;
+        if (error) fail(error);   // een echte fout (bijv. rechten): deze wijziging laten vallen, anders blijft de rij hangen
+        else setNet(false);
+      }
+    } finally { flushing = false; renderOffline(); }
+    if (sent && !queue.length) loadGroceries();
+  }
+  function mutate(q){
+    queue.push(q); cacheSave("queue", queue); renderOffline();   // de bewaarde lijst blijft die van de database; de wachtrij komt er bij het openen overheen
+    return flushQueue();
+  }
+  async function backOnline(){
+    if (!started) return;
+    if (offlineUser){ await sb.auth.getSession(); return; }   // vernieuwt de sessie; onAuthStateChange gaat daarna verder
+    setNet(false); await flushQueue(); reloadAll();
+  }
+  window.addEventListener("online", backOnline);
+  window.addEventListener("offline", () => setNet(true));
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
   // ---------- gebruikersnamen ----------
   // Supabase kent alleen inloggen met e-mail. Een gebruikersnaam wordt daarom achter de schermen naam@zatteschoep.invalid;
@@ -609,7 +701,12 @@ a{color:var(--basil)}
     $("inv-note").value = "";
     out.append(linkBox(note, data.token)); loadInvites();
   };
-  $("logout").onclick = () => sb.auth.signOut();
+  $("logout").onclick = async () => {
+    if (queue.length && !confirm(plural(queue.length, "wijziging aan je boodschappenlijst is", "wijzigingen aan je boodschappenlijst zijn") + " nog niet opgeslagen, omdat er geen verbinding was. Toch uitloggen?")) return;
+    queue = []; cacheClear();   // niets van je lijst achterlaten op dit apparaat
+    if (offlineUser){ try { localStorage.removeItem(sb.auth.storageKey); } catch(e){} location.reload(); return; }
+    sb.auth.signOut();
+  };
 
   let started = false;
   if (inviteToken) openInvite();
@@ -622,45 +719,77 @@ a{color:var(--basil)}
       $("who").textContent = "Ingelogd als " + myName(me);
       $("view-login").hidden = true; $("app").hidden = false;
       if (!started){ started = true; startData(); }
+      else if (offlineUser){ offlineUser = false; setNet(false); flushQueue(); connectData(); }   // weer verbinding: sessie is vernieuwd
+    } else if (!started && storedUser()){
+      // Geen sessie omdat vernieuwen niet lukte zonder verbinding: de app openen met wat er op dit apparaat staat.
+      me = storedUser(); offlineUser = true; setNet(true);
+      $("who").textContent = "Ingelogd als " + myName(me);
+      $("view-login").hidden = true; $("app").hidden = false;
+      started = true; startData();
+    } else if (offlineUser && storedUser()){
+      // nog steeds geen verbinding
     } else {
-      started = false;
+      started = false; offlineUser = false;
       if (channel){ sb.removeChannel(channel); channel = null; }
       $("app").hidden = true; $("view-login").hidden = false;
     }
   });
 
   // ---------- data ----------
+  // Laden mislukt door een netwerkfout terwijl er al gegevens op dit apparaat staan? Dan blijven die staan, zonder foutmelding.
+  const offlineOk = (error, loaded) => { if (!isNetErr(error)) return false; setNet(true); return loaded; };
   async function loadGroceries(){
     const { data, error } = await sb.from("groceries").select("*").order("created_at");
-    if (error){ $("status").hidden = false; $("status").textContent = "Boodschappen laden mislukte: " + error.message; return; }
-    groceries = data; loadedG = true; $("status").hidden = true; renderGroceries();
+    if (error){
+      if (offlineOk(error, loadedG)) return;
+      $("status").hidden = false; $("status").textContent = isNetErr(error) ? "Geen verbinding, en er staat nog geen lijst op dit apparaat. Probeer het opnieuw als je weer internet hebt." : "Boodschappen laden mislukte: " + error.message; return;
+    }
+    setNet(false);
+    if (flushing) return;   // na het versturen van de wachtrij wordt opnieuw geladen
+    groceries = applyQueue(data); loadedG = true; $("status").hidden = true; cacheSave("groceries", data); renderGroceries(); renderOffline();
   }
   async function loadRecipes(){
     // Recepten uit een draaiboek hebben gestructureerde ingrediënten; die halen we mee (en vallen terug als die tabellen er nog niet zijn).
     const RI = "recipe_ingredients(position, qty, unit, scope, optional, label, ingredients(name))";
     let { data, error } = await sb.from("recipes").select("*, " + RI + ", course_recipes(event_courses(events(slug, title)))").order("title");
     if (error) ({ data, error } = await sb.from("recipes").select("*, " + RI).order("title"));
-    if (error) ({ data, error } = await sb.from("recipes").select("*").order("title"));
-    if (error){ $("recipe-list").replaceChildren(h("p",{class:"err",text:"Recepten laden mislukte: " + error.message})); return; }
-    recipes = data; loadedR = true; renderRecipes();
+    if (error && !isNetErr(error)) ({ data, error } = await sb.from("recipes").select("*").order("title"));
+    if (error){ if (!offlineOk(error, loadedR)) $("recipe-list").replaceChildren(h("p",{class:"err",text:"Recepten laden mislukte: " + error.message})); return; }
+    recipes = data; loadedR = true; cacheSave("recipes", data); renderRecipes();
     if (view === "menu") renderMenu();
     if (view === "detail") renderDetail();
   }
   async function loadProjects(){
     const { data, error } = await sb.from("events").select("id, slug, title, dinner_date, guests, created_by, project_members(count)").order("dinner_date", { ascending: false, nullsFirst: true }).order("created_at", { ascending: false });
-    if (error){ $("project-list").replaceChildren(h("p",{class:"err",text:"Projecten laden mislukte: " + error.message})); return; }
-    projects = data; loadedP = true; renderProjects();
+    if (error){ if (!offlineOk(error, loadedP)) $("project-list").replaceChildren(h("p",{class:"err",text:"Projecten laden mislukte: " + error.message})); return; }
+    projects = data; loadedP = true; cacheSave("projects", data); renderProjects();
   }
   async function loadPantry(){
     const { data, error } = await sb.from("pantry").select("*").order("name");
-    if (error){ $("pantry-wrap").replaceChildren(h("p",{class:"err",text:"Voorraad laden mislukte: " + error.message})); return; }
-    pantry = data; loadedV = true;
+    if (error){ if (!offlineOk(error, loadedV)) $("pantry-wrap").replaceChildren(h("p",{class:"err",text:"Voorraad laden mislukte: " + error.message})); return; }
+    pantry = data; loadedV = true; cacheSave("pantry", data);
     if (!editingPantry) renderPantry();   // niet midden in het wijzigen van een regel opnieuw tekenen
     renderStock();
     if (cookMode && view === "recepten") renderRecipes();
   }
   function startData(){
-    loadGroceries(); loadRecipes(); loadProjects(); loadRechten(); loadInvites(); loadPantry(); loadMenu(); loadReviews();
+    // Eerst wat er op dit apparaat staat, zodat de app meteen iets laat zien (ook zonder verbinding); daarna vers uit de database.
+    queue = (cacheLoad("queue") || {}).data || [];
+    const c = k => (cacheLoad(k) || {}).data;
+    if (c("groceries")){ groceries = applyQueue(c("groceries")); loadedG = true; $("status").hidden = true; renderGroceries(); }
+    if (c("recipes")){ recipes = c("recipes"); loadedR = true; renderRecipes(); }
+    if (c("pantry")){ pantry = c("pantry"); loadedV = true; renderPantry(); }
+    if (c("projects")){ projects = c("projects"); loadedP = true; renderProjects(); }
+    if (c("menus")){ menus = c("menus").menus; menu = c("menus").items; loadedM = true; }
+    if (view === "menu") renderMenu();
+    renderOffline();
+    if (offlineUser){ if (!loadedG){ $("status").hidden = false; $("status").textContent = "Geen verbinding, en er staat nog geen lijst op dit apparaat."; } return; }   // zonder sessie zou de database lege lijsten geven
+    connectData();
+  }
+  function reloadAll(){ loadGroceries(); loadRecipes(); loadProjects(); loadPantry(); loadMenu(); loadReviews(); }
+  function connectData(){
+    flushQueue(); reloadAll(); loadRechten(); loadInvites();
+    if (channel) sb.removeChannel(channel);
     channel = sb.channel("zatteschoep-kookboek")
       .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
       .on("postgres_changes",{event:"*",schema:"public",table:"pantry"}, loadPantry)
@@ -673,7 +802,7 @@ a{color:var(--basil)}
       .subscribe();
   }
   // Na terugkomen in de app (telefoon uit slaapstand) opnieuw ophalen.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); loadProjects(); loadPantry(); loadMenu(); loadReviews(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ if (offlineUser || queue.length) backOnline(); else reloadAll(); } });
 
   // ---------- navigatie ----------
   const TABS = ["boodschappen","voorraad","recepten","menu","projecten"];
@@ -722,6 +851,13 @@ a{color:var(--basil)}
   $("settings-back").onclick = backFromSettings;
   function renderSettings(){
     $("pref-mandje").checked = prefs.mandje;
+    $("pref-afdeling").checked = prefs.afdeling;
+    $("order-block").hidden = !prefs.afdeling;
+    const v = prefs.volgorde, move = (i, d) => { [v[i], v[i + d]] = [v[i + d], v[i]]; savePrefs(); renderSettings(); renderGroceries(); $("order-list").querySelectorAll("li")[i + d].querySelector(d < 0 ? ".up" : ".down").focus(); };
+    $("order-list").replaceChildren(...v.map((a, i) => h("li",{},
+      h("span",{text:(i + 1) + ". " + a}),
+      h("button",{type:"button",class:"ghost up",disabled:i === 0,"aria-label":a+" eerder in de winkel",onclick:()=>move(i, -1)},"↑"),
+      h("button",{type:"button",class:"ghost down",disabled:i === v.length - 1,"aria-label":a+" later in de winkel",onclick:()=>move(i, 1)},"↓"))));
     $("pref-wakker").checked = prefs.wakker;
     $("sect-wake").hidden = !("wakeLock" in navigator);   // niet elke browser kan het scherm aan houden
     for (const b of document.querySelectorAll("[data-thema]")) b.setAttribute("aria-pressed", b.dataset.thema === prefs.thema);
@@ -733,6 +869,7 @@ a{color:var(--basil)}
     if (prefs.thema === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", prefs.thema === "donker" ? "dark" : "light");
   }
   $("pref-mandje").onchange = e => { prefs.mandje = e.target.checked; savePrefs(); renderGroceries(); };
+  $("pref-afdeling").onchange = e => { prefs.afdeling = e.target.checked; savePrefs(); renderSettings(); renderGroceries(); };
   $("pref-wakker").onchange = e => { prefs.wakker = e.target.checked; savePrefs(); updateWake(); };
   for (const b of document.querySelectorAll("[data-thema]")) b.onclick = () => { prefs.thema = b.dataset.thema; savePrefs(); applyTheme(); renderSettings(); };
   for (const b of document.querySelectorAll("[data-start]")) b.onclick = () => { prefs.start = b.dataset.start; savePrefs(); renderSettings(); };
@@ -755,7 +892,21 @@ a{color:var(--basil)}
       tw.append(h("div",{class:"empty"},
         bought.length || stocked.length ? "Alles is afgevinkt. Klaar met boodschappen doen." :
         "Je lijst is leeg. Typ hierboven wat je nodig hebt, of open een recept en zet de ingrediënten op je lijst."));
-    } else tw.append(h("ul",{class:"list"}, inList.map(itemRow)));
+    } else if (!prefs.afdeling) tw.append(h("ul",{class:"list"}, inList.map(itemRow)));
+    else {
+      // Per winkelafdeling, in de volgorde uit Instellingen. De afdeling vult de database in (afdelingen.sql);
+      // iets wat je zonder verbinding toevoegt, staat tot het is opgeslagen onder Overig.
+      const groups = new Map(prefs.volgorde.map(a => [a, []]));
+      for (const g of inList) groups.get(aisleOf(g)).push(g);
+      tw.append(h("div",{class:"aisles"}, [...groups].filter(([, items]) => items.length).map(([a, items]) => {
+        const open = items.filter(g => !g.done).length;
+        return h("div",{class:"aisle"},
+          h("span",{class:"eyebrow"}, h("span",{text:a}), h("span",{text: open ? String(open) : "✓"})),
+          h("ul",{class:"list"}, items.map(itemRow)));
+      })));
+    }
+    if (inList.length && prefs.afdeling) tw.append(h("div",{class:"row",style:"justify-content:flex-end;margin-top:6px"},
+      h("button",{type:"button",class:"ghost","aria-pressed":String(pickAisle),onclick:()=>{ pickAisle = !pickAisle; renderGroceries(); }}, pickAisle ? "Klaar met afdelingen" : "Afdeling wijzigen")));
     const head = (title, items, btn) => h("div",{class:"row",style:"justify-content:space-between"},
       h("span",{class:"eyebrow",text:title+" ("+items.length+")"}),
       h("button",{class:"ghost danger",type:"button",onclick:()=>clearItems(items)},btn));
@@ -764,28 +915,35 @@ a{color:var(--basil)}
     if (stocked.length) dw.append(doneSection("Al in huis", stocked, "Wissen"));
     if (bought.length && prefs.mandje) dw.append(doneSection("In je mandje", bought, "Afgevinkte wissen"));
   }
+  let pickAisle = false;   // "Afdeling wijzigen": per boodschap een keuzelijst in plaats van het kruisje
+  const aisleOf = g => AISLES.includes(g.category) ? g.category : "Overig";
   function itemRow(g){
     const id = "g-"+g.id, from = [g.in_stock && g.done ? "uit je voorraadkast" : "", g.recipe ? "voor "+g.recipe : ""].filter(Boolean).join(" · ");
     return h("li",{class:"item"+(g.done?" done":"")},
       h("input",{type:"checkbox",id, checked:g.done, onchange:e=>toggle(g, e.target.checked)}),
       h("label",{for:id,class:"name"}, g.name, from ? h("span",{class:"from",text:from}) : null),
-      h("button",{class:"ghost x",type:"button","aria-label":"Verwijder "+g.name,onclick:()=>removeItem(g)},"✕"));
+      pickAisle && prefs.afdeling
+        ? h("select",{class:"aisle-pick","aria-label":"Afdeling van "+g.name,onchange:e=>setAisle(g, e.target.value)},
+            AISLES.map(a => h("option",{value:a,selected:aisleOf(g) === a},a)))
+        : h("button",{class:"ghost x",type:"button","aria-label":"Verwijder "+g.name,onclick:()=>removeItem(g)},"✕"));
   }
-  async function toggle(g, done){
+  // Alle wijzigingen aan de lijst: eerst op het scherm, dan via de wachtrij naar de database (ook zonder verbinding).
+  function toggle(g, done){
     g.done = done; g.in_stock = false; renderGroceries();
-    const { error } = await sb.from("groceries").update({done, in_stock:false}).eq("id", g.id);
-    if (error){ fail(error); loadGroceries(); }
+    mutate({ op: "update", ids: [g.id], fields: { done, in_stock: false } });
   }
-  async function removeItem(g){
+  function setAisle(g, category){
+    g.category = category; renderGroceries();
+    mutate({ op: "update", ids: [g.id], fields: { category } });
+  }
+  function removeItem(g){
     groceries = groceries.filter(x=>x.id!==g.id); renderGroceries();
-    const { error } = await sb.from("groceries").delete().eq("id", g.id);
-    if (error){ fail(error); loadGroceries(); }
+    mutate({ op: "delete", ids: [g.id] });
   }
-  async function clearItems(items){
+  function clearItems(items){
     const ids = items.map(g=>g.id);
     groceries = groceries.filter(g=>!ids.includes(g.id)); renderGroceries();
-    const { error } = await sb.from("groceries").delete().in("id", ids);
-    if (error){ fail(error); loadGroceries(); }
+    mutate({ op: "delete", ids });
   }
 
   // ---------- verrekenen met de voorraadkast ----------
@@ -829,9 +987,7 @@ a{color:var(--basil)}
     const ids = stockResult.ids;
     for (const g of groceries) if (ids.includes(g.id)){ g.done = true; g.in_stock = true; }
     renderGroceries();
-    if (!ids.length) return;
-    const { error } = await sb.from("groceries").update({ done: true, in_stock: true }).in("id", ids);
-    if (error){ fail(error); stockResult = null; loadGroceries(); }
+    if (ids.length) mutate({ op: "update", ids, fields: { done: true, in_stock: true } });
   }
   async function undoSettle(){
     const ids = groceries.filter(g=>stockResult.ids.includes(g.id) && g.in_stock).map(g=>g.id);
@@ -839,8 +995,8 @@ a{color:var(--basil)}
     for (const g of groceries) if (ids.includes(g.id)){ g.done = false; g.in_stock = false; }
     renderGroceries();
     if (!ids.length) return;
-    const { error } = await sb.from("groceries").update({ done: false, in_stock: false }).in("id", ids);
-    if (error){ fail(error); loadGroceries(); } else toast("Weer op je lijst gezet");
+    mutate({ op: "update", ids, fields: { done: false, in_stock: false } });
+    toast("Weer op je lijst gezet");
   }
 
   // ---------- voorraadkast ----------
@@ -906,10 +1062,11 @@ a{color:var(--basil)}
   };
   async function addItems(names, recipe){
     const base = Date.now();
-    const rows = names.map((name,i)=>({ name, recipe: recipe||null, created_at: new Date(base+i).toISOString() }));
-    const { error } = await sb.from("groceries").insert(rows);
-    if (error){ fail(error); return false; }
-    loadGroceries(); return true;
+    const rows = names.map((name,i)=>({ id: uuid(), name, recipe: recipe||null, created_at: new Date(base+i).toISOString() }));
+    groceries = groceries.concat(rows.map(r => ({ done: false, in_stock: false, category: null, ...r })));
+    if (loadedG) renderGroceries();
+    await mutate({ op: "insert", rows });
+    return true;
   }
   $("add-form").onsubmit = async e => {
     e.preventDefault();
@@ -1367,8 +1524,8 @@ a{color:var(--basil)}
       sb.from("menus").select("*").order("created_at"),
       sb.from("menu_items").select("*").order("position").order("created_at")]);
     const error = a.error || b.error;
-    if (error){ $("menu-wrap").replaceChildren(h("p",{class:"err",text:"Menu laden mislukte: " + error.message})); return; }
-    menus = a.data; menu = b.data; loadedM = true;
+    if (error){ if (!offlineOk(error, loadedM)) $("menu-wrap").replaceChildren(h("p",{class:"err",text:"Menu laden mislukte: " + error.message})); return; }
+    menus = a.data; menu = b.data; loadedM = true; cacheSave("menus", { menus, items: menu });
     if (!menus.some(x => x.id === currentMenu)) setCurrentMenu(menus.length ? menus[menus.length - 1].id : null);
     if (view === "menu") renderMenu();
     if (view === "detail") renderDetail();
