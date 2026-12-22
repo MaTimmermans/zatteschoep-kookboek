@@ -212,7 +212,7 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
   <h1>Project</h1>
   <p class="muted" style="margin:0">Log in met je kookboek-account. Daarna onthoudt dit apparaat je. Nog geen account? Vraag iemand uit het project om een uitnodigingslink.</p>
   <form id="login-form" class="login" style="margin:0">
-    <label>E-mailadres <input id="l-email" type="email" autocomplete="username" required></label>
+    <label>Gebruikersnaam <input id="l-email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
     <label>Wachtwoord <input id="l-pass" type="password" autocomplete="current-password" required></label>
     <button class="btn" type="submit" id="l-btn">Inloggen</button>
     <p class="err" id="l-status" style="margin:0"></p>
@@ -311,11 +311,16 @@ if(!window.supabase||!cfg.supabaseUrl){
 }
 const sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);
 
+/* Gebruikersnamen: achter de schermen naam@zatteschoep.invalid (Supabase kent alleen e-mail). Zie index.html. */
+const NAAM_DOMEIN="zatteschoep.invalid", NAAM_RE=/^[a-z0-9][a-z0-9._-]{1,29}$/;
+const loginEmail=v=>{ v=String(v||"").trim().toLowerCase(); return v.includes("@")?v:v+"@"+NAAM_DOMEIN; };
+const shownName=e=>{ e=String(e||""); return e.toLowerCase().endsWith("@"+NAAM_DOMEIN)?e.slice(0,-NAAM_DOMEIN.length-1):e; };
+
 $("login-form").onsubmit=async e=>{
   e.preventDefault(); $("l-btn").disabled=true; $("l-status").textContent="";
-  const {error}=await sb.auth.signInWithPassword({email:$("l-email").value.trim(),password:$("l-pass").value});
+  const {error}=await sb.auth.signInWithPassword({email:loginEmail($("l-email").value),password:$("l-pass").value});
   $("l-btn").disabled=false;
-  if(error) $("l-status").textContent=error.message==="Invalid login credentials"?"E-mailadres of wachtwoord klopt niet.":error.message;
+  if(error) $("l-status").textContent=error.message==="Invalid login credentials"?"Gebruikersnaam of wachtwoord klopt niet.":error.message;
 };
 sb.auth.onAuthStateChange((_e,session)=>{
   if(session){ $("view-login").hidden=true; $("shell").hidden=false; if(!started){ started=true; start(); } }
@@ -800,7 +805,7 @@ async function loadMembers(){
 const inviteLink=t=>new URL("./",location.href).href+"#uitnodiging="+t;
 function linkBox(email,token){
   const url=inviteLink(token);
-  return `<div class="callout" style="display:flex;flex-direction:column;gap:8px"><span>Stuur deze link naar <strong>${esc(email)}</strong>. Daarmee maakt diegene een account en komt meteen in dit project. De link werkt 14 dagen en maar één keer.</span>
+  return `<div class="callout" style="display:flex;flex-direction:column;gap:8px"><span>Stuur deze link naar <strong>${esc(shownName(email))}</strong>. Daarmee maakt diegene een account en komt meteen in dit project. De link werkt 14 dagen en maar één keer.</span>
     <input class="mono" readonly value="${esc(url)}" aria-label="Uitnodigingslink" style="font-size:.8rem;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)" onfocus="this.select()">
     <div class="inline"><button type="button" class="btn2" data-act="copylink" data-url="${esc(url)}">Kopieer link</button>${navigator.share?`<button type="button" class="btn2" data-act="sharelink" data-url="${esc(url)}">Delen…</button>`:""}</div></div>`;
 }
@@ -812,25 +817,27 @@ function vShare(){
   <div class="hero"><h1>Delen</h1><p class="lede">Iedereen in dit project ziet het menu, de planning en de boodschappenlijst, en kan aantallen en vinkjes aanpassen. Je persoonlijke boodschappenlijst in het kookboek blijft van jou alleen.</p></div>
   <section><h2>Leden</h2>
     ${!MEMBERS?`<p class="muted">Leden laden…</p>`:MEMBERS.error?`<p class="err">Leden laden mislukte: ${esc(MEMBERS.error)}</p>`:
-    `<ul class="list">${list.map(m=>`<li><span>${esc(m.email)}${m.is_me?" (jij)":""} <span class="muted">· ${m.role==="owner"?"eigenaar":"lid"}</span></span>${
+    `<ul class="list">${list.map(m=>`<li><span>${esc(shownName(m.email))}${m.is_me?" (jij)":""} <span class="muted">· ${m.role==="owner"?"eigenaar":"lid"}</span></span>${
       m.is_me&&m.role!=="owner"?`<button type="button" class="btn2 danger" data-act="leave" data-user="${m.user_id}">Project verlaten</button>`:
-      meOwner&&!m.is_me?`<button type="button" class="btn2 danger" data-act="removemember" data-user="${m.user_id}" data-email="${esc(m.email)}">Weghalen</button>`:""}</li>`).join("")}</ul>`}
+      meOwner&&!m.is_me?`<button type="button" class="btn2 danger" data-act="removemember" data-user="${m.user_id}" data-email="${esc(shownName(m.email))}">Weghalen</button>`:""}</li>`).join("")}</ul>`}
   </section>
   <section><h2>Iemand toevoegen</h2>
-    <form class="form" data-act="share"><label>E-mailadres <span class="inline"><input name="email" type="email" required autocomplete="off" placeholder="naam@voorbeeld.nl"><button class="btn">Toevoegen</button></span></label></form>
-    <p class="muted" style="margin:0;font-size:.88rem">Heeft diegene al een account, dan staat het project meteen in diens lijst. Zo niet, dan krijg je een uitnodigingslink om zelf door te sturen: alleen wie is uitgenodigd kan een account maken.</p>
+    <form class="form" data-act="share"><label>Gebruikersnaam <span class="inline"><input name="email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required autocomplete="off" placeholder="naam"><button class="btn">Toevoegen</button></span></label></form>
+    <p class="muted" style="margin:0;font-size:.88rem">Heeft diegene al een account, dan staat het project meteen in diens lijst. Zo niet, dan krijg je een uitnodigingslink om zelf door te sturen: daarmee maakt diegene een account met deze gebruikersnaam. Alleen wie is uitgenodigd kan een account maken. Logt iemand nog in met een e-mailadres, vul dan dat adres in.</p>
     ${LASTLINK?linkBox(LASTLINK.email,LASTLINK.token):""}
   </section>
-  ${INVITES.length?`<section><h2>Uitgenodigd, nog geen account</h2><ul class="list">${INVITES.map(i=>`<li><span>${esc(i.email)} <span class="muted">· geldig tot ${new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})}</span></span><span class="inline" style="flex:none"><button type="button" class="btn2" data-act="showlink" data-email="${esc(i.email)}" data-token="${esc(i.token)}">Link</button><button type="button" class="btn2 danger" data-act="revoke" data-id="${i.id}">Intrekken</button></span></li>`).join("")}</ul></section>`:""}`;
+  ${INVITES.length?`<section><h2>Uitgenodigd, nog geen account</h2><ul class="list">${INVITES.map(i=>`<li><span>${esc(shownName(i.email))} <span class="muted">· geldig tot ${new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})}</span></span><span class="inline" style="flex:none"><button type="button" class="btn2" data-act="showlink" data-email="${esc(i.email)}" data-token="${esc(i.token)}">Link</button><button type="button" class="btn2 danger" data-act="revoke" data-id="${i.id}">Intrekken</button></span></li>`).join("")}</ul></section>`:""}`;
 }
 async function share(f){
-  const email=f.elements.email.value.trim(); if(!email) return;
+  const naam=f.elements.email.value.trim().toLowerCase(); if(!naam) return;
+  if(!naam.includes("@")&&!NAAM_RE.test(naam)){ toast("Een gebruikersnaam is 2 tot 30 tekens: letters, cijfers, punt of streepje, zonder spaties."); return; }
+  const email=loginEmail(naam);
   const btn=f.querySelector("button"); btn.disabled=true;
   const {data,error}=await sb.rpc("invite",{p_email:email,p_event:EV.id});
   btn.disabled=false;
   if(error){ toast(error.message); return; }
-  if(data.status==="added"){ LASTLINK=null; toast(email+" is toegevoegd"); }
-  else { LASTLINK={email:email.toLowerCase(),token:data.token}; toast("Uitnodiging gemaakt: stuur de link door"); }
+  if(data.status==="added"){ LASTLINK=null; toast(shownName(email)+" is toegevoegd"); }
+  else { LASTLINK={email,token:data.token}; toast("Uitnodiging gemaakt: stuur de link door"); }
   MEMBERS=null; route();
 }
 

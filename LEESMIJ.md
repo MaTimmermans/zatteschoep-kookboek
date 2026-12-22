@@ -9,7 +9,7 @@ Je doet dit één keer en bent er ongeveer 15 minuten mee bezig.
 
 1. Maak een gratis account aan op https://supabase.com en kies **New project**. Een naam als `zatteschoep-kookboek` is goed. Kies als regio **West EU** en bewaar het databasewachtwoord ergens; dat heb je verder niet nodig.
 2. Ga naar **SQL Editor > New query**, plak de inhoud van `supabase/schema.sql` erin en klik op **Run**.
-3. Ga naar **Authentication > Users > Add user > Create new user**. Vul je e-mailadres en een wachtwoord in en zet **Auto Confirm User** aan. Met deze gegevens log je straks in.
+3. Ga naar **Authentication > Users > Add user > Create new user**. Vul als e-mailadres `jouwnaam@zatteschoep.invalid` in (of een echt e-mailadres) en een wachtwoord, en zet **Auto Confirm User** aan. Je logt straks in met `jouwnaam` (of dat e-mailadres) en dit wachtwoord.
 4. Ga naar **Authentication > Sign In / Providers** en zet **Allow new users to sign up** uit. Een account maken kan dan alleen met een uitnodiging van iemand die al een account heeft (zie Uitnodigen hieronder).
 5. Ga naar **Project Settings > API** (of **Data API**) en kopieer:
    - de **Project URL**
@@ -18,7 +18,7 @@ Je doet dit één keer en bent er ongeveer 15 minuten mee bezig.
 ## 2. Gegevens invullen
 
 - Open `config.js` en vul de Project URL en de anon key in.
-- Kopieer `.env.example` naar `.env` en vul daar dezelfde URL en key in, plus het e-mailadres en wachtwoord uit stap 1.3. Dit bestand gebruikt het script op je computer. Het komt niet online.
+- Kopieer `.env.example` naar `.env` en vul daar dezelfde URL en key in, plus de gebruikersnaam (bij `KOOKBOEK_EMAIL`) en het wachtwoord uit stap 1.3. Dit bestand gebruikt het script op je computer. Het komt niet online.
 
 ## 3. GitHub Pages (de website)
 
@@ -47,7 +47,7 @@ Je blijft ingelogd, dus de app opent daarna meteen.
 Onder **Projecten** in de app staan je diners en feesten. Elk project heeft een eigen pagina (`project.html?event=<slug>`) met menu, planning, keukenspullen en boodschappenlijst. Alle hoeveelheden schalen mee met het aantal gasten, vegetariërs, zwangeren en wijndrinkers. De boodschappenlijst kun je sorteren per ingrediënt (per winkelafdeling) of per gerecht. Een vinkje per ingrediënt vinkt het ingrediënt af in alle gerechten waarin het voorkomt.
 
 - **Nieuw project:** tab Projecten, onderaan. Daarna kom je in **Menu bewerken**: voeg gangen toe en kies per gang recepten uit het kookboek.
-- **Delen:** op de projectpagina onder **Delen** vul je een e-mailadres in. Heeft diegene al een account, dan wordt diegene meteen lid. Zo niet, dan krijg je een uitnodigingslink (zie hieronder). Alle leden zien hetzelfde menu, dezelfde aantallen en dezelfde vinkjes, live. De eigenaar kan leden weghalen en het project verwijderen; een lid kan zelf weggaan.
+- **Delen:** op de projectpagina onder **Delen** vul je een gebruikersnaam in (of het e-mailadres van een ouder account). Heeft diegene al een account, dan wordt diegene meteen lid. Zo niet, dan krijg je een uitnodigingslink (zie hieronder). Alle leden zien hetzelfde menu, dezelfde aantallen en dezelfde vinkjes, live. De eigenaar kan leden weghalen en het project verwijderen; een lid kan zelf weggaan.
 - **Wat is van wie:** recepten zijn gedeeld met iedereen die een account heeft. Een project is alleen zichtbaar voor zijn leden. Je boodschappenlijst in de tab Boodschappen is alleen van jou.
 - Gewone recepten (zoals "400 g spaghetti" voor 4 personen) worden in een project automatisch per persoon omgerekend. De database haalt daarvoor de hoeveelheid, de eenheid en het ingrediënt uit elke regel.
 - `kerstdiner.html` stuurt door naar het kerstdinerproject, dus oude links blijven werken.
@@ -81,13 +81,17 @@ Op je boodschappenlijst en op de boodschappenlijst van een project staat de knop
 
 Eén keer instellen: voer `supabase/voorraad.sql` uit in de **SQL Editor** (na `projecten.sql`). De logica staat in `voorraad.js`; die gebruiken beide pagina's.
 
+### Gebruikersnamen
+
+Je logt in met een gebruikersnaam en wachtwoord. Het kookboek stuurt nooit mail. Supabase kent alleen inloggen met e-mail, dus achter de schermen is gebruikersnaam `piet` het account `piet@zatteschoep.invalid`. Dat adres bestaat niet (`.invalid` is daarvoor bedoeld) en de app laat overal alleen `piet` zien. Accounts met een echt e-mailadres blijven werken: daar log je in met het hele adres. Wachtwoord vergeten? Zet een nieuw wachtwoord in Supabase onder **Authentication > Users**.
+
 ### Uitnodigen
 
 Alleen wie is uitgenodigd kan een account maken. Uitnodigen kan op twee plekken:
-- in de app onder **Projecten > Iemand uitnodigen**, voor het kookboek zelf. Je hoeft geen e-mailadres op te geven: je klikt op **Maak link**, eventueel met een naam erbij zodat je weet voor wie de link is. Wie de link opent, vult zelf een e-mailadres in; daarmee logt diegene voortaan in;
-- op een projectpagina onder **Delen**, op e-mailadres: heeft dat adres al een account, dan wordt diegene meteen lid. Zo niet, dan krijg je een link voor precies dat adres, en komt de nieuwe gebruiker meteen in het project.
+- in de app onder **Projecten > Iemand uitnodigen**, voor het kookboek zelf. Je klikt op **Maak link**, eventueel met een naam erbij zodat je weet voor wie de link is. Wie de link opent, kiest zelf een gebruikersnaam; daarmee logt diegene voortaan in;
+- op een projectpagina onder **Delen**, op gebruikersnaam: bestaat die al, dan wordt diegene meteen lid. Zo niet, dan krijg je een link voor precies die naam, en komt de nieuwe gebruiker meteen in het project.
 
-Je krijgt een persoonlijke link (`…/#uitnodiging=…`) die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Supabase stuurt dus geen mail. Wie de link opent, vult het e-mailadres in (of ziet het uitgenodigde adres), kiest een wachtwoord en is daarna meteen ingelogd. Een link werkt 14 dagen en maar één keer. Openstaande uitnodigingen kun je weer intrekken.
+Je krijgt een persoonlijke link (`…/#uitnodiging=…`) die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Supabase stuurt dus geen mail. Wie de link opent, kiest een gebruikersnaam (of ziet de uitgenodigde naam), kiest een wachtwoord en is daarna meteen ingelogd. Een link werkt 14 dagen en maar één keer. Openstaande uitnodigingen kun je weer intrekken.
 
 Het account wordt gemaakt door de Edge Function `accept-invite` (`supabase/functions/accept-invite/index.ts`). Die controleert de uitnodiging en maakt het account met de geheime service-sleutel van Supabase. Die sleutel staat alleen in Supabase, niet op de website. De functie staat op "Verify JWT" uit, want wie de link opent heeft nog geen account. De geheime link is het bewijs.
 
@@ -109,7 +113,7 @@ Hoe het in de database zit:
 - `recipe_plan`: wanneer je wat doet (D-5 tot en met het diner).
 - `events`, `event_courses`, `course_recipes`: de projecten, de gangen met wijn, en welke recepten bij welke gang horen.
 - `project_members`: wie lid is van welk project.
-- `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel een e-mailadres, een naam (voor wie) en een project.
+- `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel de inlognaam (als e-mailadres), een naam (voor wie) en een project.
 - `event_checks`: de vinkjes van een project.
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.
 - `menus`: je menu's (per gebruiker), met een naam.

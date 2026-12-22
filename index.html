@@ -170,7 +170,7 @@ a{color:var(--basil)}
   <h1>ZatteSchoep Kookboek</h1>
   <p class="note">Log één keer in. Daarna onthoudt dit apparaat je.</p>
   <form id="login-form" class="stack">
-    <label>E-mailadres <input id="l-email" type="email" autocomplete="username" required></label>
+    <label>Gebruikersnaam <input id="l-email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required></label>
     <label>Wachtwoord <input id="l-pass" type="password" autocomplete="current-password" required></label>
     <button class="primary" type="submit" id="l-btn">Inloggen</button>
     <p class="note err" id="l-status" role="alert"></p>
@@ -185,7 +185,7 @@ a{color:var(--basil)}
   <h1>Welkom bij het ZatteSchoep Kookboek</h1>
   <p class="note" id="i-intro">Uitnodiging controleren…</p>
   <form id="invite-form" class="stack" hidden>
-    <label>E-mailadres <small id="i-email-hint" hidden>hiermee log je voortaan in</small><input id="i-email" type="email" autocomplete="username" maxlength="254" readonly></label>
+    <label><span id="i-email-label">Gebruikersnaam</span> <small id="i-email-hint" hidden>letters en cijfers, hiermee log je voortaan in</small><input id="i-email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="254" readonly></label>
     <label>Kies een wachtwoord <small>minstens 8 tekens</small><input id="i-pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
     <button class="primary" type="submit" id="i-btn">Account maken</button>
   </form>
@@ -297,7 +297,7 @@ a{color:var(--basil)}
     </form>
     <form id="invite-new" class="stack section" autocomplete="off">
       <h2>Iemand uitnodigen</h2>
-      <p class="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, vult zelf een e-mailadres en wachtwoord in. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
+      <p class="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
       <div class="row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
       <div id="inv-result"></div>
       <div id="inv-list"></div>
@@ -461,13 +461,20 @@ a{color:var(--basil)}
   }
   function fail(error){ toast("Niet opgeslagen: " + ((error && error.message) || "probeer het opnieuw")); }
 
+  // ---------- gebruikersnamen ----------
+  // Supabase kent alleen inloggen met e-mail. Een gebruikersnaam wordt daarom achter de schermen naam@zatteschoep.invalid;
+  // dat adres bestaat niet en er gaat nooit mail heen. Oudere accounts met een echt e-mailadres blijven gewoon werken.
+  const NAAM_DOMEIN = "zatteschoep.invalid", NAAM_RE = /^[a-z0-9][a-z0-9._-]{1,29}$/;
+  const loginEmail = v => { v = String(v || "").trim().toLowerCase(); return v.includes("@") ? v : v + "@" + NAAM_DOMEIN; };
+  const shownName = e => { e = String(e || ""); return e.toLowerCase().endsWith("@" + NAAM_DOMEIN) ? e.slice(0, -NAAM_DOMEIN.length - 1) : e; };
+
   // ---------- inloggen ----------
   $("login-form").onsubmit = async e => {
     e.preventDefault();
     $("l-btn").disabled = true; $("l-status").textContent = ""; $("l-ok").hidden = true;
-    const { error } = await sb.auth.signInWithPassword({ email: $("l-email").value.trim(), password: $("l-pass").value });
+    const { error } = await sb.auth.signInWithPassword({ email: loginEmail($("l-email").value), password: $("l-pass").value });
     $("l-btn").disabled = false;
-    if (error) $("l-status").textContent = error.message === "Invalid login credentials" ? "E-mailadres of wachtwoord klopt niet." : error.message;
+    if (error) $("l-status").textContent = error.message === "Invalid login credentials" ? "Gebruikersnaam of wachtwoord klopt niet." : error.message;
   };
 
   // ---------- uitnodiging accepteren: index.html#uitnodiging=<token> ----------
@@ -478,22 +485,26 @@ a{color:var(--basil)}
     const { data, error } = await sb.rpc("invitation_info", { p_token: inviteToken });
     const info = data && data[0];
     if (error || !info){ $("i-intro").textContent = "Deze uitnodiging bestaat niet. Controleer of je de hele link hebt gekopieerd."; return; }
-    if (!info.valid){ $("i-intro").textContent = "Deze uitnodiging is verlopen of al gebruikt. Vraag " + (info.invited_by || "degene die je uitnodigde") + " om een nieuwe link."; return; }
+    if (!info.valid){ $("i-intro").textContent = "Deze uitnodiging is verlopen of al gebruikt. Vraag " + (shownName(info.invited_by) || "degene die je uitnodigde") + " om een nieuwe link."; return; }
     inviteInfo = info;
     const open = !info.email;
-    $("i-intro").textContent = (info.invited_by || "Iemand") + " nodigt je uit" + (info.project_title ? " voor “" + info.project_title + "”" : "") + "." + (open ? " Vul je e-mailadres in en kies een wachtwoord om je account te maken." : " Kies een wachtwoord om je account te maken.");
-    $("i-email").value = info.email || ""; $("i-email").readOnly = !open; $("i-email").required = open; $("i-email-hint").hidden = !open;
+    $("i-intro").textContent = (shownName(info.invited_by) || "Iemand") + " nodigt je uit" + (info.project_title ? " voor “" + info.project_title + "”" : "") + "." + (open ? " Kies een gebruikersnaam en een wachtwoord om je account te maken." : " Kies een wachtwoord om je account te maken.");
+    $("i-email").value = shownName(info.email); $("i-email").readOnly = !open; $("i-email").required = open; $("i-email-hint").hidden = !open;
+    $("i-email-label").textContent = !open && !info.email.toLowerCase().endsWith("@" + NAAM_DOMEIN) ? "E-mailadres" : "Gebruikersnaam";
     $("invite-form").hidden = false; (open ? $("i-email") : $("i-pass")).focus();
   }
   $("invite-form").onsubmit = async e => {
     e.preventDefault();
-    const password = $("i-pass").value;
+    const password = $("i-pass").value, open = inviteInfo && !inviteInfo.email, naam = $("i-email").value.trim().toLowerCase();
+    if (open && !naam.includes("@") && !NAAM_RE.test(naam)){
+      $("i-status").textContent = "Kies een gebruikersnaam van 2 tot 30 tekens: letters, cijfers, punt, streepje of liggend streepje, zonder spaties."; $("i-email").focus(); return;
+    }
     $("i-btn").disabled = true; $("i-status").textContent = "";
     let res, body = {};
     try {
       res = await fetch(cfg.supabaseUrl + "/functions/v1/accept-invite", { method: "POST",
         headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey },
-        body: JSON.stringify({ token: inviteToken, password, email: inviteInfo && !inviteInfo.email ? $("i-email").value.trim() : undefined }) });
+        body: JSON.stringify({ token: inviteToken, password, email: open ? loginEmail(naam) : undefined }) });
       body = await res.json().catch(() => ({}));
     } catch(err){ body = { error: "Geen verbinding. Controleer je internet en probeer het opnieuw." }; }
     if (!res || !res.ok || !body.ok){ $("i-btn").disabled = false; $("i-status").textContent = body.error || "Account maken mislukte."; return; }
@@ -505,7 +516,7 @@ a{color:var(--basil)}
       if (!r.error){ location.replace(projectUrl(body.project_slug)); return; }
     }
     $("view-invite").hidden = true;
-    $("l-email").value = body.email;
+    $("l-email").value = shownName(body.email);
     const { error } = await sb.auth.signInWithPassword({ email: body.email, password });
     if (error){ $("view-login").hidden = false; $("l-ok").hidden = false; $("l-ok").textContent = "Je account is gemaakt. Log nu in met je wachtwoord."; }
     else toast("Welkom! Je account is gemaakt.");
@@ -526,7 +537,7 @@ a{color:var(--basil)}
     const box = $("inv-list"); box.replaceChildren();
     if (error || !data.length) return;
     box.append(h("span",{class:"eyebrow",text:"Openstaande uitnodigingen"}),
-      h("ul",{class:"list"}, data.map(i => { const who = i.email || i.note || ""; return h("li",{class:"item"},
+      h("ul",{class:"list"}, data.map(i => { const who = shownName(i.email) || i.note || ""; return h("li",{class:"item"},
         h("span",{class:"name"}, who || "Link zonder naam", h("span",{class:"from",text:(i.events ? "voor "+i.events.title+" · " : "")+"geldig tot "+new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})})),
         h("button",{type:"button",class:"ghost x",onclick:()=>{ $("inv-result").replaceChildren(linkBox(who, i.token)); }},"Link"),
         h("button",{type:"button",class:"ghost x danger","aria-label":"Uitnodiging "+(who ? "voor "+who+" " : "")+"intrekken",onclick:async()=>{
@@ -556,7 +567,7 @@ a{color:var(--basil)}
     if (inviteToken) return;
     if (session){
       me = session.user;
-      $("who").textContent = "Ingelogd als " + (me.email || "");
+      $("who").textContent = "Ingelogd als " + shownName(me.email);
       $("view-login").hidden = true; $("app").hidden = false;
       if (!started){ started = true; startData(); }
     } else {

@@ -104,20 +104,26 @@ def call(method, path, token=None, body=None, prefer=None):
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")
         if path.startswith("/auth/") and e.code in (400, 401):
-            sys.exit("Inloggen lukt niet: controleer e-mailadres en wachtwoord (python kookboek.py instellen).")
+            sys.exit("Inloggen lukt niet: controleer gebruikersnaam en wachtwoord (python kookboek.py instellen).")
         sys.exit("Supabase gaf een fout ({}): {}".format(e.code, detail))
     except urllib.error.URLError as e:
         sys.exit("Geen verbinding met Supabase: {}".format(e.reason))
 
 
+def login_email(naam):
+    # Een gebruikersnaam is in Supabase naam@zatteschoep.invalid; een echt e-mailadres blijft zoals het is.
+    naam = naam.strip().lower()
+    return naam if "@" in naam else naam + "@zatteschoep.invalid"
+
+
 def login(email, pw):
-    return call("POST", "/auth/v1/token?grant_type=password", body={"email": email, "password": pw})["access_token"]
+    return call("POST", "/auth/v1/token?grant_type=password", body={"email": login_email(email), "password": pw})["access_token"]
 
 
 def instellen():
     out("Log in met je account van het ZatteSchoep Kookboek.")
     out("Nog geen account? Laat iemand je uitnodigen via de app (Projecten > Iemand uitnodigen).")
-    email = input("E-mailadres: ").strip()
+    email = input("Gebruikersnaam: ").strip()
     pw = getpass.getpass("Wachtwoord (je ziet niet wat je typt): ")
     login(email, pw)
     LOGIN_FILE.write_text("KOOKBOEK_EMAIL={}\nKOOKBOEK_WACHTWOORD={}\n".format(email, pw), encoding="utf-8")

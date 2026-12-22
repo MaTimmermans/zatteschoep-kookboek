@@ -35,8 +35,12 @@ export async function handle(req, admin) {
   // Een link zonder e-mailadres: de uitgenodigde vult het zelf in. Anders geldt het uitgenodigde adres.
   const openLink = !inv.email;
   const email = openLink ? String(body?.email ?? "").trim().toLowerCase() : inv.email;
+  // Een gebruikersnaam komt binnen als naam@zatteschoep.invalid (Supabase kent alleen e-mail; daar gaat nooit mail heen).
   if (openLink && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) {
-    return json({ error: "Vul een geldig e-mailadres in." }, 400);
+    return json({ error: "Kies een gebruikersnaam." }, 400);
+  }
+  if (openLink && email.endsWith("@zatteschoep.invalid") && !/^[a-z0-9][a-z0-9._-]{1,29}@/.test(email)) {
+    return json({ error: "Kies een gebruikersnaam van 2 tot 30 tekens: letters, cijfers, punt, streepje of liggend streepje." }, 400);
   }
 
   // De uitnodiging eerst claimen, zodat twee keer tegelijk versturen geen twee accounts geeft.
@@ -54,8 +58,8 @@ export async function handle(req, admin) {
     const msg = createErr?.message || "";
     if (/already|registered|exists/i.test(msg)) {
       return json({ error: openLink
-        ? "Er is al een account met dit e-mailadres. Log in met je wachtwoord, of kies een ander adres."
-        : "Er is al een account met dit e-mailadres. Log in met je wachtwoord." }, 409);
+        ? "Deze gebruikersnaam is al in gebruik. Kies een andere, of log in als dit jouw account is."
+        : "Dit account bestaat al. Log in met je wachtwoord." }, 409);
     }
     if (/password/i.test(msg)) return json({ error: "Dit wachtwoord wordt niet geaccepteerd: " + msg }, 400);
     return json({ error: "Account maken mislukte. Probeer het later opnieuw." }, 500);
