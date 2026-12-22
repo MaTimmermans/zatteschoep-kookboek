@@ -52,6 +52,19 @@ Onder **Projecten** in de app staan je diners en feesten. Elk project heeft een 
 - Gewone recepten (zoals "400 g spaghetti" voor 4 personen) worden in een project automatisch per persoon omgerekend. De database haalt daarvoor de hoeveelheid, de eenheid en het ingrediënt uit elke regel.
 - `kerstdiner.html` stuurt door naar het kerstdinerproject, dus oude links blijven werken.
 
+## Voorraadkast
+
+In de tab **Voorraadkast** zet je wat je al in huis hebt, één ding per keer: `500 g spaghetti`, `6 eieren`, `bloem 1 kg` of gewoon `zout`. Zonder hoeveelheid geldt iets altijd als genoeg. Typ je iets dat er al in staat, dan telt de app het erbij op. Je voorraadkast is alleen van jou.
+
+Op je boodschappenlijst en op de boodschappenlijst van een project staat de knop **Verreken met voorraad**. Die streept af wat je genoeg in huis hebt:
+- Op je eigen lijst komt het onder **Al in huis**, apart van wat in je mandje ligt. Vink je het weer uit, dan staat het weer op je lijst.
+- In een project wordt het afgevinkt, voor alle leden.
+- Wat je wel hebt maar te weinig, blijft op de lijst. Staat het er in een andere maat (1 pak tegenover 500 g), dan zegt de app dat je zelf moet kijken.
+- Binnen één lijst gebruikt de app je voorraad maar één keer. Je voorraad zelf verandert niet door verrekenen.
+- Namen worden ruim vergeleken: `tomaat` past bij `tomaten`, en `kaas` bij `geraspte kaas`. Na het verrekenen zie je precies wat er is afgestreept, met een knop **Ongedaan maken**.
+
+Eén keer instellen: voer `supabase/voorraad.sql` uit in de **SQL Editor** (na `projecten.sql`). De logica staat in `voorraad.js`; die gebruiken beide pagina's.
+
 ### Uitnodigen
 
 Alleen wie is uitgenodigd kan een account maken. Uitnodigen kan op twee plekken:
@@ -82,7 +95,8 @@ Hoe het in de database zit:
 - `project_members`: wie lid is van welk project.
 - `invitations`: uitnodigingen, met geheime token, verloopdatum en eventueel een project.
 - `event_checks`: de vinkjes van een project.
-- `groceries`: je persoonlijke boodschappenlijst (per gebruiker).
+- `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.
+- `pantry`: je voorraadkast (per gebruiker), met naam, hoeveelheid en eenheid. Een lege hoeveelheid betekent genoeg.
 
 ## Recepten laten toevoegen door Claude
 

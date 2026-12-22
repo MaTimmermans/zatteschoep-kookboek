@@ -237,6 +237,7 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
+<script src="voorraad.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -598,14 +599,50 @@ function vShopping(){
       <button type="button" data-view="cmp" aria-pressed="${S.view==="cmp"}">Per gerecht</button>
     </div>
     <div class="opts">
+      <button type="button" class="btn2" data-act="settle">Verreken met voorraad</button>
       <span class="progress" data-progress="#shop-main input"></span>
       <label><input type="checkbox" id="hide-done" ${S.hideDone?"checked":""}> Afgevinkte verbergen</label>
       <button type="button" class="linkbtn" id="clear">Alle vinkjes wissen</button>
     </div>
   </div>
+  ${stockBox()}
   <div class="tablewrap"><table class="shop" id="shop-main">${body}</table></div>
   <section><h2>Wijn voor aan tafel</h2><p class="muted" style="margin:0;font-size:.88rem">Gebaseerd op ${drinkers} wijndrinkers, ingesteld in de gastenbalk. Neem eventueel een fles per gang extra als marge.</p>
   <div class="tablewrap"><table class="shop">${wine}</table></div></section>`;
+}
+
+/* ---------- verrekenen met je voorraadkast ---------- */
+// Je voorraadkast staat in het kookboek en is alleen van jou. Wat je genoeg in huis hebt, wordt hier afgevinkt (voor alle leden).
+let STOCK=null;
+async function settleProject(btn){
+  if(btn) btn.disabled=true;
+  const {data,error}=await sb.from("pantry").select("name,qty,unit");
+  if(btn) btn.disabled=false;
+  if(error){ toast("Voorraad laden mislukte: "+error.message); return; }
+  if(!data.length){ toast("Je voorraadkast is nog leeg. Vul hem in het kookboek in, onder Voorraadkast."); return; }
+  const needs=aggregate().filter(a=>!a.keys.every(k=>CHECKS.has(k)))
+    .map(a=>({id:a.key,name:a.n,qty:a.q,unit:a.u,keys:a.keys,line:(a.q==null?"":fmt(a.q,a.u)+" ")+a.n}));
+  const res=Voorraad.settle(needs,data.map(p=>({name:p.name,qty:p.qty==null?null:+p.qty,unit:p.unit||""})));
+  const pick=s=>res.filter(r=>r.status===s);
+  STOCK={struck:pick("enough").map(r=>r.need.line),
+    partial:pick("partial").map(r=>r.need.line+" (je hebt "+r.have+")"),
+    unsure:pick("unsure").map(r=>r.need.line+" (in huis: "+r.have+")"),
+    keys:pick("enough").flatMap(r=>r.need.keys.filter(k=>!CHECKS.has(k)))};
+  route();
+  if(STOCK.keys.length) await setChecks(STOCK.keys,true);
+}
+function stockBox(){
+  const r=STOCK; if(!r) return "";
+  const ul=a=>`<ul style="margin:0;padding-left:1.2em">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  const n=r.struck.length;
+  return `<div class="callout" role="status" style="display:flex;flex-direction:column;gap:8px">
+    <div class="inline" style="justify-content:space-between"><strong>${n?`${n} ${n===1?"ingrediënt":"ingrediënten"} afgevinkt, die heb je al in huis`:"Niets afgevinkt"}</strong><button type="button" class="linkbtn" data-act="stockclose">Sluiten</button></div>
+    ${n?ul(r.struck):`<span>${r.partial.length||r.unsure.length?"Van niets op deze lijst heb je genoeg in huis.":"Niets op deze lijst staat in je voorraadkast."}</span>`}
+    ${r.partial.length?`<span>Te weinig in huis, dit moet je nog kopen:</span>${ul(r.partial)}`:""}
+    ${r.unsure.length?`<span>Wel in huis, maar in een andere maat. Kijk zelf of het genoeg is:</span>${ul(r.unsure)}`:""}
+    <span class="muted" style="font-size:.85rem">Afgevinkt voor iedereen in dit project. Je voorraadkast zelf verandert niet; die beheer je in het <a href="./#voorraad">kookboek</a>.</span>
+    ${r.keys.length?`<div><button type="button" class="btn2" data-act="stockundo">Ongedaan maken</button></div>`:""}
+  </div>`;
 }
 
 function vEquipment(){
@@ -708,6 +745,9 @@ async function onEditSubmit(f){
 }
 async function onEditClick(b){
   const act=b.dataset.act;
+  if(act==="settle") return settleProject(b);
+  if(act==="stockclose"){ STOCK=null; route(); return; }
+  if(act==="stockundo"){ const keys=STOCK.keys; STOCK=null; route(); await setChecks(keys,false); toast("Vinkjes uit de voorraad weer weggehaald"); return; }
   if(act==="unlink") return run(sb.from("course_recipes").delete().eq("course_id",b.dataset.course).eq("recipe_id",b.dataset.recipe));
   if(act==="move") return moveCourse(b.dataset.id,+b.dataset.dir);
   if(act==="park"){ const k=COURSES_ALL.find(x=>x.id===b.dataset.id); return run(sb.from("event_courses").update({parked:!k.parked}).eq("id",k.id)); }

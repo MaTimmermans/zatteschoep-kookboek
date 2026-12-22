@@ -38,6 +38,13 @@ h3{font-size:1.05rem;font-weight:600}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
   background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .tabs button{flex:1;max-width:220px;padding-inline:8px}
+.tabs .sm{display:none}
+@media (max-width:560px){
+  .tabs{gap:4px;padding-inline:6px}
+  .tabs button{flex:1 1 auto;padding-inline:6px;font-size:.84rem}
+  .tabs .badge{margin-left:3px;padding:0 5px}
+  .tabs .lg{display:none} .tabs .sm{display:inline}
+}
 @media (min-width:760px){
   .tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);background:var(--bg)}
   .wrap{padding-block:20px 40px}
@@ -95,6 +102,12 @@ a{color:var(--basil)}
 .linkbox{display:grid;gap:8px;background:var(--basil-soft);border-radius:12px;padding:12px}
 .linkbox input{font-size:.85rem}
 .login{max-width:380px;margin:12vh auto 0;padding-inline:16px}
+.item .amt{flex:none;color:var(--muted);font-size:.9rem;white-space:nowrap}
+.item form{flex:1;min-width:0}
+.stockbox{display:grid;gap:10px;background:var(--basil-soft);border-radius:12px;padding:12px 14px}
+.stockbox ul{margin:0;padding-left:1.2em;display:grid;gap:2px}
+.stockbox p{margin:0}
+.stockbox .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media (max-width:420px){.grid2{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.card,button{transition:border-color .15s,background .15s}}
 </style>
@@ -131,6 +144,7 @@ a{color:var(--basil)}
 <div id="app" hidden>
 <nav class="tabs" aria-label="Onderdelen">
   <button id="tab-boodschappen" aria-pressed="true">Boodschappen<span class="badge" id="count" hidden></span></button>
+  <button id="tab-voorraad" aria-pressed="false"><span class="lg">Voorraadkast</span><span class="sm">Voorraad</span></button>
   <button id="tab-recepten" aria-pressed="false">Recepten</button>
   <button id="tab-projecten" aria-pressed="false">Projecten</button>
 </nav>
@@ -147,8 +161,20 @@ a{color:var(--basil)}
       <input id="add-input" placeholder="Bijv. 1 liter melk" aria-label="Boodschap toevoegen" enterkeyhint="done">
       <button class="primary" type="submit">Toevoegen</button>
     </form>
+    <div id="stock-wrap"></div>
     <div id="todo-wrap"></div>
     <div id="done-wrap"></div>
+  </section>
+
+  <section id="view-voorraad" class="stack" hidden>
+    <h2>Voorraadkast</h2>
+    <p class="note">Zet hier wat je al in huis hebt. Met een hoeveelheid erbij (500 g spaghetti, 6 eieren) kijkt de app of het genoeg is. Zonder hoeveelheid (zout, olijfolie) geldt het altijd als genoeg. Op je boodschappenlijst en bij een project streep je daarna met <strong>Verreken met voorraad</strong> af wat je niet hoeft te kopen.</p>
+    <form id="pantry-form" class="row" autocomplete="off">
+      <input id="pantry-input" placeholder="Bijv. 500 g spaghetti" aria-label="Iets aan je voorraad toevoegen" enterkeyhint="done">
+      <button class="primary" type="submit">Toevoegen</button>
+    </form>
+    <div id="pantry-wrap"></div>
+    <p class="note">Je voorraadkast is alleen van jou. Verrekenen verandert je voorraad niet; pas hem zelf aan als je iets opmaakt of koopt.</p>
   </section>
 
   <section id="view-recepten" class="stack" hidden>
@@ -211,6 +237,7 @@ a{color:var(--basil)}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="config.js"></script>
+<script src="voorraad.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -243,6 +270,7 @@ a{color:var(--basil)}
 
   let projects = [], loadedP = false, me = null;
   let groceries = [], recipes = [], view = "boodschappen", current = null, editingId = null, loadedG = false, loadedR = false, channel = null;
+  let pantry = [], loadedV = false, editingPantry = null, stockResult = null;
 
   function toast(msg){
     const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -376,68 +404,79 @@ a{color:var(--basil)}
     if (error){ $("project-list").replaceChildren(h("p",{class:"err",text:"Projecten laden mislukte: " + error.message})); return; }
     projects = data; loadedP = true; renderProjects();
   }
+  async function loadPantry(){
+    const { data, error } = await sb.from("pantry").select("*").order("name");
+    if (error){ $("pantry-wrap").replaceChildren(h("p",{class:"err",text:"Voorraad laden mislukte: " + error.message})); return; }
+    pantry = data; loadedV = true;
+    if (!editingPantry) renderPantry();   // niet midden in het wijzigen van een regel opnieuw tekenen
+    renderStock();
+  }
   function startData(){
-    loadGroceries(); loadRecipes(); loadProjects(); loadInvites();
+    loadGroceries(); loadRecipes(); loadProjects(); loadInvites(); loadPantry();
     channel = sb.channel("zatteschoep-kookboek")
       .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
+      .on("postgres_changes",{event:"*",schema:"public",table:"pantry"}, loadPantry)
       .on("postgres_changes",{event:"*",schema:"public",table:"recipes"}, loadRecipes)
       .on("postgres_changes",{event:"*",schema:"public",table:"events"}, loadProjects)
       .on("postgres_changes",{event:"*",schema:"public",table:"project_members"}, loadProjects)
       .subscribe();
   }
   // Na terugkomen in de app (telefoon uit slaapstand) opnieuw ophalen.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); loadProjects(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); loadProjects(); loadPantry(); } });
 
   // ---------- navigatie ----------
+  const TABS = ["boodschappen","voorraad","recepten","projecten"];
   const tabOf = v => v === "detail" || v === "form" ? "recepten" : v;
   function show(v){
     view = v;
-    for (const n of ["boodschappen","recepten","projecten","detail","form"]) $("view-"+n).hidden = n !== v;
-    for (const t of ["boodschappen","recepten","projecten"]) $("tab-"+t).setAttribute("aria-pressed", tabOf(v) === t);
+    for (const n of [...TABS,"detail","form"]) $("view-"+n).hidden = n !== v;
+    for (const t of TABS) $("tab-"+t).setAttribute("aria-pressed", tabOf(v) === t);
     try { localStorage.setItem("kb-tab", tabOf(v)); } catch(e){}
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     window.scrollTo(0,0);
   }
   $("tab-boodschappen").onclick = () => show("boodschappen");
+  $("tab-voorraad").onclick = () => { show("voorraad"); renderPantry(); };
   $("tab-recepten").onclick = () => { show("recepten"); renderRecipes(); };
   $("tab-projecten").onclick = () => { show("projecten"); renderProjects(); };
   {
     // Links vanaf een projectpagina: index.html#projecten of #recepten.
     let start = (location.hash || "").slice(1);
-    if (!["boodschappen","recepten","projecten"].includes(start)) try { start = localStorage.getItem("kb-tab"); } catch(e){}
-    if (start === "recepten" || start === "projecten") show(start);
+    if (!TABS.includes(start)) try { start = localStorage.getItem("kb-tab"); } catch(e){}
+    if (TABS.includes(start) && start !== "boodschappen") show(start);
   }
 
   // ---------- boodschappen ----------
   function renderGroceries(){
-    const todo = groceries.filter(g=>!g.done), done = groceries.filter(g=>g.done);
+    const todo = groceries.filter(g=>!g.done), bought = groceries.filter(g=>g.done && !g.in_stock), stocked = groceries.filter(g=>g.done && g.in_stock);
     const c = $("count"); c.hidden = !todo.length; c.textContent = todo.length;
     const tw = $("todo-wrap"), dw = $("done-wrap");
     tw.replaceChildren(); dw.replaceChildren();
+    renderStock();
     if (!loadedG) return;
     if (!todo.length){
       tw.append(h("div",{class:"empty"},
-        done.length ? "Alles is afgevinkt. Klaar met boodschappen doen." :
+        bought.length || stocked.length ? "Alles is afgevinkt. Klaar met boodschappen doen." :
         "Je lijst is leeg. Typ hierboven wat je nodig hebt, of open een recept en zet de ingrediënten op je lijst."));
     } else tw.append(h("ul",{class:"list"}, todo.map(itemRow)));
-    if (done.length){
-      dw.append(h("div",{class:"section"},
-        h("div",{class:"row",style:"justify-content:space-between"},
-          h("span",{class:"eyebrow",text:"In je mandje ("+done.length+")"}),
-          h("button",{class:"ghost danger",type:"button",onclick:clearDone},"Afgevinkte wissen")),
-        h("ul",{class:"list"}, done.map(itemRow))));
-    }
+    const doneSection = (title, items, btn) => h("div",{class:"section"},
+      h("div",{class:"row",style:"justify-content:space-between"},
+        h("span",{class:"eyebrow",text:title+" ("+items.length+")"}),
+        h("button",{class:"ghost danger",type:"button",onclick:()=>clearItems(items)},btn)),
+      h("ul",{class:"list"}, items.map(itemRow)));
+    if (stocked.length) dw.append(doneSection("Al in huis", stocked, "Wissen"));
+    if (bought.length) dw.append(doneSection("In je mandje", bought, "Afgevinkte wissen"));
   }
   function itemRow(g){
-    const id = "g-"+g.id;
+    const id = "g-"+g.id, from = [g.in_stock && g.done ? "uit je voorraadkast" : "", g.recipe ? "voor "+g.recipe : ""].filter(Boolean).join(" · ");
     return h("li",{class:"item"+(g.done?" done":"")},
       h("input",{type:"checkbox",id, checked:g.done, onchange:e=>toggle(g, e.target.checked)}),
-      h("label",{for:id,class:"name"}, g.name, g.recipe ? h("span",{class:"from",text:"voor "+g.recipe}) : null),
+      h("label",{for:id,class:"name"}, g.name, from ? h("span",{class:"from",text:from}) : null),
       h("button",{class:"ghost x",type:"button","aria-label":"Verwijder "+g.name,onclick:()=>removeItem(g)},"✕"));
   }
   async function toggle(g, done){
-    g.done = done; renderGroceries();
-    const { error } = await sb.from("groceries").update({done}).eq("id", g.id);
+    g.done = done; g.in_stock = false; renderGroceries();
+    const { error } = await sb.from("groceries").update({done, in_stock:false}).eq("id", g.id);
     if (error){ fail(error); loadGroceries(); }
   }
   async function removeItem(g){
@@ -445,12 +484,128 @@ a{color:var(--basil)}
     const { error } = await sb.from("groceries").delete().eq("id", g.id);
     if (error){ fail(error); loadGroceries(); }
   }
-  async function clearDone(){
-    const ids = groceries.filter(g=>g.done).map(g=>g.id);
-    groceries = groceries.filter(g=>!g.done); renderGroceries();
+  async function clearItems(items){
+    const ids = items.map(g=>g.id);
+    groceries = groceries.filter(g=>!ids.includes(g.id)); renderGroceries();
     const { error } = await sb.from("groceries").delete().in("id", ids);
     if (error){ fail(error); loadGroceries(); }
   }
+
+  // ---------- verrekenen met de voorraadkast ----------
+  const pantryForSettle = () => pantry.map(p=>({ name: p.name, qty: p.qty == null ? null : +p.qty, unit: p.unit || "" }));
+  function renderStock(){
+    const w = $("stock-wrap"); w.replaceChildren();
+    if (!loadedG) return;
+    if (stockResult){ w.append(stockBox(stockResult)); return; }
+    if (!groceries.some(g=>!g.done)) return;
+    w.append(h("div",{class:"row",style:"flex-wrap:wrap"},
+      h("button",{type:"button",onclick:settleGroceries},"Verreken met voorraad"),
+      h("span",{class:"note",text: !loadedV ? "" : pantry.length ? "Streept af wat je al in huis hebt ("+pantry.length+" in je voorraadkast)." : "Je voorraadkast is nog leeg."})));
+  }
+  function stockBox(r){
+    const li = x => h("li",{text:x});
+    return h("div",{class:"stockbox",role:"status"},
+      h("div",{class:"head"},
+        h("strong",{text: r.struck.length ? r.struck.length + (r.struck.length === 1 ? " boodschap" : " boodschappen") + " afgestreept, die heb je al in huis" : "Niets afgestreept"}),
+        h("button",{type:"button",class:"ghost x","aria-label":"Sluiten",onclick:()=>{ stockResult = null; renderGroceries(); }},"✕")),
+      r.struck.length ? h("ul",{}, r.struck.map(li)) : h("p",{class:"note",text: r.partial.length || r.unsure.length ? "Van niets op je lijst heb je genoeg in huis." : "Niets op je lijst staat in je voorraadkast."}),
+      r.partial.length ? h("p",{class:"note",text:"Te weinig in huis, dit blijft op je lijst:"}) : null,
+      r.partial.length ? h("ul",{}, r.partial.map(x=>li(x.line+" (je hebt "+x.have+")"))) : null,
+      r.unsure.length ? h("p",{class:"note",text:"Wel in huis, maar in een andere maat. Kijk zelf of het genoeg is:"}) : null,
+      r.unsure.length ? h("ul",{}, r.unsure.map(x=>li(x.line+" (in huis: "+x.have+")"))) : null,
+      r.ids.length ? h("div",{class:"row"}, h("button",{type:"button",onclick:undoSettle},"Ongedaan maken")) : null);
+  }
+  function summarize(res){
+    return {
+      struck:  res.filter(x=>x.status === "enough").map(x=>x.need.line),
+      partial: res.filter(x=>x.status === "partial").map(x=>({ line: x.need.line, have: x.have })),
+      unsure:  res.filter(x=>x.status === "unsure").map(x=>({ line: x.need.line, have: x.have })),
+      ids:     res.filter(x=>x.status === "enough").map(x=>x.need.id)
+    };
+  }
+  async function settleGroceries(){
+    if (!loadedV) await loadPantry();
+    if (!pantry.length){ toast("Je voorraadkast is nog leeg. Zet er eerst in wat je in huis hebt."); show("voorraad"); renderPantry(); $("pantry-input").focus(); return; }
+    const todo = groceries.filter(g=>!g.done);
+    const res = Voorraad.settle(todo.map(g=>({ id: g.id, line: g.name, ...Voorraad.parse(g.name) })), pantryForSettle());
+    stockResult = summarize(res);
+    const ids = stockResult.ids;
+    for (const g of groceries) if (ids.includes(g.id)){ g.done = true; g.in_stock = true; }
+    renderGroceries();
+    if (!ids.length) return;
+    const { error } = await sb.from("groceries").update({ done: true, in_stock: true }).in("id", ids);
+    if (error){ fail(error); stockResult = null; loadGroceries(); }
+  }
+  async function undoSettle(){
+    const ids = groceries.filter(g=>stockResult.ids.includes(g.id) && g.in_stock).map(g=>g.id);
+    stockResult = null;
+    for (const g of groceries) if (ids.includes(g.id)){ g.done = false; g.in_stock = false; }
+    renderGroceries();
+    if (!ids.length) return;
+    const { error } = await sb.from("groceries").update({ done: false, in_stock: false }).in("id", ids);
+    if (error){ fail(error); loadGroceries(); } else toast("Weer op je lijst gezet");
+  }
+
+  // ---------- voorraadkast ----------
+  function renderPantry(){
+    const w = $("pantry-wrap"); w.replaceChildren();
+    if (!loadedV) return;
+    if (!pantry.length){ w.append(h("div",{class:"empty"},"Je voorraadkast is nog leeg. Typ hierboven wat je in huis hebt, één ding tegelijk.")); return; }
+    const sorted = pantry.slice().sort((a,b)=>a.name.localeCompare(b.name,"nl"));
+    w.append(h("div",{class:"stack",style:"gap:8px"}, h("span",{class:"eyebrow",text:"In huis ("+pantry.length+")"}), h("ul",{class:"list"}, sorted.map(pantryRow))));
+  }
+  const pantryAmount = p => p.qty == null ? "genoeg" : Voorraad.fmtAmount(+p.qty, p.unit);
+  function pantryRow(p){
+    if (editingPantry === p.id){
+      const inp = h("input",{value:Voorraad.lineOf({ name: p.name, qty: p.qty == null ? null : +p.qty, unit: p.unit }),"aria-label":"Hoeveelheid en naam van "+p.name,enterkeyhint:"done"});
+      setTimeout(()=>inp.focus());
+      return h("li",{class:"item"}, h("form",{class:"row",onsubmit:e=>{ e.preventDefault(); savePantry(p, inp.value); }},
+        inp, h("button",{class:"primary",type:"submit"},"Opslaan"),
+        h("button",{type:"button",onclick:()=>{ editingPantry = null; renderPantry(); }},"Annuleren")));
+    }
+    return h("li",{class:"item"},
+      h("span",{class:"name",text:p.name}),
+      h("span",{class:"amt",text:pantryAmount(p)}),
+      h("button",{class:"ghost x",type:"button","aria-label":"Wijzig "+p.name,onclick:()=>{ editingPantry = p.id; renderPantry(); }},"Wijzig"),
+      h("button",{class:"ghost x",type:"button","aria-label":"Haal "+p.name+" uit je voorraad",onclick:()=>removePantry(p)},"✕"));
+  }
+  async function addPantry(text){
+    const p = Voorraad.parse(text);
+    if (!p.name){ toast("Typ ook wat het is, bijv. 500 g spaghetti"); return false; }
+    // Staat het er al in? Dan bij elkaar optellen (zelfde eenheid) of "genoeg" maken.
+    const same = pantry.find(x => Voorraad.matchScore(x.name, p.name) === 2 && (x.qty == null || p.qty == null || x.unit === p.unit));
+    let res, msg;
+    if (same){
+      const qty = same.qty == null && p.qty != null ? p.qty : same.qty == null || p.qty == null ? null : +same.qty + p.qty;
+      const unit = qty == null ? "" : p.qty != null ? p.unit : same.unit;
+      res = await sb.from("pantry").update({ qty, unit, updated_at: new Date().toISOString() }).eq("id", same.id);
+      msg = same.qty != null && p.qty != null ? "Bij " + same.name.toLowerCase() + " opgeteld: nu " + Voorraad.fmtAmount(qty, unit) : same.name + ": " + (qty == null ? "genoeg" : Voorraad.fmtAmount(qty, unit));
+    } else {
+      res = await sb.from("pantry").insert({ name: p.name, qty: p.qty, unit: p.unit });
+    }
+    if (res.error){ fail(res.error); return false; }
+    if (msg) toast(msg);
+    await loadPantry(); return true;
+  }
+  async function savePantry(p, text){
+    const n = Voorraad.parse(text);
+    if (!n.name){ toast("Typ ook wat het is, bijv. 500 g spaghetti"); return; }
+    const { error } = await sb.from("pantry").update({ name: n.name, qty: n.qty, unit: n.unit, updated_at: new Date().toISOString() }).eq("id", p.id);
+    if (error) return fail(error);
+    editingPantry = null; await loadPantry();
+  }
+  async function removePantry(p){
+    pantry = pantry.filter(x=>x.id!==p.id); renderPantry();
+    const { error } = await sb.from("pantry").delete().eq("id", p.id);
+    if (error){ fail(error); loadPantry(); }
+  }
+  $("pantry-form").onsubmit = async e => {
+    e.preventDefault();
+    const v = $("pantry-input").value.trim(); if (!v) return;
+    $("pantry-input").value = "";
+    if (!await addPantry(v)) $("pantry-input").value = v;
+    $("pantry-input").focus();
+  };
   async function addItems(names, recipe){
     const base = Date.now();
     const rows = names.map((name,i)=>({ name, recipe: recipe||null, created_at: new Date(base+i).toISOString() }));
