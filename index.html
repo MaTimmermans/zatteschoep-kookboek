@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="app-icoon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
-<script>/* Thema uit Instellingen (kb-prefs) meteen toepassen, zonder flits */try{var t=JSON.parse(localStorage.getItem("kb-prefs")||"{}").thema;if(t==="licht"||t==="donker")document.documentElement.setAttribute("data-theme",t==="donker"?"dark":"light")}catch(e){}</script>
+<script>/* Thema uit Instellingen (kb-prefs) meteen toepassen, zonder flits */try{var t=JSON.parse(localStorage.getItem("kb-prefs")||"{}").thema;if(t==="licht"||t==="donker")document.documentElement.setAttribute("data-theme",t==="donker"?"dark":"light");var x=JSON.parse(localStorage.getItem("kb-prefs")||"{}").tekst;if(x==="groot"||x==="extragroot")document.documentElement.setAttribute("data-text",x)}catch(e){}</script>
 <style>
 /* Layout: één smalle kolom als een notitieboekje; tabbalk onderin op de telefoon, bovenin op de computer. */
 :root{
@@ -31,7 +31,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);-webkit-text-size-adjust:100%}
+/* Tekstgrootte uit Instellingen: alles in rem schaalt mee. */
+html[data-text="groot"]{font-size:112.5%}
+html[data-text="extragroot"]{font-size:125%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--body);-webkit-text-size-adjust:100%}
 .wrap{max-width:680px;margin:0 auto;padding-inline:16px;padding-block:20px 110px}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 h1{font-size:1.9rem;font-weight:800;letter-spacing:-.01em}
@@ -47,15 +50,15 @@ h3{font-size:1.05rem;font-weight:600}
 .icon-btn svg{width:22px;height:22px}
 .item.setting-block{display:grid;gap:8px;align-items:start}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{flex:1 1 0;min-width:0;padding-inline:8px}
+.seg button{flex:1 1 auto;padding-inline:10px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
   background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .tabs button{flex:1;max-width:220px;padding-inline:8px}
 .tabs .sm{display:none}
 @media (max-width:560px){
   .tabs{gap:4px;padding-inline:6px}
-  .tabs button{flex:1 1 auto;padding-inline:6px;font-size:.84rem}
-  .tabs .badge{margin-left:3px;padding:0 5px}
+  .tabs button{flex:1 1 auto;padding-inline:6px;font-size:13.5px}  /* vast: de tabbalk moet ook bij grotere tekst passen */
+  .tabs .badge{margin-left:3px;padding:0 5px;font-size:12.5px}
   .tabs .lg{display:none} .tabs .sm{display:inline}
 }
 @media (min-width:760px){
@@ -71,9 +74,9 @@ button.danger{color:var(--danger)}
 button[aria-pressed="true"]{background:var(--basil-soft);border-color:var(--basil);color:var(--basil)}
 button:disabled{opacity:.5;cursor:default}
 .badge{display:inline-block;min-width:1.5em;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--mustard);color:#1d2618;font-size:.8rem}
-input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+input,textarea{font:inherit;font-size:max(16px,1rem);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
 textarea{min-height:120px;resize:vertical}
-select{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+select{font:inherit;font-size:max(16px,1rem);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
 label{display:grid;gap:4px;font-weight:700;font-size:.9rem}
 label small{font-weight:400;color:var(--muted)}
 .row{display:flex;gap:8px;align-items:center}
@@ -293,6 +296,15 @@ a{color:var(--basil)}
           <span class="from">Automatisch volgt de instelling van je telefoon of computer.</span>
         </div>
         <div class="item setting-block">
+          <span class="name" id="lbl-tekst">Tekstgrootte</span>
+          <div class="seg" role="group" aria-labelledby="lbl-tekst">
+            <button type="button" data-tekst="normaal">Normaal</button>
+            <button type="button" data-tekst="groot" style="font-size:1.125em">Groot</button>
+            <button type="button" data-tekst="extragroot" style="font-size:1.25em">Extra groot</button>
+          </div>
+          <span class="from">Maakt alle tekst in het kookboek en op projectpagina's groter.</span>
+        </div>
+        <div class="item setting-block">
           <span class="name" id="lbl-start">Openen op</span>
           <div class="seg" role="group" aria-labelledby="lbl-start">
             <button type="button" data-start="laatst">Laatste tabblad</button>
@@ -391,16 +403,18 @@ a{color:var(--basil)}
   const targetMenu = () => menus.some(x => x.id === detailMenu) ? detailMenu : currentMenu;
   const openDishes = new Set();
 
-  // Instellingen van dit apparaat (kb-prefs). project.html leest thema ook.
+  // Instellingen van dit apparaat (kb-prefs). project.html leest thema en tekst ook (script in <head>).
   //   mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek)
   //   thema:  auto | licht | donker       start: laatst | boodschappen       wakker: scherm aan bij recept/menu
-  const prefs = { mandje: false, thema: "auto", start: "laatst", wakker: false };
+  //   tekst:  normaal | groot | extragroot
+  const prefs = { mandje: false, thema: "auto", start: "laatst", wakker: false, tekst: "normaal" };
   try {
     const p = JSON.parse(localStorage.getItem("kb-prefs") || "{}");
     prefs.mandje = p.mandje === true;
     if (["licht","donker"].includes(p.thema)) prefs.thema = p.thema;
     if (p.start === "boodschappen") prefs.start = p.start;
     prefs.wakker = p.wakker === true;
+    if (["groot","extragroot"].includes(p.tekst)) prefs.tekst = p.tekst;
   } catch(e){}
 
   function toast(msg){
@@ -610,6 +624,7 @@ a{color:var(--basil)}
     $("sect-wake").hidden = !("wakeLock" in navigator);   // niet elke browser kan het scherm aan houden
     for (const b of document.querySelectorAll("[data-thema]")) b.setAttribute("aria-pressed", b.dataset.thema === prefs.thema);
     for (const b of document.querySelectorAll("[data-start]")) b.setAttribute("aria-pressed", b.dataset.start === prefs.start);
+    for (const b of document.querySelectorAll("[data-tekst]")) b.setAttribute("aria-pressed", b.dataset.tekst === prefs.tekst);
   }
   function applyTheme(){
     const r = document.documentElement;
@@ -619,6 +634,10 @@ a{color:var(--basil)}
   $("pref-wakker").onchange = e => { prefs.wakker = e.target.checked; savePrefs(); updateWake(); };
   for (const b of document.querySelectorAll("[data-thema]")) b.onclick = () => { prefs.thema = b.dataset.thema; savePrefs(); applyTheme(); renderSettings(); };
   for (const b of document.querySelectorAll("[data-start]")) b.onclick = () => { prefs.start = b.dataset.start; savePrefs(); renderSettings(); };
+  for (const b of document.querySelectorAll("[data-tekst]")) b.onclick = () => {
+    prefs.tekst = b.dataset.tekst; savePrefs(); renderSettings();
+    if (prefs.tekst === "normaal") document.documentElement.removeAttribute("data-text"); else document.documentElement.setAttribute("data-text", prefs.tekst);
+  };
 
   // ---------- boodschappen ----------
   function renderGroceries(){

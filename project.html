@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="app-icoon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<script>/* Thema uit Instellingen (kb-prefs) meteen toepassen, zonder flits */try{var t=JSON.parse(localStorage.getItem("kb-prefs")||"{}").thema;if(t==="licht"||t==="donker")document.documentElement.setAttribute("data-theme",t==="donker"?"dark":"light")}catch(e){}</script>
+<script>/* Thema uit Instellingen (kb-prefs) meteen toepassen, zonder flits */try{var t=JSON.parse(localStorage.getItem("kb-prefs")||"{}").thema;if(t==="licht"||t==="donker")document.documentElement.setAttribute("data-theme",t==="donker"?"dark":"light");var x=JSON.parse(localStorage.getItem("kb-prefs")||"{}").tekst;if(x==="groot"||x==="extragroot")document.documentElement.setAttribute("data-text",x)}catch(e){}</script>
 <style>
 /* Layout: a kitchen prep book. One narrow column, menu-card overview with roman course numerals, prep-sheet pages with mono day codes (D-3 … service). */
 :root{
@@ -34,7 +34,10 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--f-body);-webkit-text-size-adjust:100%;
+/* Tekstgrootte uit Instellingen: alles in rem schaalt mee. */
+html[data-text="groot"]{font-size:112.5%}
+html[data-text="extragroot"]{font-size:125%}
+body{margin:0;background:var(--paper);color:var(--ink);font:.9375rem/1.6 var(--f-body);-webkit-text-size-adjust:100%;
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-bottom:calc(4rem + env(safe-area-inset-bottom,0px))}
 .wrap{max-width:880px;margin:0 auto}
 a{color:var(--accent);text-underline-offset:3px}
@@ -167,14 +170,14 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
 /* login, meldingen */
 .login{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px}
 .login label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
-.login input{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.login input{font:inherit;font-size:max(16px,1rem);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 .btn{font:600 1rem var(--f-body);border-radius:10px;border:1px solid var(--pine);background:var(--pine);color:var(--paper);padding:10px 14px;min-height:44px;cursor:pointer}
 .err{color:var(--accent)}
 .empty{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--muted)}
 /* bewerken en delen */
 .form{display:flex;flex-direction:column;gap:10px}
 .form label{display:grid;gap:4px;font-weight:600;font-size:.88rem}
-.form input,.form textarea,.form select{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;width:100%}
+.form input,.form textarea,.form select{font:inherit;font-size:max(16px,1rem);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;width:100%}
 .form textarea{min-height:70px;resize:vertical}
 .inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .inline > input,.inline > select{flex:1 1 220px;min-width:0}
