@@ -467,6 +467,8 @@ a{color:var(--basil)}
   const NAAM_DOMEIN = "zatteschoep.invalid", NAAM_RE = /^[a-z0-9][a-z0-9._-]{1,29}$/;
   const loginEmail = v => { v = String(v || "").trim().toLowerCase(); return v.includes("@") ? v : v + "@" + NAAM_DOMEIN; };
   const shownName = e => { e = String(e || ""); return e.toLowerCase().endsWith("@" + NAAM_DOMEIN) ? e.slice(0, -NAAM_DOMEIN.length - 1) : e; };
+  // Inloggen is zonder hoofdletters (maarten); getoond wordt de naam zoals iemand hem koos (Maarten).
+  const myName = u => (u && u.user_metadata && u.user_metadata.naam) || shownName(u && u.email);
 
   // ---------- inloggen ----------
   $("login-form").onsubmit = async e => {
@@ -495,7 +497,7 @@ a{color:var(--basil)}
   }
   $("invite-form").onsubmit = async e => {
     e.preventDefault();
-    const password = $("i-pass").value, open = inviteInfo && !inviteInfo.email, naam = $("i-email").value.trim().toLowerCase();
+    const password = $("i-pass").value, open = inviteInfo && !inviteInfo.email, typed = $("i-email").value.trim(), naam = typed.toLowerCase();
     if (open && !naam.includes("@") && !NAAM_RE.test(naam)){
       $("i-status").textContent = "Kies een gebruikersnaam van 2 tot 30 tekens: letters, cijfers, punt, streepje of liggend streepje, zonder spaties."; $("i-email").focus(); return;
     }
@@ -504,7 +506,7 @@ a{color:var(--basil)}
     try {
       res = await fetch(cfg.supabaseUrl + "/functions/v1/accept-invite", { method: "POST",
         headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey },
-        body: JSON.stringify({ token: inviteToken, password, email: open ? loginEmail(naam) : undefined }) });
+        body: JSON.stringify({ token: inviteToken, password, email: open ? loginEmail(naam) : undefined, naam: open ? typed : undefined }) });
       body = await res.json().catch(() => ({}));
     } catch(err){ body = { error: "Geen verbinding. Controleer je internet en probeer het opnieuw." }; }
     if (!res || !res.ok || !body.ok){ $("i-btn").disabled = false; $("i-status").textContent = body.error || "Account maken mislukte."; return; }
@@ -567,7 +569,7 @@ a{color:var(--basil)}
     if (inviteToken) return;
     if (session){
       me = session.user;
-      $("who").textContent = "Ingelogd als " + shownName(me.email);
+      $("who").textContent = "Ingelogd als " + myName(me);
       $("view-login").hidden = true; $("app").hidden = false;
       if (!started){ started = true; startData(); }
     } else {
@@ -1069,7 +1071,7 @@ a{color:var(--basil)}
   function defaultName(){
     try { const n = localStorage.getItem("kb-naam"); if (n) return n; } catch(e){}
     const own = me && reviews.find(x => x.user_id === me.id && x.author); if (own) return own.author;
-    const local = ((me && me.email) || "").split("@")[0].split(/[._\-+]/)[0];
+    const local = myName(me).split("@")[0].split(/[._\-+]/)[0];
     return local ? local[0].toUpperCase() + local.slice(1) : "";
   }
   function openDraft(r, mine){

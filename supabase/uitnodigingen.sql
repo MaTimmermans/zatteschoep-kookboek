@@ -82,7 +82,7 @@ end $$;
 create or replace function public.invitation_info(p_token text)
 returns table (email text, invited_by text, project_title text, project_slug text, valid boolean)
 language sql stable security definer set search_path = public as $$
-  select i.email, u.email::text, e.title, e.slug, (i.accepted_at is null and i.expires_at > now())
+  select i.email, coalesce(nullif(u.raw_user_meta_data->>'naam', ''), u.email)::text, e.title, e.slug, (i.accepted_at is null and i.expires_at > now())
   from public.invitations i
   left join auth.users u on u.id = i.invited_by
   left join public.events e on e.id = i.event_id

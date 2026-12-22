@@ -1,7 +1,8 @@
 // Edge Function accept-invite: maakt een account aan voor wie een geldige uitnodiging heeft.
 // Aanmelden staat in Supabase uit; dit is de enige weg naar een nieuw account.
 // Aanroepen zonder login (verify_jwt uit): de geheime uitnodigingstoken is het bewijs.
-// Verzoek:  POST {"token": "<64 hex>", "password": "<min. 8 tekens>", "email": "<alleen bij een link zonder e-mailadres>"}
+// Verzoek:  POST {"token": "<64 hex>", "password": "<min. 8 tekens>", "email": "<alleen bij een link zonder e-mailadres>",
+//                 "naam": "<optioneel: de gebruikersnaam met hoofdletters, zoals die getoond wordt>"}
 // Antwoord: {"ok": true, "email": "...", "project_slug": "..."|null}  of  {"error": "..."}
 
 const CORS = {
@@ -43,6 +44,11 @@ export async function handle(req, admin) {
     return json({ error: "Kies een gebruikersnaam van 2 tot 30 tekens: letters, cijfers, punt, streepje of liggend streepje." }, 400);
   }
 
+  // De naam zoals die getoond wordt (Maarten), alleen als die op de gebruikersnaam (maarten) past.
+  const local = email.endsWith("@zatteschoep.invalid") ? email.slice(0, email.indexOf("@")) : "";
+  const naamIn = String(body?.naam ?? "").trim();
+  const naam = local && naamIn.toLowerCase() === local ? naamIn : local;
+
   // De uitnodiging eerst claimen, zodat twee keer tegelijk versturen geen twee accounts geeft.
   const claimedAt = new Date().toISOString();
   const { data: claimed, error: claimErr } = await admin.from("invitations")
@@ -51,7 +57,7 @@ export async function handle(req, admin) {
   if (!claimed || !claimed.length) return json({ error: "Deze uitnodiging is al gebruikt." }, 410);
 
   const { data: made, error: createErr } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true,
+    email, password, email_confirm: true, ...(naam ? { user_metadata: { naam } } : {}),
   });
   if (createErr || !made?.user) {
     await admin.from("invitations").update({ accepted_at: null }).eq("id", inv.id);

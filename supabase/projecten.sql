@@ -114,14 +114,15 @@ begin
   return 'ok';
 end $$;
 
--- Leden van een project, met e-mailadres (alleen voor leden van dat project).
+-- Leden van een project (alleen voor leden van dat project). email = de naam zoals iemand die schrijft
+-- (user_metadata.naam), en anders het e-mailadres.
 create or replace function public.project_member_list(p_event uuid)
 returns table (user_id uuid, email text, role text, is_me boolean)
 language sql stable security definer set search_path = public as $$
-  select m.user_id, u.email::text, m.role, m.user_id = auth.uid()
+  select m.user_id, coalesce(nullif(u.raw_user_meta_data->>'naam', ''), u.email)::text, m.role, m.user_id = auth.uid()
   from public.project_members m join auth.users u on u.id = m.user_id
   where m.event_id = p_event and public.is_member(p_event)
-  order by m.role = 'owner' desc, u.email;
+  order by m.role = 'owner' desc, lower(coalesce(nullif(u.raw_user_meta_data->>'naam', ''), u.email));
 $$;
 
 revoke execute on function public.share_project(uuid, text), public.project_member_list(uuid),
