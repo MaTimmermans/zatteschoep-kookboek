@@ -66,6 +66,7 @@ button:disabled{opacity:.5;cursor:default}
 .badge{display:inline-block;min-width:1.5em;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--mustard);color:#1d2618;font-size:.8rem}
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
 textarea{min-height:120px;resize:vertical}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
 label{display:grid;gap:4px;font-weight:700;font-size:.9rem}
 label small{font-weight:400;color:var(--muted)}
 .row{display:flex;gap:8px;align-items:center}
@@ -227,6 +228,7 @@ a{color:var(--basil)}
   <section id="view-menu" class="stack" hidden>
     <h2>Menu</h2>
     <p class="note">Je eigen menu voor een etentje thuis. Zet er de gerechten op die je gaat maken; tijdens het koken tik je een gerecht open en heb je meteen de ingrediënten en de bereiding. Alleen jij ziet je menu.</p>
+    <div id="menu-bar"></div>
     <form id="menu-form" class="row" autocomplete="off">
       <input id="menu-input" list="menu-recipes" placeholder="Zoek een recept" aria-label="Gerecht toevoegen aan je menu" enterkeyhint="done">
       <button class="primary" type="submit">Toevoegen</button>
@@ -338,7 +340,9 @@ a{color:var(--basil)}
   let projects = [], loadedP = false, me = null;
   let groceries = [], recipes = [], view = "boodschappen", current = null, editingId = null, loadedG = false, loadedR = false, channel = null;
   let pantry = [], loadedV = false, editingPantry = null, stockResult = null, cookMode = false;
-  let menu = [], loadedM = false, detailFrom = "recepten";
+  let menu = [], menus = [], loadedM = false, detailFrom = "recepten", detailMenu = null, currentMenu = null;
+  try { currentMenu = localStorage.getItem("kb-menu"); } catch(e){}
+  const targetMenu = () => menus.some(x => x.id === detailMenu) ? detailMenu : currentMenu;
   const openDishes = new Set();
 
   // Instellingen van dit apparaat. mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek).
@@ -492,6 +496,7 @@ a{color:var(--basil)}
       .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
       .on("postgres_changes",{event:"*",schema:"public",table:"pantry"}, loadPantry)
       .on("postgres_changes",{event:"*",schema:"public",table:"menu_items"}, loadMenu)
+      .on("postgres_changes",{event:"*",schema:"public",table:"menus"}, loadMenu)
       .on("postgres_changes",{event:"*",schema:"public",table:"recipes"}, loadRecipes)
       .on("postgres_changes",{event:"*",schema:"public",table:"events"}, loadProjects)
       .on("postgres_changes",{event:"*",schema:"public",table:"project_members"}, loadProjects)
@@ -803,7 +808,7 @@ a{color:var(--basil)}
   }
   function recipeCard(r, ...extra){
     const n = (r.ingredients||[]).length, evs = eventsOf(r);
-    return h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; detailFrom = "recepten"; show("detail"); renderDetail(); }},
+    return h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; detailFrom = "recepten"; detailMenu = null; show("detail"); renderDetail(); }},
       h("h3",{text:r.title}),
       h("div",{class:"meta"},
         extra,
@@ -923,23 +928,41 @@ a{color:var(--basil)}
     return [...seen.values()];
   }
 
-  // ---------- menu (je eigen etentje) ----------
+  // ---------- menu's (je eigen etentjes) ----------
+  // Je kunt meerdere menu's bewaren; de Menu-tab toont er één tegelijk (currentMenu, onthouden op dit apparaat).
   async function loadMenu(){
-    const { data, error } = await sb.from("menu_items").select("*").order("position").order("created_at");
+    const [a, b] = await Promise.all([
+      sb.from("menus").select("*").order("created_at"),
+      sb.from("menu_items").select("*").order("position").order("created_at")]);
+    const error = a.error || b.error;
     if (error){ $("menu-wrap").replaceChildren(h("p",{class:"err",text:"Menu laden mislukte: " + error.message})); return; }
-    menu = data; loadedM = true;
+    menus = a.data; menu = b.data; loadedM = true;
+    if (!menus.some(x => x.id === currentMenu)) setCurrentMenu(menus.length ? menus[menus.length - 1].id : null);
     if (view === "menu") renderMenu();
     if (view === "detail") renderDetail();
   }
+  function setCurrentMenu(id){
+    currentMenu = id;
+    try { if (id) localStorage.setItem("kb-menu", id); else localStorage.removeItem("kb-menu"); } catch(e){}
+  }
   const plural = (n, one, more) => n + " " + (n === 1 ? one : more);
-  async function addToMenu(r, servings){
-    const have = menu.find(m => m.recipe_id === r.id);
+  const menuTitle = id => (menus.find(x => x.id === id) || {}).title || "je menu";
+  async function newMenu(title){
+    const { data, error } = await sb.from("menus").insert({ title: title || "Mijn menu" }).select().single();
+    if (error){ fail(error); return null; }
+    menus.push(data); setCurrentMenu(data.id); return data.id;
+  }
+  async function addToMenu(r, servings, menuId){
+    menuId = menuId || currentMenu || await newMenu("Mijn menu");
+    if (!menuId) return;
+    const items = menu.filter(m => m.menu_id === menuId), have = items.find(m => m.recipe_id === r.id);
     const res = have
       ? await sb.from("menu_items").update({ servings }).eq("id", have.id)
-      : await sb.from("menu_items").insert({ recipe_id: r.id, servings, position: Math.max(0, ...menu.map(m => m.position + 1)) });
+      : await sb.from("menu_items").insert({ menu_id: menuId, recipe_id: r.id, servings, position: Math.max(0, ...items.map(m => m.position + 1)) }).select("id").single();
     if (res.error) return fail(res.error);
-    toast(have ? "Staat al op je menu; nu voor " + plural(servings, "persoon", "personen") : "“" + r.title + "” staat op je menu");
-    if (!have){ const { data } = await sb.from("menu_items").select("id").eq("recipe_id", r.id).maybeSingle(); if (data) openDishes.add(data.id); }
+    const where = menus.length > 1 ? "“" + menuTitle(menuId) + "”" : "je menu";
+    toast(have ? "Staat al op " + where + "; nu voor " + plural(servings, "persoon", "personen") : "“" + r.title + "” staat op " + where);
+    if (!have && res.data) openDishes.add(res.data.id);
     await loadMenu();
   }
   async function updateMenu(m, fields){
@@ -963,13 +986,51 @@ a{color:var(--basil)}
       h("button",{type:"button","aria-label":label+" min één",onclick:()=>set(parseInt(inp.value,10) - 1)},"−"), inp,
       h("button",{type:"button","aria-label":label+" plus één",onclick:()=>set(parseInt(inp.value,10) + 1)},"+"));
   }
+  // Kiezen, maken, hernoemen en verwijderen van menu's.
+  function menuBar(){
+    const count = id => menu.filter(m => m.menu_id === id).length;
+    const cur = menus.find(x => x.id === currentMenu);
+    return h("div",{class:"stack",style:"gap:8px"},
+      menus.length > 1
+        ? h("label",{}, "Menu", h("select",{id:"menu-select",onchange:e=>{ setCurrentMenu(e.target.value); renderMenu(); }},
+            menus.map(x => h("option",{value:x.id,selected:x.id === currentMenu}, x.title + " (" + count(x.id) + ")"))))
+        : cur ? h("h3",{text:cur.title}) : null,
+      h("div",{class:"row",style:"flex-wrap:wrap"},
+        h("button",{type:"button",onclick:async()=>{
+          const t = prompt("Naam van het nieuwe menu", "Etentje " + new Date().toLocaleDateString("nl-NL",{day:"numeric",month:"long"}));
+          if (t == null) return;
+          if (await newMenu(t.trim() || "Mijn menu")){ toast("Nieuw menu gemaakt"); await loadMenu(); $("menu-input").focus(); }
+        }},"+ Nieuw menu"),
+        cur ? h("button",{type:"button",class:"ghost",onclick:async()=>{
+          const t = prompt("Nieuwe naam voor dit menu", cur.title);
+          if (t == null || !t.trim() || t.trim() === cur.title) return;
+          cur.title = t.trim(); renderMenu();
+          const { error } = await sb.from("menus").update({ title: cur.title, updated_at: new Date().toISOString() }).eq("id", cur.id);
+          if (error){ fail(error); loadMenu(); }
+        }},"Naam wijzigen") : null,
+        cur ? h("button",{type:"button",class:"ghost danger",onclick:async()=>{
+          const n = count(cur.id);
+          if (!confirm("Menu “" + cur.title + "” verwijderen" + (n ? ", met " + plural(n, "gerecht", "gerechten") : "") + "? De recepten zelf blijven in het kookboek.")) return;
+          menus = menus.filter(x => x.id !== cur.id); menu = menu.filter(m => m.menu_id !== cur.id);
+          setCurrentMenu(menus.length ? menus[menus.length - 1].id : null); renderMenu();
+          const { error } = await sb.from("menus").delete().eq("id", cur.id);
+          if (error){ fail(error); loadMenu(); } else toast("Menu verwijderd");
+        }},"Menu verwijderen") : null));
+  }
   function renderMenu(){
     const w = $("menu-wrap"); w.replaceChildren();
     $("menu-recipes").replaceChildren(...recipes.map(r => h("option",{value:r.title})));
+    $("menu-bar").replaceChildren();
     if (!loadedM || !loadedR) return;
-    const items = menu.slice().sort((a,b) => a.position - b.position).map(m => ({ m, r: recipes.find(r => r.id === m.recipe_id) })).filter(x => x.r);
+    $("menu-bar").replaceChildren(menuBar());
+    if (!menus.length){
+      w.append(h("div",{class:"empty"},"Je hebt nog geen menu. Kies hierboven een recept om er een te beginnen, of open een recept en kies Op mijn menu."));
+      return;
+    }
+    const items = menu.filter(m => m.menu_id === currentMenu).sort((a,b) => a.position - b.position)
+      .map(m => ({ m, r: recipes.find(r => r.id === m.recipe_id) })).filter(x => x.r);
     if (!items.length){
-      w.append(h("div",{class:"empty"},"Je menu is nog leeg. Kies hierboven een recept, of open een recept en kies Op mijn menu."));
+      w.append(h("div",{class:"empty"},"Dit menu is nog leeg. Kies hierboven een recept, of open een recept en kies Op menu."));
       return;
     }
     const same = items.every(x => x.m.servings === items[0].m.servings);
@@ -998,7 +1059,7 @@ a{color:var(--basil)}
             h("ol",{}, r.steps.map(s => h("li",{text:s})))) : h("p",{class:"note",text:"Bij dit recept staat geen bereiding."}),
           r.notes ? h("p",{class:"note",style:"white-space:pre-wrap",text:r.notes}) : null,
           h("div",{class:"row",style:"flex-wrap:wrap"},
-            h("button",{type:"button",onclick:()=>{ current = r.id; detailFrom = "menu";
+            h("button",{type:"button",onclick:()=>{ current = r.id; detailFrom = "menu"; detailMenu = m.menu_id;
               portion = { id: r.id, N: m.servings, V: 0, P: 0, off: new Set(scaledLines(r, m.servings, 0, 0).filter(l => l.optional).map(l => l.key)) };
               show("detail"); renderDetail(); }},"Hele recept"),
             h("button",{type:"button",class:"ghost",disabled:i === 0,"aria-label":r.title+" omhoog",onclick:()=>moveDish(items, i, -1)},"↑"),
@@ -1006,7 +1067,7 @@ a{color:var(--basil)}
             h("button",{type:"button",class:"ghost danger",onclick:async()=>{
               menu = menu.filter(x => x.id !== m.id); renderMenu();
               const { error } = await sb.from("menu_items").delete().eq("id", m.id);
-              if (error){ fail(error); loadMenu(); } else toast("“" + r.title + "” van je menu gehaald");
+              if (error){ fail(error); loadMenu(); } else toast("“" + r.title + "” van het menu gehaald");
             }},"Van menu af"))));
       det.addEventListener("toggle", () => { if (det.open) openDishes.add(m.id); else openDishes.delete(m.id); });
       w.append(det);
@@ -1019,13 +1080,7 @@ a{color:var(--basil)}
           if (chosen.length && await addItems(chosen, r.title + " (" + m.servings + " pers.)")) n += chosen.length;
         }
         if (n) toast(n + " ingrediënten op je boodschappenlijst gezet. Tip: verreken daar met je voorraad.");
-      }},"Alles op boodschappenlijst"),
-      h("button",{type:"button",class:"ghost danger",onclick:async()=>{
-        if (!confirm("Alle " + plural(items.length, "gerecht", "gerechten") + " van je menu halen? De recepten zelf blijven in het kookboek.")) return;
-        const ids = items.map(x => x.m.id); menu = []; renderMenu();
-        const { error } = await sb.from("menu_items").delete().in("id", ids);
-        if (error){ fail(error); loadMenu(); }
-      }},"Menu leegmaken")));
+      }},"Alles op boodschappenlijst")));
   }
   $("menu-form").onsubmit = async e => {
     e.preventDefault();
@@ -1034,8 +1089,8 @@ a{color:var(--basil)}
     const r = recipes.find(x => plain(x.title) === t) || recipes.find(x => plain(x.title).includes(t));
     if (!r){ toast("Geen recept gevonden voor “" + v + "”"); return; }
     $("menu-input").value = "";
-    const last = menu.slice().sort((a,b) => b.position - a.position)[0];
-    await addToMenu(r, last ? last.servings : 2);
+    const last = menu.filter(m => m.menu_id === currentMenu).sort((a,b) => b.position - a.position)[0];
+    await addToMenu(r, last ? last.servings : 2, currentMenu);
   };
 
   // ---------- projecten ----------
@@ -1148,7 +1203,10 @@ a{color:var(--basil)}
             const label = r.title + " (" + portion.N + " pers.)";
             if (await addItems(chosen, label)) toast(chosen.length+" op je boodschappenlijst gezet, voor "+portion.N+" "+(portion.N===1?"persoon":"personen"));
           }},"Aangevinkte op boodschappenlijst") : null,
-          h("button",{type:"button",onclick:()=>addToMenu(r, portion.N)}, menu.some(m=>m.recipe_id===r.id) ? "Op je menu ✓" : "Op mijn menu")),
+          menus.length > 1 ? h("select",{"aria-label":"Kies een menu",style:"width:auto;max-width:100%",onchange:e=>{ detailMenu = e.target.value; renderDetail(); }},
+            menus.map(x => h("option",{value:x.id,selected:x.id === targetMenu()}, x.title))) : null,
+          h("button",{type:"button",onclick:()=>addToMenu(r, portion.N, targetMenu())},
+            menu.some(m => m.menu_id === targetMenu() && m.recipe_id === r.id) ? (menus.length > 1 ? "Op dit menu ✓" : "Op je menu ✓") : (menus.length > 1 ? "Op dit menu" : "Op mijn menu"))),
         picks.length ? h("p",{class:"note"}, r.servings
           ? "Het recept is voor "+r.servings+" personen; de hoeveelheden rekenen mee met het aantal hierboven, naar boven afgerond. Vink uit wat je al in huis hebt."
           : "Bij dit recept staat geen aantal personen; we gaan uit van 4. Vink uit wat je al in huis hebt.") : null),

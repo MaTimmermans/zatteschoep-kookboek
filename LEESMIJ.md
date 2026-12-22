@@ -54,7 +54,7 @@ Onder **Projecten** in de app staan je diners en feesten. Elk project heeft een 
 
 ## Menu
 
-In de tab **Menu** zet je de gerechten voor een etentje thuis: een klein privé-project zonder gasten, planning of wijn. Kies een recept bovenaan de tab, of open een recept en kies **Op mijn menu**. Tijdens het koken tik je een gerecht open en zie je meteen de ingrediënten (omgerekend naar het aantal personen) en de bereiding. Per gerecht kun je het aantal personen aanpassen, de volgorde veranderen en het als klaar markeren. **Alles op boodschappenlijst** zet de ingrediënten van alle gerechten op je lijst. Je menu is alleen van jou.
+In de tab **Menu** zet je de gerechten voor een etentje thuis: een klein privé-project zonder gasten, planning of wijn. Je kunt meerdere menu's bewaren (bijv. "Zaterdag met Sanne" en "Kerstavond"): bovenaan de tab kies je een menu, maak je een nieuw menu, wijzig je de naam of verwijder je het. Kies een recept bovenaan de tab, of open een recept, kies het menu en kies **Op dit menu** (met één menu: **Op mijn menu**). Tijdens het koken tik je een gerecht open en zie je meteen de ingrediënten (omgerekend naar het aantal personen) en de bereiding. Per gerecht kun je het aantal personen aanpassen, de volgorde veranderen en het als klaar markeren. **Alles op boodschappenlijst** zet de ingrediënten van alle gerechten van dat menu op je lijst. Je menu's zijn alleen van jou.
 
 Eén keer instellen: voer `supabase/menu.sql` uit in de **SQL Editor** (na `projecten.sql`).
 
@@ -102,7 +102,8 @@ Hoe het in de database zit:
 - `invitations`: uitnodigingen, met geheime token, verloopdatum en eventueel een project.
 - `event_checks`: de vinkjes van een project.
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.
-- `menu_items`: je menu (per gebruiker): welk recept, voor hoeveel personen, volgorde en of het klaar is.
+- `menus`: je menu's (per gebruiker), met een naam.
+- `menu_items`: per menu welk recept, voor hoeveel personen, volgorde en of het klaar is.
 - `pantry`: je voorraadkast (per gebruiker), met naam, hoeveelheid en eenheid. Een lege hoeveelheid betekent genoeg.
 
 ## Recepten laten toevoegen door Claude
