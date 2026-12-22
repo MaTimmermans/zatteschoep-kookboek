@@ -85,6 +85,12 @@ Eén keer instellen: voer `supabase/voorraad.sql` uit in de **SQL Editor** (na `
 
 Je logt in met een gebruikersnaam en wachtwoord. Het kookboek stuurt nooit mail. Supabase kent alleen inloggen met e-mail, dus achter de schermen is gebruikersnaam `piet` het account `piet@zatteschoep.invalid`. Dat adres bestaat niet (`.invalid` is daarvoor bedoeld) en de app laat overal alleen de naam zien. Inloggen kan met of zonder hoofdletters; getoond wordt de naam zoals iemand hem koos (`Piet`), bewaard in de user metadata als `naam`. Accounts met een echt e-mailadres blijven werken: daar log je in met het hele adres. Wachtwoord vergeten? Zet een nieuw wachtwoord in Supabase onder **Authentication > Users**.
 
+### Beheer: wie mag uitnodigen
+
+Nieuwe mensen uitnodigen mag standaard alleen een beheerder. De eerste beheerder is het oudste account. Een beheerder ziet in **Instellingen** het blok **Beheer** met de schakelaar **Iedereen mag nieuwe mensen uitnodigen**. Zet je die aan, dan kan iedereen met een account links maken. Zet je hem weer uit, dan blijven de links die al gemaakt zijn wel werken. Een bestaand account aan een project toevoegen (Delen) kan elk lid van dat project altijd.
+
+Nog een beheerder erbij: in Supabase, SQL Editor, `insert into public.beheerders (user_id) select id from auth.users where email = 'naam@zatteschoep.invalid';`. De database controleert de rechten zelf (`mag_uitnodigen()` in `supabase/uitnodigingen.sql`), dus een handige gebruiker kan de knop in de app niet omzeilen.
+
 ### Uitnodigen
 
 Alleen wie is uitgenodigd kan een account maken. Uitnodigen kan op twee plekken:
@@ -113,6 +119,7 @@ Hoe het in de database zit:
 - `recipe_plan`: wanneer je wat doet (D-5 tot en met het diner).
 - `events`, `event_courses`, `course_recipes`: de projecten, de gangen met wijn, en welke recepten bij welke gang horen.
 - `project_members`: wie lid is van welk project.
+- `beheerders` en `app_instellingen`: wie beheerder is, en of iedereen mag uitnodigen.
 - `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel de inlognaam (als e-mailadres), een naam (voor wie) en een project.
 - `event_checks`: de vinkjes van een project.
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.

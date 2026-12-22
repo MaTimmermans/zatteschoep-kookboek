@@ -297,8 +297,9 @@ a{color:var(--basil)}
     </form>
     <form id="invite-new" class="stack section" autocomplete="off">
       <h2>Iemand uitnodigen</h2>
-      <p class="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
-      <div class="row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
+      <p class="note" id="inv-geen" hidden></p>
+      <p class="note" id="inv-intro">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
+      <div class="row" id="inv-row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
       <div id="inv-result"></div>
       <div id="inv-list"></div>
     </form>
@@ -360,6 +361,16 @@ a{color:var(--basil)}
       </ul>
     </div>
     <p class="note">Deze instellingen gelden voor dit apparaat.</p>
+    <div class="section" id="sect-beheer" hidden>
+      <span class="eyebrow">Beheer</span>
+      <ul class="list">
+        <li class="item setting">
+          <input type="checkbox" id="pref-iedereen">
+          <label for="pref-iedereen" class="name">Iedereen mag nieuwe mensen uitnodigen
+            <span class="from">Uit: alleen beheerders maken uitnodigingslinks. Aan: iedereen met een account kan dat. Bestaande accounts aan een project toevoegen kan elk projectlid altijd. Dit geldt voor het hele kookboek, niet alleen voor dit apparaat.</span></label>
+        </li>
+      </ul>
+    </div>
     <div class="section">
       <span class="eyebrow">Account</span>
       <div class="list">
@@ -534,6 +545,29 @@ a{color:var(--basil)}
         h("button",{type:"button",onclick:async()=>{ try { await navigator.clipboard.writeText(url); toast("Link gekopieerd"); } catch(e){ input.select(); toast("Kopieer de link hierboven"); } }},"Kopieer link"),
         navigator.share ? h("button",{type:"button",onclick:()=>navigator.share({title:"Uitnodiging ZatteSchoep Kookboek",text:"Je bent uitgenodigd voor het ZatteSchoep Kookboek. Maak hier je account:",url}).catch(()=>{})},"Delen…") : null));
   }
+  // ---------- rechten: wie mag nieuwe mensen uitnodigen (zie uitnodigingen.sql, Beheer) ----------
+  let rechten = { beheerder: false, mag_uitnodigen: false, iedereen_mag_uitnodigen: false, beheerders: [] };
+  const wieBeheert = () => rechten.beheerders && rechten.beheerders.length ? rechten.beheerders.join(" of ") : "een beheerder";
+  function applyRechten(){
+    const mag = !!rechten.mag_uitnodigen;
+    $("inv-intro").hidden = !mag; $("inv-row").hidden = !mag; $("inv-geen").hidden = mag;
+    $("inv-geen").textContent = "Alleen wie is uitgenodigd kan een account maken. Wil je iemand uitnodigen? Vraag het " + wieBeheert() + ".";
+    if (!mag) $("inv-result").replaceChildren();
+    $("sect-beheer").hidden = !rechten.beheerder;
+    $("pref-iedereen").checked = !!rechten.iedereen_mag_uitnodigen;
+  }
+  async function loadRechten(){
+    const { data, error } = await sb.rpc("mijn_rechten");
+    if (!error && data) rechten = data;
+    applyRechten();
+  }
+  $("pref-iedereen").onchange = async e => {
+    const aan = e.target.checked; e.target.disabled = true;
+    const { data, error } = await sb.rpc("zet_iedereen_mag_uitnodigen", { p_aan: aan });
+    e.target.disabled = false;
+    if (error){ toast("Niet opgeslagen: " + error.message); } else { rechten = data; toast(aan ? "Iedereen mag nu uitnodigen" : "Alleen beheerders mogen nu uitnodigen"); }
+    applyRechten();
+  };
   async function loadInvites(){
     const { data, error } = await sb.from("invitations").select("id, email, note, token, expires_at, events(title)").is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
     const box = $("inv-list"); box.replaceChildren();
@@ -610,7 +644,7 @@ a{color:var(--basil)}
     if (cookMode && view === "recepten") renderRecipes();
   }
   function startData(){
-    loadGroceries(); loadRecipes(); loadProjects(); loadInvites(); loadPantry(); loadMenu(); loadReviews();
+    loadGroceries(); loadRecipes(); loadProjects(); loadRechten(); loadInvites(); loadPantry(); loadMenu(); loadReviews();
     channel = sb.channel("zatteschoep-kookboek")
       .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
       .on("postgres_changes",{event:"*",schema:"public",table:"pantry"}, loadPantry)
@@ -666,7 +700,7 @@ a{color:var(--basil)}
   $("settings-btn").onclick = () => {
     if (view === "instellingen") return backFromSettings();
     settingsFrom = TABS.includes(tabOf(view)) ? tabOf(view) : "boodschappen";
-    renderSettings();
+    renderSettings(); loadRechten();
     show("instellingen");
   };
   $("settings-back").onclick = backFromSettings;

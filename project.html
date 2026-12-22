@@ -794,12 +794,13 @@ async function onEditClick(b){
 }
 
 /* ---------- delen ---------- */
-let MEMBERS=null, INVITES=[], LASTLINK=null;
+let MEMBERS=null, INVITES=[], LASTLINK=null, RECHTEN={mag_uitnodigen:false,beheerders:[]};
 async function loadMembers(){
-  const [m,i]=await Promise.all([
+  const [m,i,r]=await Promise.all([
     sb.rpc("project_member_list",{p_event:EV.id}),
-    sb.from("invitations").select("id,email,token,expires_at").eq("event_id",EV.id).is("accepted_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false})]);
-  MEMBERS=m.error?{error:m.error.message}:m.data; INVITES=i.error?[]:i.data;
+    sb.from("invitations").select("id,email,token,expires_at").eq("event_id",EV.id).is("accepted_at",null).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}),
+    sb.rpc("mijn_rechten")]);
+  MEMBERS=m.error?{error:m.error.message}:m.data; INVITES=i.error?[]:i.data; if(!r.error&&r.data) RECHTEN=r.data;
   if(location.hash==="#share") route();
 }
 const inviteLink=t=>new URL("./",location.href).href+"#uitnodiging="+t;
@@ -823,7 +824,7 @@ function vShare(){
   </section>
   <section><h2>Iemand toevoegen</h2>
     <form class="form" data-act="share"><label>Gebruikersnaam <span class="inline"><input name="email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required autocomplete="off" placeholder="naam"><button class="btn">Toevoegen</button></span></label></form>
-    <p class="muted" style="margin:0;font-size:.88rem">Heeft diegene al een account, dan staat het project meteen in diens lijst. Zo niet, dan krijg je een uitnodigingslink om zelf door te sturen: daarmee maakt diegene een account met deze gebruikersnaam. Alleen wie is uitgenodigd kan een account maken. Logt iemand nog in met een e-mailadres, vul dan dat adres in.</p>
+    <p class="muted" style="margin:0;font-size:.88rem">Heeft diegene al een account, dan staat het project meteen in diens lijst. ${RECHTEN.mag_uitnodigen?"Zo niet, dan krijg je een uitnodigingslink om zelf door te sturen: daarmee maakt diegene een account met deze gebruikersnaam.":`Heeft diegene nog geen account? Nieuwe mensen uitnodigen kan alleen ${esc(RECHTEN.beheerders&&RECHTEN.beheerders.length?RECHTEN.beheerders.join(" of "):"een beheerder")}.`} Logt iemand nog in met een e-mailadres, vul dan dat adres in.</p>
     ${LASTLINK?linkBox(LASTLINK.email,LASTLINK.token):""}
   </section>
   ${INVITES.length?`<section><h2>Uitgenodigd, nog geen account</h2><ul class="list">${INVITES.map(i=>`<li><span>${esc(shownName(i.email))} <span class="muted">· geldig tot ${new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})}</span></span><span class="inline" style="flex:none"><button type="button" class="btn2" data-act="showlink" data-email="${esc(i.email)}" data-token="${esc(i.token)}">Link</button><button type="button" class="btn2 danger" data-act="revoke" data-id="${i.id}">Intrekken</button></span></li>`).join("")}</ul></section>`:""}`;
