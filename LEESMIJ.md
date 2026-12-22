@@ -84,10 +84,10 @@ Eén keer instellen: voer `supabase/voorraad.sql` uit in de **SQL Editor** (na `
 ### Uitnodigen
 
 Alleen wie is uitgenodigd kan een account maken. Uitnodigen kan op twee plekken:
-- in de app onder **Projecten > Iemand uitnodigen**, voor het kookboek zelf;
-- op een projectpagina onder **Delen**: dan komt de nieuwe gebruiker meteen in dat project.
+- in de app onder **Projecten > Iemand uitnodigen**, voor het kookboek zelf. Je hoeft geen e-mailadres op te geven: je klikt op **Maak link**, eventueel met een naam erbij zodat je weet voor wie de link is. Wie de link opent, vult zelf een e-mailadres in; daarmee logt diegene voortaan in;
+- op een projectpagina onder **Delen**, op e-mailadres: heeft dat adres al een account, dan wordt diegene meteen lid. Zo niet, dan krijg je een link voor precies dat adres, en komt de nieuwe gebruiker meteen in het project.
 
-Je krijgt een persoonlijke link (`…/#uitnodiging=…`) die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Supabase stuurt dus geen mail. Wie de link opent, ziet het uitgenodigde e-mailadres, kiest een wachtwoord en is daarna meteen ingelogd. Een link werkt 14 dagen en maar één keer. Openstaande uitnodigingen kun je weer intrekken.
+Je krijgt een persoonlijke link (`…/#uitnodiging=…`) die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Supabase stuurt dus geen mail. Wie de link opent, vult het e-mailadres in (of ziet het uitgenodigde adres), kiest een wachtwoord en is daarna meteen ingelogd. Een link werkt 14 dagen en maar één keer. Openstaande uitnodigingen kun je weer intrekken.
 
 Het account wordt gemaakt door de Edge Function `accept-invite` (`supabase/functions/accept-invite/index.ts`). Die controleert de uitnodiging en maakt het account met de geheime service-sleutel van Supabase. Die sleutel staat alleen in Supabase, niet op de website. De functie staat op "Verify JWT" uit, want wie de link opent heeft nog geen account. De geheime link is het bewijs.
 
@@ -109,7 +109,7 @@ Hoe het in de database zit:
 - `recipe_plan`: wanneer je wat doet (D-5 tot en met het diner).
 - `events`, `event_courses`, `course_recipes`: de projecten, de gangen met wijn, en welke recepten bij welke gang horen.
 - `project_members`: wie lid is van welk project.
-- `invitations`: uitnodigingen, met geheime token, verloopdatum en eventueel een project.
+- `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel een e-mailadres, een naam (voor wie) en een project.
 - `event_checks`: de vinkjes van een project.
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.
 - `menus`: je menu's (per gebruiker), met een naam.

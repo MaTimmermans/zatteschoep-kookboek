@@ -1,7 +1,7 @@
 // Edge Function accept-invite: maakt een account aan voor wie een geldige uitnodiging heeft.
 // Aanmelden staat in Supabase uit; dit is de enige weg naar een nieuw account.
 // Aanroepen zonder login (verify_jwt uit): de geheime uitnodigingstoken is het bewijs.
-// Verzoek:  POST {"token": "<64 hex>", "password": "<min. 8 tekens>"}
+// Verzoek:  POST {"token": "<64 hex>", "password": "<min. 8 tekens>", "email": "<alleen bij een link zonder e-mailadres>"}
 // Antwoord: {"ok": true, "email": "...", "project_slug": "..."|null}  of  {"error": "..."}
 
 const CORS = {
@@ -32,6 +32,13 @@ export async function handle(req, admin) {
     return json({ error: "Deze uitnodiging is verlopen of al gebruikt. Vraag om een nieuwe." }, 410);
   }
 
+  // Een link zonder e-mailadres: de uitgenodigde vult het zelf in. Anders geldt het uitgenodigde adres.
+  const openLink = !inv.email;
+  const email = openLink ? String(body?.email ?? "").trim().toLowerCase() : inv.email;
+  if (openLink && (email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) {
+    return json({ error: "Vul een geldig e-mailadres in." }, 400);
+  }
+
   // De uitnodiging eerst claimen, zodat twee keer tegelijk versturen geen twee accounts geeft.
   const claimedAt = new Date().toISOString();
   const { data: claimed, error: claimErr } = await admin.from("invitations")
@@ -40,24 +47,26 @@ export async function handle(req, admin) {
   if (!claimed || !claimed.length) return json({ error: "Deze uitnodiging is al gebruikt." }, 410);
 
   const { data: made, error: createErr } = await admin.auth.admin.createUser({
-    email: inv.email, password, email_confirm: true,
+    email, password, email_confirm: true,
   });
   if (createErr || !made?.user) {
     await admin.from("invitations").update({ accepted_at: null }).eq("id", inv.id);
     const msg = createErr?.message || "";
     if (/already|registered|exists/i.test(msg)) {
-      return json({ error: "Er is al een account met dit e-mailadres. Log in met je wachtwoord." }, 409);
+      return json({ error: openLink
+        ? "Er is al een account met dit e-mailadres. Log in met je wachtwoord, of kies een ander adres."
+        : "Er is al een account met dit e-mailadres. Log in met je wachtwoord." }, 409);
     }
     if (/password/i.test(msg)) return json({ error: "Dit wachtwoord wordt niet geaccepteerd: " + msg }, 400);
     return json({ error: "Account maken mislukte. Probeer het later opnieuw." }, 500);
   }
 
-  await admin.from("invitations").update({ accepted_by: made.user.id }).eq("id", inv.id);
+  await admin.from("invitations").update({ accepted_by: made.user.id, email }).eq("id", inv.id);
   if (inv.event_id) {
     await admin.from("project_members")
       .upsert({ event_id: inv.event_id, user_id: made.user.id, role: "member" }, { onConflict: "event_id,user_id", ignoreDuplicates: true });
   }
-  return json({ ok: true, email: inv.email, project_slug: inv.events?.slug ?? null });
+  return json({ ok: true, email, project_slug: inv.events?.slug ?? null });
 }
 
 if (typeof Deno !== "undefined") {

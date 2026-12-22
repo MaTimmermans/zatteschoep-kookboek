@@ -2,17 +2,19 @@
 -- Voer dit uit NA projecten.sql. Je kunt het veilig opnieuw draaien.
 --
 -- Hoe het werkt:
---   1. Een bestaande gebruiker nodigt iemand uit op e-mailadres (in het kookboek, of bij Delen van een project).
---      Heeft dat adres al een account, dan wordt diegene meteen lid van het project.
---      Zo niet, dan maakt invite() een uitnodiging met een geheime link die je zelf doorstuurt (WhatsApp, mail, ...).
+--   1a. In het kookboek maakt invite_link() een uitnodiging zonder e-mailadres: een geheime link die je zelf
+--       doorstuurt (WhatsApp, mail, ...). Wie de link opent, vult zelf het e-mailadres in.
+--   1b. Bij Delen van een project nodig je iemand uit op e-mailadres met invite(). Heeft dat adres al een account,
+--       dan wordt diegene meteen lid van het project. Zo niet, dan krijg je een link voor precies dat adres.
 --   2. Wie de link opent, kiest een wachtwoord. De Edge Function accept-invite maakt dan het account
---      (alleen voor het uitgenodigde e-mailadres) en zet diegene in het project.
+--      (voor het uitgenodigde adres, of het adres dat diegene zelf invulde) en zet diegene eventueel in het project.
 --   3. In Supabase staat "Allow new users to sign up" UIT, zodat er geen andere weg is om een account te maken.
 
 create table if not exists public.invitations (
   id          uuid primary key default gen_random_uuid(),
   token       text not null unique default (replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')),
-  email       text not null,
+  email       text,          -- leeg: de uitgenodigde vult het zelf in (wordt bij accepteren ingevuld)
+  note        text,          -- optioneel: voor wie de link is, alleen zichtbaar voor wie uitnodigde
   event_id    uuid references public.events(id) on delete cascade,  -- optioneel: meteen lid van dit project
   invited_by  uuid not null default auth.uid() references auth.users(id) on delete cascade,
   created_at  timestamptz not null default now(),
@@ -20,6 +22,8 @@ create table if not exists public.invitations (
   accepted_at timestamptz,
   accepted_by uuid references auth.users(id) on delete set null
 );
+alter table public.invitations alter column email drop not null;
+alter table public.invitations add column if not exists note text;
 create index if not exists invitations_by_idx on public.invitations (invited_by) where accepted_at is null;
 
 alter table public.invitations enable row level security;
@@ -62,7 +66,19 @@ begin
   return jsonb_build_object('status', 'invited', 'token', v_inv.token, 'expires_at', v_inv.expires_at);
 end $$;
 
+-- Een uitnodigingslink zonder e-mailadres, voor het kookboek zelf. Elke link werkt één keer.
+-- Geeft {status: 'invited', token, expires_at}.
+create or replace function public.invite_link(p_note text default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare v_note text := nullif(left(btrim(coalesce(p_note, '')), 80), ''); v_inv public.invitations;
+begin
+  if auth.uid() is null then raise exception 'Log eerst in.'; end if;
+  insert into public.invitations (email, note, invited_by) values (null, v_note, auth.uid()) returning * into v_inv;
+  return jsonb_build_object('status', 'invited', 'token', v_inv.token, 'expires_at', v_inv.expires_at);
+end $$;
+
 -- Wat de uitnodigingspagina laat zien, voor wie nog niet is ingelogd. Zonder de geheime token zie je niets.
+-- email is leeg bij een link zonder e-mailadres: dan vult de uitgenodigde het zelf in.
 create or replace function public.invitation_info(p_token text)
 returns table (email text, invited_by text, project_title text, project_slug text, valid boolean)
 language sql stable security definer set search_path = public as $$
@@ -73,11 +89,11 @@ language sql stable security definer set search_path = public as $$
   where i.token = p_token;
 $$;
 
-revoke execute on function public.invite(text, uuid), public.invitation_info(text) from public;
-grant execute on function public.invite(text, uuid) to authenticated;
+revoke execute on function public.invite(text, uuid), public.invite_link(text), public.invitation_info(text) from public;
+grant execute on function public.invite(text, uuid), public.invite_link(text) to authenticated;
 grant execute on function public.invitation_info(text) to anon, authenticated;
 
 -- De Edge Function accept-invite werkt met de service-sleutel. Nieuwere projecten geven die rol niet vanzelf rechten op nieuwe tabellen.
-grant select, update on public.invitations to service_role;
+grant select, update on public.invitations to service_role;  -- update: accepted_at, accepted_by en email
 grant select on public.events to service_role;
 grant select, insert on public.project_members to service_role;

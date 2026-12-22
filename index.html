@@ -185,7 +185,7 @@ a{color:var(--basil)}
   <h1>Welkom bij het ZatteSchoep Kookboek</h1>
   <p class="note" id="i-intro">Uitnodiging controleren…</p>
   <form id="invite-form" class="stack" hidden>
-    <label>E-mailadres <input id="i-email" type="email" autocomplete="username" readonly></label>
+    <label>E-mailadres <small id="i-email-hint" hidden>hiermee log je voortaan in</small><input id="i-email" type="email" autocomplete="username" maxlength="254" readonly></label>
     <label>Kies een wachtwoord <small>minstens 8 tekens</small><input id="i-pass" type="password" autocomplete="new-password" minlength="8" maxlength="72" required></label>
     <button class="primary" type="submit" id="i-btn">Account maken</button>
   </form>
@@ -297,8 +297,8 @@ a{color:var(--basil)}
     </form>
     <form id="invite-new" class="stack section" autocomplete="off">
       <h2>Iemand uitnodigen</h2>
-      <p class="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
-      <div class="row"><input id="inv-email" type="email" required placeholder="naam@voorbeeld.nl" aria-label="E-mailadres om uit te nodigen"><button class="primary" type="submit" id="inv-btn">Uitnodigen</button></div>
+      <p class="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, vult zelf een e-mailadres en wachtwoord in. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
+      <div class="row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
       <div id="inv-result"></div>
       <div id="inv-list"></div>
     </form>
@@ -480,9 +480,10 @@ a{color:var(--basil)}
     if (error || !info){ $("i-intro").textContent = "Deze uitnodiging bestaat niet. Controleer of je de hele link hebt gekopieerd."; return; }
     if (!info.valid){ $("i-intro").textContent = "Deze uitnodiging is verlopen of al gebruikt. Vraag " + (info.invited_by || "degene die je uitnodigde") + " om een nieuwe link."; return; }
     inviteInfo = info;
-    $("i-intro").textContent = (info.invited_by || "Iemand") + " nodigt je uit" + (info.project_title ? " voor “" + info.project_title + "”" : "") + ". Kies een wachtwoord om je account te maken.";
-    $("i-email").value = info.email;
-    $("invite-form").hidden = false; $("i-pass").focus();
+    const open = !info.email;
+    $("i-intro").textContent = (info.invited_by || "Iemand") + " nodigt je uit" + (info.project_title ? " voor “" + info.project_title + "”" : "") + "." + (open ? " Vul je e-mailadres in en kies een wachtwoord om je account te maken." : " Kies een wachtwoord om je account te maken.");
+    $("i-email").value = info.email || ""; $("i-email").readOnly = !open; $("i-email").required = open; $("i-email-hint").hidden = !open;
+    $("invite-form").hidden = false; (open ? $("i-email") : $("i-pass")).focus();
   }
   $("invite-form").onsubmit = async e => {
     e.preventDefault();
@@ -492,7 +493,7 @@ a{color:var(--basil)}
     try {
       res = await fetch(cfg.supabaseUrl + "/functions/v1/accept-invite", { method: "POST",
         headers: { "Content-Type": "application/json", apikey: cfg.supabaseAnonKey },
-        body: JSON.stringify({ token: inviteToken, password }) });
+        body: JSON.stringify({ token: inviteToken, password, email: inviteInfo && !inviteInfo.email ? $("i-email").value.trim() : undefined }) });
       body = await res.json().catch(() => ({}));
     } catch(err){ body = { error: "Geen verbinding. Controleer je internet en probeer het opnieuw." }; }
     if (!res || !res.ok || !body.ok){ $("i-btn").disabled = false; $("i-status").textContent = body.error || "Account maken mislukte."; return; }
@@ -512,39 +513,38 @@ a{color:var(--basil)}
 
   // ---------- iemand uitnodigen ----------
   const inviteLink = token => new URL("./", location.href).href + "#uitnodiging=" + token;
-  function linkBox(email, token){
+  function linkBox(who, token){
     const url = inviteLink(token), input = h("input",{value:url,readonly:true,"aria-label":"Uitnodigingslink",onfocus:e=>e.target.select()});
     return h("div",{class:"linkbox"},
-      h("span",{class:"note",text:"Stuur deze link naar "+email+". Hij werkt 14 dagen en maar één keer."}), input,
+      h("span",{class:"note",text:"Stuur deze link "+(who ? "naar "+who : "door")+". Hij werkt 14 dagen en maar één keer."}), input,
       h("div",{class:"row"},
         h("button",{type:"button",onclick:async()=>{ try { await navigator.clipboard.writeText(url); toast("Link gekopieerd"); } catch(e){ input.select(); toast("Kopieer de link hierboven"); } }},"Kopieer link"),
         navigator.share ? h("button",{type:"button",onclick:()=>navigator.share({title:"Uitnodiging ZatteSchoep Kookboek",text:"Je bent uitgenodigd voor het ZatteSchoep Kookboek. Maak hier je account:",url}).catch(()=>{})},"Delen…") : null));
   }
   async function loadInvites(){
-    const { data, error } = await sb.from("invitations").select("id, email, token, expires_at, events(title)").is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
+    const { data, error } = await sb.from("invitations").select("id, email, note, token, expires_at, events(title)").is("accepted_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false });
     const box = $("inv-list"); box.replaceChildren();
     if (error || !data.length) return;
     box.append(h("span",{class:"eyebrow",text:"Openstaande uitnodigingen"}),
-      h("ul",{class:"list"}, data.map(i => h("li",{class:"item"},
-        h("span",{class:"name"}, i.email, h("span",{class:"from",text:(i.events ? "voor "+i.events.title+" · " : "")+"geldig tot "+new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})})),
-        h("button",{type:"button",class:"ghost x",onclick:()=>{ $("inv-result").replaceChildren(linkBox(i.email, i.token)); }},"Link"),
-        h("button",{type:"button",class:"ghost x danger","aria-label":"Uitnodiging voor "+i.email+" intrekken",onclick:async()=>{
+      h("ul",{class:"list"}, data.map(i => { const who = i.email || i.note || ""; return h("li",{class:"item"},
+        h("span",{class:"name"}, who || "Link zonder naam", h("span",{class:"from",text:(i.events ? "voor "+i.events.title+" · " : "")+"geldig tot "+new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})})),
+        h("button",{type:"button",class:"ghost x",onclick:()=>{ $("inv-result").replaceChildren(linkBox(who, i.token)); }},"Link"),
+        h("button",{type:"button",class:"ghost x danger","aria-label":"Uitnodiging "+(who ? "voor "+who+" " : "")+"intrekken",onclick:async()=>{
           const { error } = await sb.from("invitations").delete().eq("id", i.id);
           if (error) return fail(error);
           $("inv-result").replaceChildren(); toast("Uitnodiging ingetrokken"); loadInvites();
-        }},"Intrekken")))));
+        }},"Intrekken")); })));
   }
   $("invite-new").onsubmit = async e => {
     e.preventDefault();
-    const email = $("inv-email").value.trim(); if (!email) return;
+    const note = $("inv-note").value.trim();
     $("inv-btn").disabled = true;
-    const { data, error } = await sb.rpc("invite", { p_email: email });
+    const { data, error } = await sb.rpc("invite_link", { p_note: note || null });
     $("inv-btn").disabled = false;
     const out = $("inv-result"); out.replaceChildren();
     if (error){ out.append(h("p",{class:"note err",text:error.message})); return; }
-    if (data.status === "exists"){ out.append(h("p",{class:"note",text:email+" heeft al een account. Deel een project met diegene via Delen op de projectpagina."})); return; }
-    $("inv-email").value = "";
-    out.append(linkBox(email.toLowerCase(), data.token)); loadInvites();
+    $("inv-note").value = "";
+    out.append(linkBox(note, data.token)); loadInvites();
   };
   $("logout").onclick = () => sb.auth.signOut();
 
