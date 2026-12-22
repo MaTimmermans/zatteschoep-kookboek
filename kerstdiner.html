@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kerstdiner</title>
+<!-- Het kerstdiner is nu een project. Oude links en bladwijzers komen hier uit en gaan door naar de projectpagina. -->
+<script>
+  var ev = new URLSearchParams(location.search).get("event") || "kerstdiner";
+  location.replace("project.html?event=" + encodeURIComponent(ev) + location.hash);
+</script>
+</head>
+<body>
+<p>Het kerstdiner staat nu bij je projecten: <a href="project.html?event=kerstdiner">open het kerstdiner</a>.</p>
+</body>
+</html>
