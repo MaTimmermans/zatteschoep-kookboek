@@ -186,7 +186,7 @@ a{color:var(--basil)}
       <button class="primary" id="new-recipe">Nieuw</button>
     </div>
     <form id="ing-form" class="stack" style="gap:8px" autocomplete="off">
-      <label for="ing-input">Met ingrediënten <small>voeg er één of meer toe; je ziet alleen recepten met al deze ingrediënten</small></label>
+      <label for="ing-input">Met ingrediënten <small>voeg er één of meer toe; recepten met al deze ingrediënten staan bovenaan, daaronder die met de meeste ervan</small></label>
       <div class="row">
         <input id="ing-input" list="ing-list" placeholder="Bijv. kip" enterkeyhint="done">
         <button type="submit">Toevoegen</button>
@@ -655,9 +655,14 @@ a{color:var(--basil)}
     const hay = plain([r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" "));
     const terms = q.split(",").map(t => t.trim()).filter(Boolean);
     if (!terms.every(t => hay.includes(plain(t)) || Voorraad.findIngredient(t, ingNames(r)))) return null;
-    const hits = [];
-    for (const t of ingFilter){ const n = Voorraad.findIngredient(t, ingNames(r)); if (!n) return null; hits.push(n.replace(/\s*\([^)]*\)/g, "").split(",")[0]); }
-    return hits;
+    // Ingrediëntenfilter: niet alles hoeft erin te zitten; hoe meer, hoe hoger in de lijst.
+    const hits = [], missing = [];
+    for (const t of ingFilter){
+      const n = Voorraad.findIngredient(t, ingNames(r));
+      if (n) hits.push(n.replace(/\s*\([^)]*\)/g, "").split(",")[0]); else missing.push(t);
+    }
+    if (ingFilter.length && !hits.length) return null;
+    return { hits, missing };
   }
   function renderIngFilter(){
     const box = $("ing-chips");
@@ -687,20 +692,28 @@ a{color:var(--basil)}
       list.append(h("div",{class:"empty"},"Nog geen recepten. Kies Nieuw om er zelf een in te vullen, of vraag Claude op je computer om er een te zoeken."));
       return;
     }
-    const shown = recipes.map(r => ({ r, hits: recipeHits(r, q) })).filter(x => x.hits);
-    const what = [q ? "“" + q + "”" : "", ingFilter.length ? "met " + ingFilter.join(" en ") : ""].filter(Boolean).join(" ");
-    if (q || ingFilter.length) $("recipe-count").textContent = shown.length + (shown.length === 1 ? " recept" : " recepten") + " " + what + ".";
-    if (!shown.length){
-      list.append(h("div",{class:"empty"}, "Geen recept gevonden " + what + ".",
-        ingFilter.length > 1 ? " Haal een ingrediënt weg om meer recepten te zien." : ""));
-      return;
-    }
-    for (const { r, hits } of shown){
+    // Volgorde: eerst recepten met alle gekozen ingrediënten, dan die met de meeste ervan; daarbinnen op naam.
+    const shown = recipes.map(r => ({ r, m: recipeHits(r, q) })).filter(x => x.m)
+      .sort((a,b) => b.m.hits.length - a.m.hits.length || a.r.title.localeCompare(b.r.title, "nl"));
+    const F = ingFilter.length, full = shown.filter(x => x.m.hits.length === F).length;
+    const what = [q ? "“" + q + "”" : "", F ? "met " + ingFilter.join(F > 1 ? ", " : "").replace(/, ([^,]*)$/, " en $1") : ""].filter(Boolean).join(" ");
+    if (q || F) $("recipe-count").textContent = F > 1
+      ? full + (full === 1 ? " recept" : " recepten") + " " + what + (shown.length > full ? ", en " + (shown.length - full) + " met een deel ervan." : ".")
+      : shown.length + (shown.length === 1 ? " recept" : " recepten") + " " + what + ".";
+    if (!shown.length){ list.append(h("div",{class:"empty"}, "Geen recept gevonden " + what + ".")); return; }
+    let group = null;
+    for (const { r, m } of shown){
+      // Bij meer ingrediënten een kopje per aantal: "Alle 3", "2 van de 3", ...
+      if (F > 1 && m.hits.length !== group){
+        group = m.hits.length;
+        list.append(h("span",{class:"eyebrow",style:"margin-top:"+(group === F ? "0" : "10px"),text: group === F ? "Met alle " + F + " ingrediënten" : group + " van de " + F + " ingrediënten"}));
+      }
       const n = (r.ingredients||[]).length, evs = eventsOf(r);
       list.append(h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; show("detail"); renderDetail(); }},
         h("h3",{text:r.title}),
         h("div",{class:"meta"},
-          hits.length ? h("span",{class:"hit",text:"met "+[...new Set(hits.map(x=>x.toLowerCase()))].join(", ")}) : null,
+          m.hits.length ? h("span",{class:"hit",text:"met "+[...new Set(m.hits.map(x=>x.toLowerCase()))].join(", ")}) : null,
+          m.missing.length ? h("span",{text:"zonder "+m.missing.join(", ")}) : null,
           r.minutes ? h("span",{text:r.minutes+" min"}) : null,
           r.servings ? h("span",{text:r.servings+" pers."}) : null,
           h("span",{text:n+" ingrediënten"}),
