@@ -190,6 +190,7 @@ a{color:var(--basil)}
       <input id="search" type="search" placeholder="Zoek op naam of ingrediënt" aria-label="Zoek in recepten">
       <button class="primary" id="new-recipe">Nieuw</button>
     </div>
+    <button type="button" id="cook-btn" aria-pressed="false">Wat kan ik maken met mijn voorraad?</button>
     <form id="ing-form" class="stack" style="gap:8px" autocomplete="off">
       <label for="ing-input">Met ingrediënten <small>voeg er één of meer toe; recepten met al deze ingrediënten staan bovenaan, daaronder die met de meeste ervan</small></label>
       <div class="row">
@@ -288,7 +289,7 @@ a{color:var(--basil)}
 
   let projects = [], loadedP = false, me = null;
   let groceries = [], recipes = [], view = "boodschappen", current = null, editingId = null, loadedG = false, loadedR = false, channel = null;
-  let pantry = [], loadedV = false, editingPantry = null, stockResult = null;
+  let pantry = [], loadedV = false, editingPantry = null, stockResult = null, cookMode = false;
 
   function toast(msg){
     const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -428,6 +429,7 @@ a{color:var(--basil)}
     pantry = data; loadedV = true;
     if (!editingPantry) renderPantry();   // niet midden in het wijzigen van een regel opnieuw tekenen
     renderStock();
+    if (cookMode && view === "recepten") renderRecipes();
   }
   function startData(){
     loadGroceries(); loadRecipes(); loadProjects(); loadInvites(); loadPantry();
@@ -570,7 +572,8 @@ a{color:var(--basil)}
     if (!loadedV) return;
     if (!pantry.length){ w.append(h("div",{class:"empty"},"Je voorraadkast is nog leeg. Typ hierboven wat je in huis hebt, één ding tegelijk.")); return; }
     const sorted = pantry.slice().sort((a,b)=>a.name.localeCompare(b.name,"nl"));
-    w.append(h("div",{class:"stack",style:"gap:8px"}, h("span",{class:"eyebrow",text:"In huis ("+pantry.length+")"}), h("ul",{class:"list"}, sorted.map(pantryRow))));
+    w.append(h("div",{class:"stack",style:"gap:8px"}, h("span",{class:"eyebrow",text:"In huis ("+pantry.length+")"}), h("ul",{class:"list"}, sorted.map(pantryRow)),
+      h("div",{}, h("button",{class:"primary",type:"button",onclick:()=>startCook()},"Wat kan ik hiermee maken?"))));
   }
   const pantryAmount = p => p.qty == null ? "genoeg" : Voorraad.fmtAmount(+p.qty, p.unit);
   function pantryRow(p){
@@ -656,10 +659,13 @@ a{color:var(--basil)}
     }
     return r._ing;
   }
-  function recipeHits(r, q){
+  function searchMatch(r, q){
     const hay = plain([r.title, ...(r.tags||[]), ...(r.ingredients||[])].join(" "));
     const terms = q.split(",").map(t => t.trim()).filter(Boolean);
-    if (!terms.every(t => hay.includes(plain(t)) || Voorraad.findIngredient(t, ingNames(r)))) return null;
+    return terms.every(t => hay.includes(plain(t)) || Voorraad.findIngredient(t, ingNames(r)));
+  }
+  function recipeHits(r, q){
+    if (!searchMatch(r, q)) return null;
     // Ingrediëntenfilter: niet alles hoeft erin te zitten; hoe meer, hoe hoger in de lijst.
     const hits = [], missing = [];
     for (const t of ingFilter){
@@ -691,12 +697,16 @@ a{color:var(--basil)}
     const list = $("recipe-list"); list.replaceChildren();
     renderIngFilter();
     $("recipe-count").textContent = "";
+    $("cook-btn").setAttribute("aria-pressed", cookMode);
+    $("cook-btn").textContent = cookMode ? "← Terug naar alle recepten" : "Wat kan ik maken met mijn voorraad?";
+    $("ing-form").hidden = cookMode;
     if (!loadedR) return;
     const q = $("search").value.trim();
     if (!recipes.length){
       list.append(h("div",{class:"empty"},"Nog geen recepten. Kies Nieuw om er zelf een in te vullen, of vraag Claude op je computer om er een te zoeken."));
       return;
     }
+    if (cookMode) return renderCook(list, q);
     // Volgorde: eerst recepten met alle gekozen ingrediënten, dan die met de meeste ervan; daarbinnen op naam.
     const shown = recipes.map(r => ({ r, m: recipeHits(r, q) })).filter(x => x.m)
       .sort((a,b) => b.m.hits.length - a.m.hits.length || a.r.title.localeCompare(b.r.title, "nl"));
@@ -713,20 +723,67 @@ a{color:var(--basil)}
         group = m.hits.length;
         list.append(h("span",{class:"eyebrow",style:"margin-top:"+(group === F ? "0" : "10px"),text: group === F ? "Met alle " + F + " ingrediënten" : group + " van de " + F + " ingrediënten"}));
       }
-      const n = (r.ingredients||[]).length, evs = eventsOf(r);
-      list.append(h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; show("detail"); renderDetail(); }},
-        h("h3",{text:r.title}),
-        h("div",{class:"meta"},
-          m.hits.length ? h("span",{class:"hit",text:"met "+[...new Set(m.hits.map(x=>x.toLowerCase()))].join(", ")}) : null,
-          m.missing.length ? h("span",{text:"zonder "+m.missing.join(", ")}) : null,
-          r.minutes ? h("span",{text:r.minutes+" min"}) : null,
-          r.servings ? h("span",{text:r.servings+" pers."}) : null,
-          h("span",{text:n+" ingrediënten"}),
-          evs.length ? h("span",{text:"in "+evs.map(e=>e.title).join(", ")}) : null,
-          (r.tags||[]).map(t=>h("span",{class:"tag",text:t})))));
+      list.append(recipeCard(r,
+        m.hits.length ? h("span",{class:"hit",text:"met "+[...new Set(m.hits.map(x=>x.toLowerCase()))].join(", ")}) : null,
+        m.missing.length ? h("span",{text:"zonder "+m.missing.join(", ")}) : null));
     }
   }
+  function recipeCard(r, ...extra){
+    const n = (r.ingredients||[]).length, evs = eventsOf(r);
+    return h("button",{class:"card",type:"button",onclick:()=>{ current = r.id; show("detail"); renderDetail(); }},
+      h("h3",{text:r.title}),
+      h("div",{class:"meta"},
+        extra,
+        r.minutes ? h("span",{text:r.minutes+" min"}) : null,
+        r.servings ? h("span",{text:r.servings+" pers."}) : null,
+        h("span",{text:n+" ingrediënten"}),
+        evs.length ? h("span",{text:"in "+evs.map(e=>e.title).join(", ")}) : null,
+        (r.tags||[]).map(t=>h("span",{class:"tag",text:t}))));
+  }
   $("search").oninput = renderRecipes;
+
+  // ---------- wat kan ik maken met mijn voorraad ----------
+  // Telt per recept de ingrediënten die je echt moet hebben: niet optioneel, niet "naar smaak" (zout, peper),
+  // geen extra's voor vegetarische of zwangere gasten, geen water of wegwerpservies. Hoeveelheden tellen hier niet mee.
+
+  const notFood = n => /^water$/i.test(n.trim()) || /wegwerp/i.test(n);
+  const shortName = n => n.replace(/\s*\([^)]*\)/g, "").split(",")[0].trim();
+  function recipeNeeds(r){
+    const out = new Map(), rows = r.recipe_ingredients || [];
+    const put = (name, alt, req) => { if (!name || notFood(name)) return; const k = plain(name), prev = out.get(k); out.set(k, { name, alt, required: !!(prev && prev.required) || req }); };
+    if (rows.length) for (const x of rows) put((x.ingredients && x.ingredients.name) || x.label, x.label || null, !x.optional && x.qty != null && ["all","nonveg","std","nonpreg"].includes(x.scope));
+    else for (const line of (r.ingredients || [])){ const p = Voorraad.parse(line); put(p.name, null, p.qty != null && !/optioneel/i.test(line)); }
+    return [...out.values()].filter(n => n.required);
+  }
+  const inPantry = need => pantry.some(p => Voorraad.findIngredient(p.name, [need.name, need.alt].filter(Boolean)) || Voorraad.findIngredient(need.name, [p.name]));
+  function cookScore(r){
+    const needs = recipeNeeds(r), missing = needs.filter(n => !inPantry(n)).map(n => shortName(n.name).toLowerCase());
+    return { total: needs.length, have: needs.length - missing.length, missing };
+  }
+  function renderCook(list, q){
+    const rows = recipes.filter(r => searchMatch(r, q)).map(r => ({ r, s: cookScore(r) })).filter(x => x.s.have > 0)
+      .sort((a,b) => a.s.missing.length - b.s.missing.length || b.s.have / b.s.total - a.s.have / a.s.total || a.r.title.localeCompare(b.r.title, "nl"));
+    const now = rows.filter(x => !x.s.missing.length).length, one = rows.filter(x => x.s.missing.length === 1).length;
+    $("recipe-count").textContent = "Op volgorde van wat je in je voorraadkast hebt (" + pantry.length + " dingen): "
+      + (now === 0 ? "nog geen recept" : now === 1 ? "1 recept" : now + " recepten") + " kun je meteen maken, bij " + one + " mist één ingrediënt. Zout, peper en wat optioneel is tellen niet mee; hoeveelheden ook niet.";
+    if (!rows.length){ list.append(h("div",{class:"empty"},"Geen enkel recept gebruikt iets uit je voorraadkast" + (q ? " voor “" + q + "”" : "") + ". Vul je voorraadkast aan onder Voorraad.")); return; }
+    const groupOf = m => m === 0 ? "Kun je meteen maken" : m === 1 ? "Mist 1 ingrediënt" : m === 2 ? "Mist 2 ingrediënten" : "Mist 3 of meer";
+    let group = null;
+    for (const { r, s } of rows){
+      const g = groupOf(s.missing.length);
+      if (g !== group){ list.append(h("span",{class:"eyebrow",style:"margin-top:"+(group ? "10px" : "0"),text:g})); group = g; }
+      const miss = s.missing.length > 4 ? s.missing.slice(0, 4).join(", ") + " en nog " + (s.missing.length - 4) : s.missing.join(", ");
+      list.append(recipeCard(r,
+        h("span",{class:"hit",text:"je hebt " + s.have + " van de " + s.total}),
+        s.missing.length ? h("span",{text:"mist " + miss}) : null));
+    }
+  }
+  async function startCook(){
+    if (!loadedV) await loadPantry();
+    if (!pantry.length){ toast("Je voorraadkast is nog leeg. Zet er eerst in wat je in huis hebt."); show("voorraad"); renderPantry(); $("pantry-input").focus(); return; }
+    cookMode = true; show("recepten"); renderRecipes();
+  }
+  $("cook-btn").onclick = () => { if (cookMode){ cookMode = false; renderRecipes(); } else startCook(); };
   const isStructured = r => r.ingredients_source === "structured";
 
   // ---------- hoeveelheden omrekenen ----------
