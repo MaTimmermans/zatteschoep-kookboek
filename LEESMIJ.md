@@ -96,7 +96,7 @@ Nog een beheerder erbij: in Supabase, SQL Editor, `insert into public.beheerders
 ### Uitnodigen
 
 Alleen wie is uitgenodigd kan een account maken. Uitnodigen kan op twee plekken:
-- in de app onder **Projecten > Iemand uitnodigen**, voor het kookboek zelf. Je klikt op **Maak link**, eventueel met een naam erbij zodat je weet voor wie de link is. Wie de link opent, kiest zelf een gebruikersnaam; daarmee logt diegene voortaan in;
+- in de app onder **Instellingen > Iemand uitnodigen**, voor het kookboek zelf. Je klikt op **Maak link**, eventueel met een naam erbij zodat je weet voor wie de link is. Wie de link opent, kiest zelf een gebruikersnaam; daarmee logt diegene voortaan in;
 - op een projectpagina onder **Delen**, op gebruikersnaam: bestaat die al, dan wordt diegene meteen lid. Zo niet, dan krijg je een link voor precies die naam, en komt de nieuwe gebruiker meteen in het project.
 
 Je krijgt een persoonlijke link (`…/#uitnodiging=…`) die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Supabase stuurt dus geen mail. Wie de link opent, kiest een gebruikersnaam (of ziet de uitgenodigde naam), kiest een wachtwoord en is daarna meteen ingelogd. Een link werkt 14 dagen en maar één keer. Openstaande uitnodigingen kun je weer intrekken.

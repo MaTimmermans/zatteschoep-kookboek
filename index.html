@@ -295,14 +295,6 @@ a{color:var(--basil)}
       <button class="primary" type="submit" id="p-btn">Project maken</button>
       <p class="note err" id="p-status"></p>
     </form>
-    <form id="invite-new" class="stack section" autocomplete="off">
-      <h2>Iemand uitnodigen</h2>
-      <p class="note" id="inv-geen" hidden></p>
-      <p class="note" id="inv-intro">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
-      <div class="row" id="inv-row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
-      <div id="inv-result"></div>
-      <div id="inv-list"></div>
-    </form>
   </section>
   <section id="view-instellingen" class="stack" hidden>
     <div class="row" style="justify-content:space-between">
@@ -361,6 +353,14 @@ a{color:var(--basil)}
       </ul>
     </div>
     <p class="note">Deze instellingen gelden voor dit apparaat.</p>
+    <form id="invite-new" class="stack section" autocomplete="off">
+      <span class="eyebrow">Iemand uitnodigen</span>
+      <p class="note" id="inv-geen" hidden></p>
+      <p class="note" id="inv-intro">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
+      <div class="row" id="inv-row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
+      <div id="inv-result"></div>
+      <div id="inv-list"></div>
+    </form>
     <div class="section" id="sect-beheer" hidden>
       <span class="eyebrow">Beheer</span>
       <ul class="list">
@@ -716,7 +716,7 @@ a{color:var(--basil)}
   $("settings-btn").onclick = () => {
     if (view === "instellingen") return backFromSettings();
     settingsFrom = TABS.includes(tabOf(view)) ? tabOf(view) : "boodschappen";
-    renderSettings(); loadRechten();
+    renderSettings(); loadRechten(); loadInvites();
     show("instellingen");
   };
   $("settings-back").onclick = backFromSettings;
