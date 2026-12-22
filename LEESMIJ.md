@@ -58,6 +58,16 @@ In de tab **Menu** zet je de gerechten voor een etentje thuis: een klein privé-
 
 Eén keer instellen: voer `supabase/menu.sql` uit in de **SQL Editor** (na `projecten.sql`).
 
+## Reviews
+
+Onder elk recept kun je een review schrijven: 0 tot 5 sterren voor hoe lekker het was, 0 (heel makkelijk) tot 5 (heel moeilijk) voor hoe moeilijk, opmerkingen en tips, en eventueel een foto. Je schrijft één review per recept en kunt die later aanpassen of verwijderen. Iedereen met een account ziet alle reviews en foto's; zonder account zie je niets.
+
+In de receptenlijst staat bij elk recept het gemiddelde (bijv. ★ 4,5, moeilijkheid 2,5, 2 reviews). Met **Sorteren** zet je de lekkerste, de makkelijkste of de recepten met de meeste reviews bovenaan; met **Laten zien** kies je bijv. alleen recepten met minstens 4 sterren, makkelijke recepten of recepten die nog geen review hebben. Dit werkt samen met zoeken en het filter op ingrediënten.
+
+Foto's: de app verkleint een foto op je telefoon voordat hij hem uploadt (ongeveer 1280 pixels, zo'n 100 tot 300 KB, plus een klein plaatje voor de lijst). Zo past er veel in de gratis 1 GB van Supabase. Foto's staan in de opslagmap `review-fotos`, die niet openbaar is.
+
+Eén keer instellen: voer `supabase/reviews.sql` uit in de **SQL Editor** (na `schema.sql`). Dat maakt de tabel en de opslagmap voor de foto's.
+
 ## Voorraadkast
 
 In de tab **Voorraadkast** zet je wat je al in huis hebt, één ding per keer: `500 g spaghetti`, `6 eieren`, `bloem 1 kg` of gewoon `zout`. Zonder hoeveelheid geldt iets altijd als genoeg. Typ je iets dat er al in staat, dan telt de app het erbij op. Je voorraadkast is alleen van jou.
@@ -104,6 +114,7 @@ Hoe het in de database zit:
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat.
 - `menus`: je menu's (per gebruiker), met een naam.
 - `menu_items`: per menu welk recept, voor hoeveel personen, volgorde en of het klaar is.
+- `recipe_reviews`: reviews van recepten (iedereen leest, je schrijft alleen je eigen): sterren voor lekker en moeilijk, opmerkingen en het pad naar de foto in de opslagmap `review-fotos`.
 - `pantry`: je voorraadkast (per gebruiker), met naam, hoeveelheid en eenheid. Een lege hoeveelheid betekent genoeg.
 
 ## Recepten laten toevoegen door Claude

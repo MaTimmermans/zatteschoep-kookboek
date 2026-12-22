@@ -112,6 +112,26 @@ label small{font-weight:400;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .chip{display:inline-flex;gap:8px;align-items:center;background:var(--basil-soft);color:var(--basil);border-color:var(--basil);border-radius:99px;padding:4px 12px;min-height:36px}
 .meta .hit{color:var(--basil);font-weight:700}
+.rating{font-weight:700;color:var(--ink)}
+.stars{color:var(--mustard);letter-spacing:1px}
+.rev-sum{margin:0}
+.review{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.review .who{font-weight:700}
+.lbl{font-weight:700;font-size:.9rem}
+.rate{display:flex;gap:2px;flex-wrap:wrap;align-items:center}
+.rate button{min-width:44px;padding:4px 6px;font-size:1.6rem;line-height:1;background:transparent;border-color:transparent;color:var(--mustard)}
+.rate.dots button{color:var(--basil);font-size:1.3rem}
+.rate button.zero{font-size:.95rem;color:var(--muted);border-color:var(--line);margin-right:6px}
+.rate button.zero[aria-checked="true"]{background:var(--basil-soft);border-color:var(--basil);color:var(--basil)}
+.thumb{display:inline-block;padding:0;width:120px;height:120px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--bg);flex:none}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-weight:700;cursor:pointer;position:relative}
+.filebtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;cursor:pointer}
+.filebtn:focus-within{outline:3px solid var(--mustard);outline-offset:2px}
+.photo-dlg{border:0;border-radius:12px;padding:10px;max-width:min(96vw,900px);background:var(--paper);color:var(--ink)}
+.photo-dlg img{display:block;max-width:100%;max-height:78vh;margin:0 auto 10px;border-radius:8px}
+.photo-dlg form{display:flex;justify-content:center}
+.photo-dlg::backdrop{background:rgba(0,0,0,.75)}
 .detail ol{padding-left:1.3em;margin:0;display:grid;gap:6px}
 .pick{list-style:none;padding:10px 12px;display:grid;gap:8px}
 .pick label{display:flex;gap:10px;align-items:center;font-weight:400;font-size:1rem}
@@ -230,6 +250,21 @@ a{color:var(--basil)}
       <datalist id="ing-list"></datalist>
       <div id="ing-chips" class="chips" hidden></div>
     </form>
+    <div id="sort-row" class="grid2">
+      <label>Sorteren <select id="sort">
+        <option value="naam">Op naam</option>
+        <option value="lekker">Lekkerst eerst</option>
+        <option value="makkelijk">Makkelijkst eerst</option>
+        <option value="reviews">Meeste reviews</option>
+      </select></label>
+      <label>Laten zien <select id="rfilter">
+        <option value="">Alle recepten</option>
+        <option value="4">Minstens 4 sterren</option>
+        <option value="3">Minstens 3 sterren</option>
+        <option value="makkelijk">Makkelijk om te maken</option>
+        <option value="nieuw">Nog zonder review</option>
+      </select></label>
+    </div>
     <p class="note" id="recipe-count" role="status"></p>
     <div id="recipe-list" class="cards"></div>
     <p class="note">Tip: vraag Claude op je computer om een recept te zoeken. Claude zet het dan hier neer. Recepten zijn gedeeld met iedereen die een account heeft.</p>
@@ -402,6 +437,9 @@ a{color:var(--basil)}
   try { currentMenu = localStorage.getItem("kb-menu"); } catch(e){}
   const targetMenu = () => menus.some(x => x.id === detailMenu) ? detailMenu : currentMenu;
   const openDishes = new Set();
+  let reviews = [], revStats = new Map(), draft = null;
+  const recipeSort = { by: "naam", show: "" };
+  try { Object.assign(recipeSort, JSON.parse(localStorage.getItem("kb-sort") || "{}")); } catch(e){}
 
   // Instellingen van dit apparaat (kb-prefs). project.html leest thema en tekst ook (script in <head>).
   //   mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek)
@@ -559,19 +597,20 @@ a{color:var(--basil)}
     if (cookMode && view === "recepten") renderRecipes();
   }
   function startData(){
-    loadGroceries(); loadRecipes(); loadProjects(); loadInvites(); loadPantry(); loadMenu();
+    loadGroceries(); loadRecipes(); loadProjects(); loadInvites(); loadPantry(); loadMenu(); loadReviews();
     channel = sb.channel("zatteschoep-kookboek")
       .on("postgres_changes",{event:"*",schema:"public",table:"groceries"}, loadGroceries)
       .on("postgres_changes",{event:"*",schema:"public",table:"pantry"}, loadPantry)
       .on("postgres_changes",{event:"*",schema:"public",table:"menu_items"}, loadMenu)
       .on("postgres_changes",{event:"*",schema:"public",table:"menus"}, loadMenu)
       .on("postgres_changes",{event:"*",schema:"public",table:"recipes"}, loadRecipes)
+      .on("postgres_changes",{event:"*",schema:"public",table:"recipe_reviews"}, loadReviews)
       .on("postgres_changes",{event:"*",schema:"public",table:"events"}, loadProjects)
       .on("postgres_changes",{event:"*",schema:"public",table:"project_members"}, loadProjects)
       .subscribe();
   }
   // Na terugkomen in de app (telefoon uit slaapstand) opnieuw ophalen.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); loadProjects(); loadPantry(); loadMenu(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && started){ loadGroceries(); loadRecipes(); loadProjects(); loadPantry(); loadMenu(); loadReviews(); } });
 
   // ---------- navigatie ----------
   const TABS = ["boodschappen","voorraad","recepten","menu","projecten"];
@@ -875,6 +914,7 @@ a{color:var(--basil)}
     $("cook-btn").setAttribute("aria-pressed", cookMode);
     $("cook-btn").textContent = cookMode ? "← Terug naar alle recepten" : "Wat kan ik maken met mijn voorraad?";
     $("ing-form").hidden = cookMode;
+    $("sort-row").hidden = cookMode;
     if (!loadedR) return;
     const q = $("search").value.trim();
     if (!recipes.length){
@@ -883,11 +923,11 @@ a{color:var(--basil)}
     }
     if (cookMode) return renderCook(list, q);
     // Volgorde: eerst recepten met alle gekozen ingrediënten, dan die met de meeste ervan; daarbinnen op naam.
-    const shown = recipes.map(r => ({ r, m: recipeHits(r, q) })).filter(x => x.m)
-      .sort((a,b) => b.m.hits.length - a.m.hits.length || a.r.title.localeCompare(b.r.title, "nl"));
+    const shown = recipes.map(r => ({ r, m: recipeHits(r, q) })).filter(x => x.m && passRating(x.r))
+      .sort((a,b) => b.m.hits.length - a.m.hits.length || sortCmp(a.r, b.r) || a.r.title.localeCompare(b.r.title, "nl"));
     const F = ingFilter.length, full = shown.filter(x => x.m.hits.length === F).length;
-    const what = [q ? "“" + q + "”" : "", F ? "met " + ingFilter.join(F > 1 ? ", " : "").replace(/, ([^,]*)$/, " en $1") : ""].filter(Boolean).join(" ");
-    if (q || F) $("recipe-count").textContent = F > 1
+    const what = [q ? "“" + q + "”" : "", F ? "met " + ingFilter.join(F > 1 ? ", " : "").replace(/, ([^,]*)$/, " en $1") : "", ratingWhat()].filter(Boolean).join(" ");
+    if (q || F || recipeSort.show) $("recipe-count").textContent = F > 1
       ? full + (full === 1 ? " recept" : " recepten") + " " + what + (shown.length > full ? ", en " + (shown.length - full) + " met een deel ervan." : ".")
       : shown.length + (shown.length === 1 ? " recept" : " recepten") + " " + what + ".";
     if (!shown.length){ list.append(h("div",{class:"empty"}, "Geen recept gevonden " + what + ".")); return; }
@@ -909,6 +949,7 @@ a{color:var(--basil)}
       h("h3",{text:r.title}),
       h("div",{class:"meta"},
         extra,
+        ratingBits(r),
         r.minutes ? h("span",{text:r.minutes+" min"}) : null,
         r.servings ? h("span",{text:r.servings+" pers."}) : null,
         h("span",{text:n+" ingrediënten"}),
@@ -916,6 +957,237 @@ a{color:var(--basil)}
         (r.tags||[]).map(t=>h("span",{class:"tag",text:t}))));
   }
   $("search").oninput = renderRecipes;
+
+  // ---------- reviews ----------
+  // Iedereen met een account ziet alle reviews; je schrijft er één per recept. Foto's staan in de opslagmap
+  // review-fotos (niet openbaar). De app verkleint een foto eerst: groot ±1280 px en een kleine versie voor de lijst.
+  const BUCKET = "review-fotos";
+  const thumbOf = p => p.replace(/\.jpg$/, "-klein.jpg");
+  const dec = x => x.toFixed(1).replace(".", ",");
+  const starText = v => "★".repeat(v) + "☆".repeat(5 - v);
+  const kids = (...xs) => xs.flat(Infinity).filter(x => x != null && x !== false);   // voor replaceChildren
+  async function loadReviews(){
+    const { data, error } = await sb.from("recipe_reviews").select("*").order("created_at", { ascending: false });
+    if (error) return;   // tabel ontbreekt nog (reviews.sql niet gedraaid): de rest van de app werkt gewoon
+    reviews = data; revStats = new Map();
+    for (const x of reviews){
+      const s = revStats.get(x.recipe_id) || { n: 0, sum: 0, dn: 0, dsum: 0 };
+      s.n++; s.sum += x.taste; if (x.difficulty != null){ s.dn++; s.dsum += x.difficulty; }
+      revStats.set(x.recipe_id, s);
+    }
+    for (const s of revStats.values()){ s.taste = s.sum / s.n; s.diff = s.dn ? s.dsum / s.dn : null; }
+    if (view === "recepten") renderRecipes();
+    if (view === "detail") renderReviews();
+  }
+  // Achter elk recept in de lijst: gemiddelde sterren, moeilijkheid en aantal reviews.
+  function ratingBits(r){
+    const s = revStats.get(r.id); if (!s) return null;
+    return [h("span",{class:"rating",text:"★ " + dec(s.taste)}),
+      s.diff != null ? h("span",{text:"moeilijkheid " + dec(s.diff)}) : null,
+      h("span",{text: s.n === 1 ? "1 review" : s.n + " reviews"})];
+  }
+  function sortCmp(a, b){
+    const A = revStats.get(a.id), B = revStats.get(b.id);
+    if (recipeSort.by === "lekker") return (B ? B.taste : -1) - (A ? A.taste : -1) || (B ? B.n : 0) - (A ? A.n : 0);
+    if (recipeSort.by === "makkelijk") return (A && A.diff != null ? A.diff : 9) - (B && B.diff != null ? B.diff : 9);
+    if (recipeSort.by === "reviews") return (B ? B.n : 0) - (A ? A.n : 0);
+    return 0;
+  }
+  function passRating(r){
+    const s = revStats.get(r.id), f = recipeSort.show;
+    if (f === "4") return !!s && s.taste >= 4;
+    if (f === "3") return !!s && s.taste >= 3;
+    if (f === "makkelijk") return !!s && s.diff != null && s.diff <= 2;
+    if (f === "nieuw") return !s;
+    return true;
+  }
+  const ratingWhat = () => ({ "4": "met minstens 4 sterren", "3": "met minstens 3 sterren", makkelijk: "die makkelijk zijn (moeilijkheid 2 of minder)", nieuw: "nog zonder review" })[recipeSort.show] || "";
+  function saveSort(){ try { localStorage.setItem("kb-sort", JSON.stringify(recipeSort)); } catch(e){} }
+  $("sort").value = recipeSort.by; $("rfilter").value = recipeSort.show;
+  $("sort").onchange = e => { recipeSort.by = e.target.value; saveSort(); renderRecipes(); };
+  $("rfilter").onchange = e => { recipeSort.show = e.target.value; saveSort(); renderRecipes(); };
+
+  // Tijdelijke links naar de foto's (7 dagen geldig), onthouden op dit apparaat zodat de browser ze kan cachen.
+  let urlCache = {};
+  try { urlCache = JSON.parse(localStorage.getItem("kb-foto-urls") || "{}"); } catch(e){}
+  const waiting = new Map(); let flushTimer = null;
+  function photoImg(path, alt){
+    const img = h("img",{alt, loading:"lazy", decoding:"async"}), c = urlCache[path];
+    if (c && c.exp > Date.now() + 864e5) img.src = c.u;
+    else { if (!waiting.has(path)) waiting.set(path, []); waiting.get(path).push(img); clearTimeout(flushTimer); flushTimer = setTimeout(flushUrls, 0); }
+    return img;
+  }
+  async function flushUrls(){
+    const imgs = new Map(waiting); waiting.clear();
+    if (!imgs.size) return;
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrls([...imgs.keys()], 7 * 86400);
+    if (error) return;
+    const exp = Date.now() + 7 * 864e5 - 6e4;
+    for (const x of data || []) if (x.signedUrl && !x.error){
+      urlCache[x.path] = { u: x.signedUrl, exp };
+      for (const im of imgs.get(x.path) || []) im.src = x.signedUrl;
+    }
+    for (const k in urlCache) if (urlCache[k].exp < Date.now()) delete urlCache[k];
+    try { localStorage.setItem("kb-foto-urls", JSON.stringify(urlCache)); } catch(e){}
+  }
+  function showPhoto(path, alt){
+    const d = h("dialog",{class:"photo-dlg","aria-label":alt}, photoImg(path, alt),
+      h("form",{method:"dialog"}, h("button",{class:"primary"},"Sluiten")));
+    d.addEventListener("close", () => d.remove());
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });
+    document.body.append(d); d.showModal();
+  }
+  // Foto verkleinen op je telefoon vóór het uploaden.
+  function readImage(file){
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { ok(img); URL.revokeObjectURL(url); };
+      img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("Deze foto kan de app niet lezen. Probeer een JPEG- of PNG-foto.")); };
+      img.src = url;
+    });
+  }
+  function shrink(img, max, quality){
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((ok, bad) => c.toBlob(b => b ? ok(b) : bad(new Error("Verkleinen van de foto mislukte")), "image/jpeg", quality));
+  }
+
+  // De reviews onder een recept. draft = de review die je aan het schrijven bent (blijft bewaard als het scherm ververst).
+  function defaultName(){
+    try { const n = localStorage.getItem("kb-naam"); if (n) return n; } catch(e){}
+    const own = me && reviews.find(x => x.user_id === me.id && x.author); if (own) return own.author;
+    const local = ((me && me.email) || "").split("@")[0].split(/[._\-+]/)[0];
+    return local ? local[0].toUpperCase() + local.slice(1) : "";
+  }
+  function openDraft(r, mine){
+    draft = { recipe_id: r.id, id: mine ? mine.id : null, taste: mine ? mine.taste : null, difficulty: mine ? mine.difficulty : null,
+      comment: mine ? mine.comment : "", author: mine && mine.author ? mine.author : defaultName(),
+      photo_path: mine ? mine.photo_path : null, removePhoto: false, big: null, small: null, preview: null, busy: false, err: "" };
+  }
+  function closeDraft(){ if (draft && draft.preview) URL.revokeObjectURL(draft.preview); draft = null; }
+  function detailRating(r){
+    const s = revStats.get(r.id);
+    return s ? [h("span",{class:"rating",text:"★ " + dec(s.taste)}), h("a",{href:"#review-box",onclick:e=>{ e.preventDefault(); $("review-box").scrollIntoView({behavior:"smooth"}); },text: s.n === 1 ? "1 review" : s.n + " reviews"})] : [];
+  }
+  function reviewSection(r){ const box = h("div",{class:"section",id:"review-box"}); fillReviews(box, r); return box; }
+  function renderReviews(){
+    const r = recipes.find(x => x.id === current), box = $("review-box");
+    if (!r || !box) return;
+    fillReviews(box, r);
+    const dr = $("detail-rating"); if (dr) dr.replaceChildren(...kids(detailRating(r)));
+  }
+  function picker(label, value, sym, onset){
+    const wrap = h("div",{class:"rate" + (sym[0] === "★" ? "" : " dots"),role:"radiogroup","aria-label":label});
+    const draw = v => wrap.replaceChildren(...[0,1,2,3,4,5].map(k => h("button",{type:"button",role:"radio",class: k === 0 ? "zero" : null,
+      "aria-checked":String(v === k),"aria-label":k + " van 5",onclick:()=>{ onset(k); draw(k); }},
+      k === 0 ? "0" : (v != null && k <= v ? sym[0] : sym[1]))));
+    draw(value); return wrap;
+  }
+  function fillReviews(box, r){
+    const rs = reviews.filter(x => x.recipe_id === r.id), s = revStats.get(r.id);
+    const mine = me ? rs.find(x => x.user_id === me.id) : null;
+    const others = rs.filter(x => x !== mine);
+    box.replaceChildren(...kids(
+      h("span",{class:"eyebrow",text:"Reviews"}),
+      s ? h("p",{class:"rev-sum"}, h("span",{class:"rating",text:"★ " + dec(s.taste)}), " van 5 lekker",
+            s.diff != null ? " · moeilijkheid " + dec(s.diff) + " van 5" : "", " · " + (s.n === 1 ? "1 review" : s.n + " reviews"))
+        : h("p",{class:"note",style:"margin:0",text:"Nog geen reviews. Heb je dit gemaakt? Laat weten hoe het was."}),
+      draft && draft.recipe_id === r.id ? reviewForm(r)
+        : h("button",{type:"button",class: mine ? null : "primary",style:"justify-self:start",onclick:()=>{ openDraft(r, mine); renderReviews(); }},
+            mine ? "Jouw review aanpassen" : "Review schrijven"),
+      mine && !(draft && draft.recipe_id === r.id) ? reviewCard(mine, r) : null,
+      others.map(x => reviewCard(x, r))));
+  }
+  function reviewCard(x, r){
+    const date = new Date(x.updated_at || x.created_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"});
+    const alt = "Foto van " + r.title + " door " + (x.author || "iemand");
+    return h("article",{class:"review"},
+      h("div",{class:"row",style:"justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 10px"},
+        h("span",{class:"who",text:(x.author || "Iemand") + (me && x.user_id === me.id ? " (jij)" : "")}),
+        h("span",{class:"note",text:date})),
+      h("div",{class:"meta",style:"margin:0"},
+        h("span",{class:"stars","aria-label":x.taste + " van 5 sterren lekker",text:starText(x.taste)}),
+        x.difficulty != null ? h("span",{text:"moeilijkheid " + x.difficulty + " van 5"}) : null),
+      x.comment ? h("p",{style:"margin:0;white-space:pre-wrap;overflow-wrap:anywhere",text:x.comment}) : null,
+      x.photo_path ? h("button",{type:"button",class:"thumb","aria-label":"Foto groot bekijken",onclick:()=>showPhoto(x.photo_path, alt)}, photoImg(thumbOf(x.photo_path), alt)) : null);
+  }
+  function reviewForm(r){
+    const d = draft;
+    const photoBox = h("div",{class:"row",style:"flex-wrap:wrap;align-items:center"});
+    const fileIn = h("input",{type:"file",accept:"image/*"});
+    const drawPhoto = () => {
+      const has = d.preview || (d.photo_path && !d.removePhoto);
+      photoBox.replaceChildren(...kids(
+        has ? h("span",{class:"thumb"}, d.preview ? h("img",{src:d.preview,alt:"Gekozen foto"}) : photoImg(thumbOf(d.photo_path), "Je foto")) : null,
+        h("label",{class:"filebtn"}, has ? "Andere foto" : "Foto toevoegen", fileIn),
+        has ? h("button",{type:"button",class:"ghost danger",onclick:()=>{
+          if (d.preview) URL.revokeObjectURL(d.preview);
+          d.preview = d.big = d.small = null; d.removePhoto = true; drawPhoto(); }},"Foto weghalen") : null));
+    };
+    fileIn.onchange = async () => {
+      const f = fileIn.files && fileIn.files[0]; fileIn.value = "";
+      if (!f) return;
+      try {
+        const img = await readImage(f);
+        const [big, small] = await Promise.all([shrink(img, 1280, .82), shrink(img, 400, .75)]);
+        if (d.preview) URL.revokeObjectURL(d.preview);
+        d.big = big; d.small = small; d.preview = URL.createObjectURL(small); d.removePhoto = false; drawPhoto();
+      } catch(e){ toast(e.message); }
+    };
+    drawPhoto();
+    const ta = h("textarea",{id:"rv-comment",maxlength:"4000",placeholder:"Wat viel op? Wat zou je anders doen?"}); ta.value = d.comment;
+    ta.oninput = () => { d.comment = ta.value; };
+    const name = h("input",{id:"rv-name",maxlength:"60",autocomplete:"nickname",value:d.author}); name.oninput = () => { d.author = name.value; };
+    return h("form",{class:"review stack",style:"gap:14px",onsubmit:e=>{ e.preventDefault(); saveReview(r); }},
+      h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"lbl",text:"Hoe lekker was het?"}),
+        picker("Hoe lekker, 0 tot 5 sterren", d.taste, ["★","☆"], v => { d.taste = v; })),
+      h("div",{class:"stack",style:"gap:4px"}, h("span",{class:"lbl"},"Hoe moeilijk was het? ", h("small",{text:"0 = heel makkelijk, 5 = heel moeilijk"})),
+        picker("Hoe moeilijk, 0 tot 5", d.difficulty, ["●","○"], v => { d.difficulty = v; })),
+      h("label",{for:"rv-comment"}, "Opmerkingen en tips", ta),
+      h("div",{class:"stack",style:"gap:6px"}, h("span",{class:"lbl",text:"Foto (mag)"}), photoBox),
+      h("label",{for:"rv-name"}, "Je naam ", h("small",{text:"zien anderen bij je review"}), name),
+      d.err ? h("p",{class:"err",role:"alert",style:"margin:0",text:d.err}) : null,
+      h("div",{class:"row",style:"flex-wrap:wrap"},
+        h("button",{class:"primary",type:"submit",disabled:d.busy}, d.busy ? "Bezig met opslaan…" : "Review opslaan"),
+        h("button",{type:"button",disabled:d.busy,onclick:()=>{ closeDraft(); renderReviews(); }},"Annuleren"),
+        d.id ? h("button",{type:"button",class:"ghost danger",disabled:d.busy,onclick:()=>deleteReview(r)},"Review verwijderen") : null),
+      h("p",{class:"note",style:"margin:0",text:"Iedereen met een account ziet je review en je foto."}));
+  }
+  async function saveReview(r){
+    const d = draft; if (!d || d.busy) return;
+    d.err = d.taste == null ? "Kies hoe lekker het was: 0 tot 5 sterren." : !d.author.trim() ? "Vul je naam in." : "";
+    if (d.err){ renderReviews(); return; }
+    d.busy = true; renderReviews();
+    let newPath = null;
+    try {
+      if (d.big){
+        newPath = me.id + "/" + r.id + "-" + Date.now() + ".jpg";
+        const opt = { contentType: "image/jpeg", cacheControl: "31536000", upsert: false };
+        const a = await sb.storage.from(BUCKET).upload(newPath, d.big, opt); if (a.error) throw a.error;
+        const b = await sb.storage.from(BUCKET).upload(thumbOf(newPath), d.small, opt);
+        if (b.error){ await sb.storage.from(BUCKET).remove([newPath]); throw b.error; }
+      }
+      const old = d.photo_path, photo_path = newPath || (d.removePhoto ? null : old);
+      const row = { author: d.author.trim(), taste: d.taste, difficulty: d.difficulty, comment: d.comment.trim(), photo_path, updated_at: new Date().toISOString() };
+      const res = d.id ? await sb.from("recipe_reviews").update(row).eq("id", d.id)
+                       : await sb.from("recipe_reviews").insert({ recipe_id: r.id, ...row });
+      if (res.error){ if (newPath) await sb.storage.from(BUCKET).remove([newPath, thumbOf(newPath)]); throw res.error; }
+      if (old && old !== photo_path) sb.storage.from(BUCKET).remove([old, thumbOf(old)]);
+      try { localStorage.setItem("kb-naam", row.author); } catch(e){}
+      closeDraft(); toast("Review opgeslagen"); await loadReviews();
+    } catch(e){
+      d.busy = false; d.err = "Niet opgeslagen: " + ((e && e.message) || "probeer het opnieuw"); renderReviews();
+    }
+  }
+  async function deleteReview(r){
+    const d = draft; if (!d || !d.id || !confirm("Je review van “" + r.title + "” verwijderen? Je foto gaat ook weg.")) return;
+    const { error } = await sb.from("recipe_reviews").delete().eq("id", d.id);
+    if (error) return fail(error);
+    if (d.photo_path) sb.storage.from(BUCKET).remove([d.photo_path, thumbOf(d.photo_path)]);
+    closeDraft(); toast("Review verwijderd"); await loadReviews();
+  }
 
   // ---------- wat kan ik maken met mijn voorraad ----------
   // Telt per recept de ingrediënten die je echt moet hebben: niet optioneel, niet "naar smaak" (zout, peper),
@@ -1284,6 +1556,7 @@ a{color:var(--basil)}
           h("button",{type:"button",onclick:()=>{confirmDel.hidden=true;}},"Nee"))),
       h("h2",{text:r.title}),
       h("div",{class:"meta"},
+        h("span",{id:"detail-rating",style:"display:contents"}, detailRating(r)),
         r.minutes ? h("span",{text:r.minutes+" minuten"}) : null,
         r.servings ? h("span",{text:r.servings+" personen"}) : null,
         (r.tags||[]).map(t=>h("span",{class:"tag",text:t}))),
@@ -1312,6 +1585,7 @@ a{color:var(--basil)}
         h("span",{class:"eyebrow",text:"Bereiding"}),
         h("ol",{}, r.steps.map(s=>h("li",{text:s})))) : null,
       r.notes ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Notities"}), h("p",{style:"margin:0;white-space:pre-wrap",text:r.notes})) : null,
+      reviewSection(r),
       src ? h("p",{class:"note"},"Bron: ", h("a",{href:src,target:"_blank",rel:"noopener",text:src})) : null
     ].filter(Boolean));
   }
