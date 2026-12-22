@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="app-icoon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<script>/* Thema uit Instellingen (kb-prefs) meteen toepassen, zonder flits */try{var t=JSON.parse(localStorage.getItem("kb-prefs")||"{}").thema;if(t==="licht"||t==="donker")document.documentElement.setAttribute("data-theme",t==="donker"?"dark":"light")}catch(e){}</script>
 <style>
 /* Layout: één smalle kolom als een notitieboekje; tabbalk onderin op de telefoon, bovenin op de computer. */
 :root{
@@ -21,9 +22,12 @@
   --body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#131a12; --paper:#1b2419; --ink:#e7eddf; --muted:#9fab95; --line:#2f3b2b;
   --basil:#8fc48a; --basil-soft:#24361f; --mustard:#e2b94a; --danger:#ef7a62; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131a12; --paper:#1b2419; --ink:#e7eddf; --muted:#9fab95; --line:#2f3b2b;
+  --basil:#8fc48a; --basil-soft:#24361f; --mustard:#e2b94a; --danger:#ef7a62; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{padding-top:env(safe-area-inset-top,0px)}
@@ -41,6 +45,9 @@ h3{font-size:1.05rem;font-weight:600}
 .top-right{display:flex;align-items:center;gap:4px}
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:8px}
 .icon-btn svg{width:22px;height:22px}
+.item.setting-block{display:grid;gap:8px;align-items:start}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-width:0;padding-inline:8px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:8px;
   background:var(--paper);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .tabs button{flex:1;max-width:220px;padding-inline:8px}
@@ -272,11 +279,50 @@ a{color:var(--basil)}
             <span class="from">Aan: wat je afvinkt, schuift naar ‘In je mandje’ onder de lijst. Uit: het blijft op zijn plek staan, doorgestreept, zodat je lijst niet verspringt.</span></label>
         </li>
       </ul>
-      <p class="note">Instellingen gelden voor dit apparaat.</p>
+    </div>
+    <div class="section">
+      <span class="eyebrow">Weergave</span>
+      <div class="list">
+        <div class="item setting-block">
+          <span class="name" id="lbl-thema">Thema</span>
+          <div class="seg" role="group" aria-labelledby="lbl-thema">
+            <button type="button" data-thema="auto">Automatisch</button>
+            <button type="button" data-thema="licht">Licht</button>
+            <button type="button" data-thema="donker">Donker</button>
+          </div>
+          <span class="from">Automatisch volgt de instelling van je telefoon of computer.</span>
+        </div>
+        <div class="item setting-block">
+          <span class="name" id="lbl-start">Openen op</span>
+          <div class="seg" role="group" aria-labelledby="lbl-start">
+            <button type="button" data-start="laatst">Laatste tabblad</button>
+            <button type="button" data-start="boodschappen">Boodschappen</button>
+          </div>
+          <span class="from">Welk tabblad je ziet als je het kookboek opent.</span>
+        </div>
+      </div>
+    </div>
+    <div class="section" id="sect-wake" hidden>
+      <span class="eyebrow">Koken</span>
+      <ul class="list">
+        <li class="item">
+          <input type="checkbox" id="pref-wakker">
+          <label for="pref-wakker" class="name">Scherm aan laten tijdens het koken
+            <span class="from">Je scherm gaat niet uit of op slot zolang je een recept of je menu open hebt.</span></label>
+        </li>
+      </ul>
+    </div>
+    <p class="note">Deze instellingen gelden voor dit apparaat.</p>
+    <div class="section">
+      <span class="eyebrow">Account</span>
+      <div class="list">
+        <div class="item">
+          <span class="name" id="who"></span>
+          <button type="button" class="danger" id="logout">Uitloggen</button>
+        </div>
+      </div>
     </div>
   </section>
-  <p class="note" id="who" style="margin-top:28px"></p>
-  <button class="ghost" id="logout" type="button">Uitloggen</button>
 
 
   <section id="view-detail" class="stack detail" hidden></section>
@@ -345,9 +391,17 @@ a{color:var(--basil)}
   const targetMenu = () => menus.some(x => x.id === detailMenu) ? detailMenu : currentMenu;
   const openDishes = new Set();
 
-  // Instellingen van dit apparaat. mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek).
-  const prefs = { mandje: false };
-  try { const p = JSON.parse(localStorage.getItem("kb-prefs") || "{}"); prefs.mandje = p.mandje === true; } catch(e){}
+  // Instellingen van dit apparaat (kb-prefs). project.html leest thema ook.
+  //   mandje: afgevinkte boodschappen naar 'In je mandje' verplaatsen (standaard uit: ze blijven op hun plek)
+  //   thema:  auto | licht | donker       start: laatst | boodschappen       wakker: scherm aan bij recept/menu
+  const prefs = { mandje: false, thema: "auto", start: "laatst", wakker: false };
+  try {
+    const p = JSON.parse(localStorage.getItem("kb-prefs") || "{}");
+    prefs.mandje = p.mandje === true;
+    if (["licht","donker"].includes(p.thema)) prefs.thema = p.thema;
+    if (p.start === "boodschappen") prefs.start = p.start;
+    prefs.wakker = p.wakker === true;
+  } catch(e){}
 
   function toast(msg){
     const t = $("toast"); t.textContent = msg; t.hidden = false;
@@ -516,7 +570,17 @@ a{color:var(--basil)}
     if (TABS.includes(tabOf(v))) try { localStorage.setItem("kb-tab", tabOf(v)); } catch(e){}
     if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     window.scrollTo(0,0);
+    updateWake();
   }
+  // Scherm aan laten tijdens het koken: alleen bij een recept of het menu, en alleen als de instelling aan staat.
+  let wakeLock = null;
+  async function updateWake(){
+    const want = prefs.wakker && (view === "detail" || view === "menu") && !document.hidden;
+    if (want && !wakeLock && "wakeLock" in navigator){
+      try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } catch(e){ wakeLock = null; }
+    } else if (!want && wakeLock){ const w = wakeLock; wakeLock = null; w.release().catch(()=>{}); }
+  }
+  document.addEventListener("visibilitychange", updateWake);   // de telefoon laat de vergrendeling los als je de app verlaat
   $("tab-boodschappen").onclick = () => show("boodschappen");
   $("tab-voorraad").onclick = () => { show("voorraad"); renderPantry(); };
   $("tab-recepten").onclick = () => { show("recepten"); renderRecipes(); };
@@ -525,7 +589,7 @@ a{color:var(--basil)}
   {
     // Links vanaf een projectpagina: index.html#projecten of #recepten.
     let start = (location.hash || "").slice(1);
-    if (!TABS.includes(start)) try { start = localStorage.getItem("kb-tab"); } catch(e){}
+    if (!TABS.includes(start) && prefs.start === "laatst") try { start = localStorage.getItem("kb-tab"); } catch(e){}
     if (TABS.includes(start) && start !== "boodschappen") show(start);
   }
 
@@ -536,11 +600,25 @@ a{color:var(--basil)}
   $("settings-btn").onclick = () => {
     if (view === "instellingen") return backFromSettings();
     settingsFrom = TABS.includes(tabOf(view)) ? tabOf(view) : "boodschappen";
-    $("pref-mandje").checked = prefs.mandje;
+    renderSettings();
     show("instellingen");
   };
   $("settings-back").onclick = backFromSettings;
+  function renderSettings(){
+    $("pref-mandje").checked = prefs.mandje;
+    $("pref-wakker").checked = prefs.wakker;
+    $("sect-wake").hidden = !("wakeLock" in navigator);   // niet elke browser kan het scherm aan houden
+    for (const b of document.querySelectorAll("[data-thema]")) b.setAttribute("aria-pressed", b.dataset.thema === prefs.thema);
+    for (const b of document.querySelectorAll("[data-start]")) b.setAttribute("aria-pressed", b.dataset.start === prefs.start);
+  }
+  function applyTheme(){
+    const r = document.documentElement;
+    if (prefs.thema === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", prefs.thema === "donker" ? "dark" : "light");
+  }
   $("pref-mandje").onchange = e => { prefs.mandje = e.target.checked; savePrefs(); renderGroceries(); };
+  $("pref-wakker").onchange = e => { prefs.wakker = e.target.checked; savePrefs(); updateWake(); };
+  for (const b of document.querySelectorAll("[data-thema]")) b.onclick = () => { prefs.thema = b.dataset.thema; savePrefs(); applyTheme(); renderSettings(); };
+  for (const b of document.querySelectorAll("[data-start]")) b.onclick = () => { prefs.start = b.dataset.start; savePrefs(); renderSettings(); };
 
   // ---------- boodschappen ----------
   function renderGroceries(){

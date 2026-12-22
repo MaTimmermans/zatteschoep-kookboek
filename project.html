@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="app-icoon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>/* Thema uit Instellingen (kb-prefs) meteen toepassen, zonder flits */try{var t=JSON.parse(localStorage.getItem("kb-prefs")||"{}").thema;if(t==="licht"||t==="donker")document.documentElement.setAttribute("data-theme",t==="donker"?"dark":"light")}catch(e){}</script>
 <style>
 /* Layout: a kitchen prep book. One narrow column, menu-card overview with roman course numerals, prep-sheet pages with mono day codes (D-3 … service). */
 :root{
@@ -22,10 +23,14 @@
   --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){ :root{
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
   --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
   --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
+  --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
+  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{padding-top:env(safe-area-inset-top,0px)}
