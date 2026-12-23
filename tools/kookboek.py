@@ -348,6 +348,10 @@ def _plural(w):
         return "eieren"
     if re.search(r"(ui|ei)$", w):
         return w + "en"
+    if re.search(r"(filet|steak)$", w):
+        return w + "s"
+    if w.endswith("forel"):
+        return w + "len"
     if re.search(r"[aiouyáéíóúñ]$", w):
         return w + "'s"
     if re.search(r"(e|el|em|je)$", w) or re.search(r"[^e]er$", w):
@@ -406,10 +410,11 @@ def fill_steps(rec):
             if i < 0:
                 missing.append(whole)
                 rep = "?" + name + "?"
-            elif parsed[i][0] is None or parsed[i][0] <= 0:
-                rep = name
             else:
-                rep = "[" + fmt_step(parsed[i][0] * frac, parsed[i][1], name) + "]"
+                # Regels met dezelfde naam, eenheid en toelichting tellen samen (zoals in de app).
+                qty = sum(p[0] for p, c in zip(parsed, cands) if p[0] and p[0] > 0 and p[1] == parsed[i][1]
+                          and c[0].lower() == cands[i][0].lower() and c[1] == cands[i][1])
+                rep = "[" + fmt_step(qty * frac, parsed[i][1], name) + "]" if qty > 0 else name
             text = text.replace(whole, rep, 1)
         shown.append(text)
     return shown, missing

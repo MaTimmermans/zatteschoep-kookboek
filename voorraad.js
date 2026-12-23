@@ -222,6 +222,8 @@
   function plural(w){
     if (w === "ei") return "eieren";
     if (/(ui|ei)$/.test(w)) return w + "en";                                             // uien, preien
+    if (/(filet|steak)$/.test(w)) return w + "s";                                        // kipfilets
+    if (/forel$/.test(w)) return w + "len";                                              // forellen
     if (/[aiouyáéíóúñ]$/.test(w)) return w + "'s";                                       // paprika's, avocado's
     if (/(e|el|em|je)$/.test(w) || /[^e]er$/.test(w)) return w + "s";                   // courgettes, appels, pepers (peer -> peren)
     if (/([aeiou])\1([^aeiouy])$/.test(w)) return w.slice(0, -2) + w.slice(-1).replace(/f$/, "v").replace(/s$/, "z") + "en";   // tomaat -> tomaten
@@ -255,15 +257,18 @@
     return (whole || !p ? String(whole) : "") + p + (names[0] ? " " + (r <= 1 ? names[0] : names[1]) + after : name ? " " + countForm(name, r) : "");
   }
   // Een stap met ingevulde hoeveelheden. cands: [{name, label, qty, unit}], qty al omgerekend (null = naar smaak).
+  // Regels met dezelfde naam, eenheid en toelichting tellen samen.
   // Geeft tekststukken en {text, amount} (een hoeveelheid om op te laten vallen) of {text, missing} (geen regel gevonden).
   function stepAmounts(step, cands){
     return stepParts(step).map(p => {
       if (typeof p === "string") return p;
       const i = findRef(p.ref, cands);
       if (i < 0) return { text: p.name, missing: true };
-      const c = cands[i];
-      if (c.qty == null || !(c.qty > 0)) return { text: p.name };
-      return { text: fmtStep(c.qty * p.frac, c.unit, p.name), amount: true };
+      // Staat hetzelfde ingrediënt er vaker in (bij een draaiboek: voor iedereen en extra voor vegetarische gasten), tel dan op.
+      const c = cands[i], same = x => x.name.toLowerCase() === c.name.toLowerCase() && x.unit === c.unit && (x.label || "") === (c.label || "");
+      const qty = cands.filter(same).reduce((t, x) => t + (x.qty > 0 ? x.qty : 0), 0);
+      if (!(qty > 0)) return { text: p.name };
+      return { text: fmtStep(qty * p.frac, c.unit, p.name), amount: true };
     });
   }
   // De verwijzingen in de stappen die bij geen enkele ingrediëntregel passen, bijv. om te waarschuwen bij het opslaan.
