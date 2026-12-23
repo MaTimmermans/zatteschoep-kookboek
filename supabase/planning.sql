@@ -3,7 +3,8 @@
 --
 -- De taken uit de recepten (recipe_plan) blijven van het recept. Per project kun je:
 --   event_plan_moves : een recepttaak naar een andere dag of plek schuiven (alleen in dit project)
---   event_tasks      : eigen taken toevoegen, bijv. "Tafel dekken" of "Stoelen lenen"
+--   event_tasks      : eigen taken toevoegen, bijv. "Tafel dekken" of "Stoelen lenen". Met recipe_id hoort de taak bij een gerecht
+--                      (alleen in de planning van dit project; het recept zelf verandert niet). Leeg = een losse eigen taak.
 --   event_plan_days  : lege dagen toevoegen, ook eerder dan 5 dagen vooraf of na het diner
 -- Een dag is een code: D-1 tot D-60 (dagen vooraf), D0-morning, D0-afternoon, D0-service (de dag zelf), D+1 tot D+30 (erna).
 -- position is de volgorde binnen een dag. Taken zonder plek (nog nooit verschoven) komen na de rest, in de volgorde van het menu.
@@ -24,6 +25,8 @@ create table if not exists public.event_tasks (
   created_at timestamptz not null default now()
 );
 create index if not exists event_tasks_event_idx on public.event_tasks (event_id);
+alter table public.event_tasks add column if not exists recipe_id uuid references public.recipes(id) on delete set null;
+create index if not exists event_tasks_recipe_idx on public.event_tasks (recipe_id);
 
 create table if not exists public.event_plan_moves (
   event_id uuid not null references public.events(id) on delete cascade,
