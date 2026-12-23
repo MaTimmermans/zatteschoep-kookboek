@@ -71,8 +71,9 @@ In de bereiding kun je naar een ingrediënt verwijzen in plaats van zelf een hoe
 
 - Een deel schrijf je vóór de naam: ½, ¼, ¾, ⅓, ⅔, ⅛, 1/3 of 0,5. Minder dan een eetlepel wordt theelepels.
 - De naam mag enkelvoud of meervoud zijn, of een deel van de naam: `{kip}` vindt "kippendijen". Wat tussen de accolades staat, komt in de tekst.
+- Bij stuks zet de app het woord zelf in enkelvoud of meervoud: `{uien}` wordt "1 ui" of "3 uien". Telt de regel in een woord dat geen eenheid is, zoals "2 sneetjes brood", neem dat woord dan mee: `{sneetjes brood}`.
 - Staat hetzelfde ingrediënt er twee keer in (olie voor de marinade en voor de saus), kies dan met de toelichting achter de komma: `{olijfolie, voor de saus}`.
-- Hoeveelheden in de stappen zijn afgerond op een net getal (naar het dichtstbijzijnde kwart of half; gram en milliliter op 5 of 10). Het boodschappenlijstje rondt naar boven af.
+- Hoeveelheden in de stappen zijn afgerond op een net getal (onder 1 op een kwart, tot 10 op een half, daarboven heel; gram en milliliter op 5 of 10). Het boodschappenlijstje rondt naar boven af.
 - Past een verwijzing bij geen enkel ingrediënt, dan toont de app alleen de naam. Bij het opslaan in het formulier krijg je daar een melding van.
 - Dit werkt op de receptpagina, in de tab **Menu** en op de receptpagina's van een project (daar met het aantal gasten van die regel, dus ook voor vegetarische of zwangere gasten). Een database-aanpassing is niet nodig.
 

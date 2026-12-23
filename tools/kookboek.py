@@ -70,6 +70,9 @@ omgerekend naar het gekozen aantal personen. Schrijf dus nooit zelf "de helft va
                               de app toont alleen "olijfolie"
 Het woord tussen de accolades is wat in de stap komt te staan; het mag enkelvoud/meervoud of een deel
 van de naam zijn ({kip} vindt "kippendijen"). Regels zonder getal ("zout en peper") geven alleen de naam.
+Bij stuks zet de app het woord zelf in enkelvoud of meervoud: {uien} wordt "1 ui" of "3 uien".
+Telt de regel in een woord dat geen eenheid is ("2 sneetjes brood"), neem dat woord dan mee: {sneetjes brood},
+anders staat er "2 brood".
 Verdeel je een ingrediënt over stappen, laat de delen dan optellen tot het geheel: {½ knoflook} en later
 {½ knoflook}, of {⅓ uien} en {⅔ uien}. Water en andere dingen die je niet koopt: gewoon in de stap
 ("voeg 150 ml water toe"), niet in de ingrediënten.
@@ -310,19 +313,83 @@ def _trim(v):
     return ("%.2f" % v).rstrip("0").rstrip(".").replace(".", ",")
 
 
-def fmt_step(q, unit):
+UNCOUNTED = {"witlof", "spinazie", "sla", "rucola", "prei"}
+
+
+def _looks_plural(w):
+    if re.search(r"'s$|jes$|eren$", w):
+        return True
+    if w.endswith("en") and len(w) >= 4:
+        return not re.search(r"[aeou]en$", w) or w.endswith("ien")
+    return w.endswith("s") and len(w) >= 4 and not re.search(r"[aiousj]s$", w)
+
+
+def _singular(w):
+    if w == "eieren":
+        return "ei"
+    if w.endswith("'s"):
+        return w[:-2]
+    if w.endswith("jes"):
+        return w[:-1]
+    if w.endswith("ien"):
+        return w[:-2]
+    if w.endswith("en"):
+        s = w[:-2]
+        if re.search(r"([bdfgklmnprst])\1$", s):
+            return s[:-1]
+        s = re.sub(r"v$", "f", re.sub(r"z$", "s", s))
+        m = re.search(r"(^|[^aeiouy])([aou])([^aeiouy])$", s)
+        return s[:-1] + m.group(2) + m.group(3) if m else s
+    return w[:-1]
+
+
+def _plural(w):
+    if w == "ei":
+        return "eieren"
+    if re.search(r"(ui|ei)$", w):
+        return w + "en"
+    if re.search(r"[aiouyáéíóúñ]$", w):
+        return w + "'s"
+    if re.search(r"(e|el|em|je)$", w) or re.search(r"[^e]er$", w):
+        return w + "s"
+    if re.search(r"([aeiou])\1([^aeiouy])$", w):
+        return w[:-2] + re.sub(r"s$", "z", re.sub(r"f$", "v", w[-1])) + "en"
+    if re.search(r"(^|[^aeiouy])[aeiou]([bdfgklmnprst])$", w):
+        return w + w[-1] + "en"
+    return re.sub(r"s$", "z", re.sub(r"f$", "v", w)) + "en"
+
+
+def count_form(name, r):
+    """Enkelvoud of meervoud bij stuks, zoals countForm in voorraad.js: '1 maïskolf', '2 maïskolven'."""
+    ws = name.split(" ")
+    if ws[-1].lower() in UNCOUNTED:
+        return name
+    if r <= 1:
+        for i in range(len(ws) - 1, -1, -1):
+            if _looks_plural(ws[i].lower()):
+                ws[i] = _singular(ws[i])
+                break
+    elif re.search(r"[aeiouyáéíóúäëïöüàèñ]", ws[-1]) and not any(_looks_plural(w.lower()) for w in ws):
+        ws[-1] = _plural(ws[-1])
+    return " ".join(ws)
+
+
+def fmt_step(q, unit, name=""):
+    after = " " + name if name else ""
     if unit == "el" and q < 0.9:
         q, unit = q * 3, "tl"
     rnd = lambda x: int(x + 0.5)  # zoals Math.round in de app
     if unit in ("g", "ml"):
         if q >= 1000:
-            return _trim(rnd(q / 50) * 50 / 1000) + (" kg" if unit == "g" else " L")
-        return str(max(1, rnd(q)) if q < 10 else rnd(q / 5) * 5 if q < 100 else rnd(q / 10) * 10) + " " + unit
-    r = max(0.25, rnd(q * 4) / 4) if q < 1 else rnd(q * 2) / 2
+            return _trim(rnd(q / 50) * 50 / 1000) + (" kg" if unit == "g" else " L") + after
+        return str(max(1, rnd(q)) if q < 10 else rnd(q / 5) * 5 if q < 100 else rnd(q / 10) * 10) + " " + unit + after
+    r = max(0.25, rnd(q * 4) / 4) if q < 1 else rnd(q * 2) / 2 if q < 10 else rnd(q)
     whole, part = int(r), r - int(r)
     p = {0.25: "¼", 0.5: "½", 0.75: "¾"}.get(part, "")
     names = UNIT_NAMES.get(unit, (unit, unit))
-    return (str(whole) if whole or not p else "") + p + ((" " + (names[0] if r <= 1 else names[1])) if names[0] else "")
+    if names[0]:
+        return (str(whole) if whole or not p else "") + p + " " + (names[0] if r <= 1 else names[1]) + after
+    return (str(whole) if whole or not p else "") + p + (" " + count_form(name, r) if name else "")
 
 
 def fill_steps(rec):
@@ -342,7 +409,7 @@ def fill_steps(rec):
             elif parsed[i][0] is None or parsed[i][0] <= 0:
                 rep = name
             else:
-                rep = "[" + fmt_step(parsed[i][0] * frac, parsed[i][1]) + " " + name + "]"
+                rep = "[" + fmt_step(parsed[i][0] * frac, parsed[i][1], name) + "]"
             text = text.replace(whole, rep, 1)
         shown.append(text)
     return shown, missing

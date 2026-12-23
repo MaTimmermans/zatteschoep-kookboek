@@ -197,17 +197,62 @@
     });
     return best;
   }
-  // Hoeveelheid in een stap: afgerond op het dichtstbijzijnde nette getal (een kwart onder 1, een half daarboven).
-  function fmtStep(q, unit){
-    if (unit === "el" && q < 0.9){ q *= 3; unit = "tl"; }   // ⅓ el = 1 tl
-    if (unit === "g" || unit === "ml"){
-      if (q >= 1000) return trimNum(Math.round(q / 50) * 50 / 1000) + (unit === "g" ? " kg" : " L");
-      return (q < 10 ? Math.max(1, Math.round(q)) : q < 100 ? Math.round(q / 5) * 5 : Math.round(q / 10) * 10) + " " + unit;
+  // Enkelvoud of meervoud bij stuks: "1 maïskolf", "2 maïskolven", "½ ui", "3 uien". Alleen het woord dat telt verandert:
+  // bij enkelvoud het laatste woord in het meervoud ("1 sneetje brood"), bij meervoud het laatste woord ("2 rode uien").
+  const VOWEL = /[aeiouyáéíóúäëïöüàèñ]/;
+  function looksPlural(w){
+    if (/'s$|jes$|eren$/.test(w)) return true;
+    if (/en$/.test(w) && w.length >= 4) return !/[aeou]en$/.test(w) || /ien$/.test(w);   // "tomaten", "uien"; niet "citroen", "teen"
+    return /s$/.test(w) && w.length >= 4 && !/[aiousj]s$/.test(w);                      // "courgettes", "pepers"; niet "ananas", "radijs"
+  }
+  function singular(w){
+    if (/^eieren$/.test(w)) return "ei";
+    if (/'s$/.test(w)) return w.slice(0, -2);
+    if (/jes$/.test(w)) return w.slice(0, -1);
+    if (/ien$/.test(w)) return w.slice(0, -2);
+    if (/en$/.test(w)){
+      let s = w.slice(0, -2);
+      if (/([bdfgklmnprst])\1$/.test(s)) return s.slice(0, -1);                       // kippen -> kip
+      s = s.replace(/v$/, "f").replace(/z$/, "s");                                       // maïskolven -> maïskolf
+      const m = /(^|[^aeiouy])([aou])([^aeiouy])$/.exec(s);                             // tomaten -> tomaat
+      return m ? s.slice(0, -1) + m[2] + m[3] : s;
     }
-    const r = q < 1 ? Math.max(0.25, Math.round(q * 4) / 4) : Math.round(q * 2) / 2, whole = Math.floor(r), part = r - whole;
+    return w.slice(0, -1);                                                               // courgettes -> courgette
+  }
+  function plural(w){
+    if (w === "ei") return "eieren";
+    if (/(ui|ei)$/.test(w)) return w + "en";                                             // uien, preien
+    if (/[aiouyáéíóúñ]$/.test(w)) return w + "'s";                                       // paprika's, avocado's
+    if (/(e|el|em|je)$/.test(w) || /[^e]er$/.test(w)) return w + "s";                   // courgettes, appels, pepers (peer -> peren)
+    if (/([aeiou])\1([^aeiouy])$/.test(w)) return w.slice(0, -2) + w.slice(-1).replace(/f$/, "v").replace(/s$/, "z") + "en";   // tomaat -> tomaten
+    if (/(^|[^aeiouy])[aeiou]([bdfgklmnprst])$/.test(w)) return w + w.slice(-1) + "en"; // kip -> kippen, sjalot -> sjalotten
+    return w.replace(/f$/, "v").replace(/s$/, "z") + "en";                                // maïskolf -> maïskolven, citroen -> citroenen
+  }
+  const UNCOUNTED = new Set(["witlof", "spinazie", "sla", "rucola", "prei"]);   // "4 witlof", niet "4 witloffen"
+  function countForm(name, r){
+    const ws = name.split(" "), one = r <= 1;
+    if (UNCOUNTED.has(ws[ws.length - 1].toLowerCase())) return name;
+    if (one){
+      for (let i = ws.length - 1; i >= 0; i--) if (looksPlural(ws[i].toLowerCase())){ ws[i] = singular(ws[i]); break; }
+    } else if (!ws.some(w => looksPlural(w.toLowerCase()))){   // "2 sneetjes brood" blijft zo
+      const i = ws.length - 1, w = ws[i];
+      if (VOWEL.test(w)) ws[i] = plural(w);
+    }
+    return ws.join(" ");
+  }
+  // Hoeveelheid in een stap: afgerond op het dichtstbijzijnde nette getal (een kwart onder 1, een half tot 10, daarboven heel).
+  // name (optioneel): de naam erachter; bij stuks in enkelvoud of meervoud ("1 maïskolf", "2 maïskolven").
+  function fmtStep(q, unit, name){
+    if (unit === "el" && q < 0.9){ q *= 3; unit = "tl"; }   // ⅓ el = 1 tl
+    const after = name ? " " + name : "";
+    if (unit === "g" || unit === "ml"){
+      if (q >= 1000) return trimNum(Math.round(q / 50) * 50 / 1000) + (unit === "g" ? " kg" : " L") + after;
+      return (q < 10 ? Math.max(1, Math.round(q)) : q < 100 ? Math.round(q / 5) * 5 : Math.round(q / 10) * 10) + " " + unit + after;
+    }
+    const r = q < 1 ? Math.max(0.25, Math.round(q * 4) / 4) : q < 10 ? Math.round(q * 2) / 2 : Math.round(q), whole = Math.floor(r), part = r - whole;
     const p = part === 0.25 ? "¼" : part === 0.5 ? "½" : part === 0.75 ? "¾" : "";
     const names = UNIT_NAMES[unit] || [unit, unit];
-    return (whole || !p ? String(whole) : "") + p + (names[0] ? " " + (r <= 1 ? names[0] : names[1]) : "");
+    return (whole || !p ? String(whole) : "") + p + (names[0] ? " " + (r <= 1 ? names[0] : names[1]) + after : name ? " " + countForm(name, r) : "");
   }
   // Een stap met ingevulde hoeveelheden. cands: [{name, label, qty, unit}], qty al omgerekend (null = naar smaak).
   // Geeft tekststukken en {text, amount} (een hoeveelheid om op te laten vallen) of {text, missing} (geen regel gevonden).
@@ -218,7 +263,7 @@
       if (i < 0) return { text: p.name, missing: true };
       const c = cands[i];
       if (c.qty == null || !(c.qty > 0)) return { text: p.name };
-      return { text: fmtStep(c.qty * p.frac, c.unit) + " " + p.name, amount: true };
+      return { text: fmtStep(c.qty * p.frac, c.unit, p.name), amount: true };
     });
   }
   // De verwijzingen in de stappen die bij geen enkele ingrediëntregel passen, bijv. om te waarschuwen bij het opslaan.
@@ -230,6 +275,6 @@
     return out;
   }
 
-  root.Voorraad = { parse, fmtAmount, lineOf, matchScore, settle, words, findIngredient, stepParts, findRef, fmtStep, stepAmounts, missingRefs };
+  root.Voorraad = { parse, fmtAmount, lineOf, matchScore, settle, words, findIngredient, stepParts, findRef, fmtStep, countForm, stepAmounts, missingRefs };
   if (typeof module !== "undefined") module.exports = root.Voorraad;
 })(typeof window !== "undefined" ? window : globalThis);
