@@ -218,6 +218,17 @@ span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
 .saldo .sv{font-family:var(--f-body)}
 .check{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px;font-weight:500!important}
 .check input{width:20px!important;min-height:0!important;height:20px;accent-color:var(--pine)}
+.info{position:relative;display:inline-block;vertical-align:middle;margin-left:.3em;line-height:1}
+.info-btn{position:relative;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:italic 600 .8rem/1 Georgia,serif;cursor:pointer;display:inline-grid;place-items:center}
+.info-btn::after{content:"";position:absolute;inset:-11px}
+.info-btn:hover,.info.open .info-btn{color:var(--accent);border-color:var(--accent)}
+/* position:fixed telt niet mee voor de paginabreedte (anders schuift de pagina op de telefoon opzij); de plek rekent placeInfo uit. */
+.info-pop{display:none;position:fixed;z-index:8;left:0;top:0;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;
+  background:var(--ink);color:var(--paper);font:400 .85rem/1.5 var(--f-body);letter-spacing:normal;text-transform:none;text-align:left;white-space:normal;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.info-pop::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.info-pop a{color:inherit}
+.info.open .info-pop{display:block}
+@media (hover:hover){.info:hover .info-pop{display:block}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);
   padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
 
@@ -272,8 +283,8 @@ span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
     <label for="g-w">wijndrinkers <input id="g-w" type="number" inputmode="numeric" min="0" max="60"></label>
     <label for="g-d">diner op <input id="g-d" type="date"></label>
     <a class="gsrc" id="g-src" href="#guests" hidden>Aantallen uit de gastenlijst</a>
+    <span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="Uitleg over de aantallen">i</button><span class="info-pop" role="note">Alle hoeveelheden en boodschappenlijsten volgen deze aantallen; het aantal wijnflessen volgt het aantal wijndrinkers. Staan er gasten op de <a href="#guests">gastenlijst</a>, dan komen de aantallen daaruit. Met een datum zie je in de planning op welke dag je wat doet. Wijzigingen en vinkjes zie je meteen op al je apparaten en bij iedereen met wie je dit project deelt.</span></span>
     <span class="sync" id="sync" data-s="wait">Verbinden…</span>
-    <span class="note">Alle hoeveelheden en boodschappenlijsten volgen deze aantallen; het aantal wijnflessen volgt het aantal wijndrinkers. Staan er gasten op de <a href="#guests">gastenlijst</a>, dan komen de aantallen daaruit. Met een datum zie je in de planning op welke dag je wat doet. Wijzigingen en vinkjes zie je meteen op al je apparaten en bij iedereen met wie je dit project deelt.</span>
   </div>
   <main id="app"><h1>Project</h1><p>Project laden…</p></main>
 </div>
@@ -352,6 +363,27 @@ function dayDate(d){
   return t.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"});
 }
 const byPos=(a,b)=>(a.position??0)-(b.position??0);
+// Uitleg achter een i-knopje: tonen bij aanwijzen met de muis, of bij tikken (op de telefoon). html is al opgemaakte, veilige tekst.
+const info=(html,label="Uitleg")=>`<span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="${esc(label)}">i</button><span class="info-pop" role="note">${html}</span></span>`;
+function placeInfo(w){
+  const p=w.querySelector(".info-pop"), b=w.querySelector(".info-btn").getBoundingClientRect(), vw=document.documentElement.clientWidth;
+  const pw=p.offsetWidth; if(!pw) return;
+  p.style.left=Math.max(12,Math.min(b.left,vw-12-pw))+"px";
+  const below=b.bottom+8, ph=p.offsetHeight;
+  p.style.top=(below+ph>innerHeight-8&&b.top-8-ph>8?b.top-8-ph:below)+"px";   // geen ruimte eronder: erboven
+}
+function closeInfos(except){ document.querySelectorAll(".info.open").forEach(w=>{ if(w!==except){ w.classList.remove("open"); w.querySelector(".info-btn").setAttribute("aria-expanded","false"); } }); }
+document.addEventListener("click",e=>{
+  const b=e.target.closest(".info-btn"), w=b&&b.parentElement;
+  if(e.target.closest(".info-pop")&&!e.target.closest("a")) return;
+  closeInfos(w);
+  if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const on=!w.classList.contains("open"); w.classList.toggle("open",on); b.setAttribute("aria-expanded",String(on)); if(on) placeInfo(w);
+},true);
+document.addEventListener("mouseover",e=>{ const w=e.target.closest(".info"); if(w&&!w.contains(e.relatedTarget)) placeInfo(w); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeInfos(null); });
+addEventListener("scroll",()=>{ closeInfos(null); document.querySelectorAll(".info:hover").forEach(placeInfo); },{passive:true});
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>{t.hidden=true;},2600); }
 
 /* ---------- supabase ---------- */
@@ -668,7 +700,7 @@ function vComp(id){
   </div>
   <div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>
   <div class="${c.plan.length?"two":""}">
-    <section><h2>Boodschappenlijst</h2><p class="muted" style="margin:0;font-size:.85rem">Voor ${S.N} gasten, ${S.V} vegetarisch, ${S.P} zwanger. Naar boven afgerond. Vinkjes gelden ook op de grote boodschappenlijst.</p>${ingTable(c)}</section>
+    <section><h2>Boodschappenlijst${info(`Voor ${S.N} gasten, ${S.V} vegetarisch, ${S.P} zwanger. Naar boven afgerond. Vinkjes gelden ook op de grote boodschappenlijst.`)}</h2>${ingTable(c)}</section>
     ${c.plan.length?`<section><h2>Per dag</h2><ul class="tasks checkable">${c.plan.map(p=>`<li><input type="checkbox" id="pl-${p.id}" data-keys="plan:${p.id}" aria-label="Klaar: ${esc(p.t)}"><label for="pl-${p.id}" class="eyebrow" style="color:var(--accent);line-height:1.6">${esc(dayLabel(p.d))}${S.date?" · "+dayDate(p.d):""}</label><span>${esc(p.t)}</span></li>`).join("")}</ul></section>`:""}
   </div>
   ${c.steps.length?`<section><h2>Bereiding</h2><ol class="steps">${steps}</ol></section>`:""}
@@ -679,9 +711,8 @@ function vComp(id){
 function vPlanning(){
   const byDay=DAYS.map(([d,l])=>[d,l,COMPS.flatMap(c=>c.plan.filter(p=>p.d===d).map(p=>({c,p})))]).filter(x=>x[2].length);
   return `<div class="crumbs"><a href="#menu">Menu</a> / Planning</div>
-  <div class="hero"><span class="eyebrow">Alle onderdelen, per dag · <span data-progress="#app .tasks input"></span></span><h1>Planning</h1>
+  <div class="hero"><span class="eyebrow">Alle onderdelen, per dag · <span data-progress="#app .tasks input"></span></span><h1>Planning${S.date?"":info("Vul bovenaan de datum van het diner in, dan staat bij elke dag de echte datum.")}</h1>
   ${details().planning_intro?`<p class="lede">${md(details().planning_intro)}</p>`:""}
-  ${S.date?"":`<p class="muted" style="margin:0;font-size:.88rem">Tip: vul bovenaan de datum van het diner in, dan staat bij elke dag de echte datum.</p>`}
   <div class="toolbar"><label><input type="checkbox" id="hide-done" ${S.hideDone?"checked":""}> Afgevinkte taken verbergen</label></div></div>
   ${byDay.length?"":`<p class="empty">Er staan nog geen planningstaken bij de recepten van dit project.</p>`}
   ${byDay.map(([d,l,tasks])=>`<div class="dayblock"><h3><span class="mono">${DAYCODE[d]}</span>${esc(l)}${S.date?`<span class="date">${dayDate(d)}</span>`:""}</h3>
@@ -742,8 +773,7 @@ function vShopping(){
     ...COURSES_ALL.filter(k=>k.parked&&k.placeholder&&k.placeholder.wine).map(k=>{const w=k.placeholder.wine;return {id:k.id,name:w.name,ml:w.ml,sub:`${esc(w.for||"")} · ${w.ml} ml per glas · ${drinkers} wijndrinkers`,ph:true};})];
   const wine=wines.map((w,i)=>shopRow("w"+i,["wine:"+w.id],"wine",w.name,{name:esc(w.name)+(w.ph?'<span class="tag o">placeholder</span>':""),sub:esc(w.sub)},flessen(wineBottles(w.ml)))).join("");
   return `<div class="crumbs"><a href="#menu">Menu</a> / Boodschappenlijst</div>
-  <div class="hero"><span class="eyebrow">${S.N} gasten · ${S.V} vegetarisch · ${S.P} zwanger</span><h1>Boodschappenlijst</h1>
-  <p class="lede">Alles voor het hele menu, naar boven afgerond. Vink af wat je gekocht hebt; de vinkjes staan meteen ook op je andere apparaten.</p></div>
+  <div class="hero"><span class="eyebrow">${S.N} gasten · ${S.V} vegetarisch · ${S.P} zwanger</span><h1>Boodschappenlijst${info("Alles voor het hele menu, naar boven afgerond. Vink af wat je gekocht hebt; de vinkjes staan meteen ook op je andere apparaten.")}</h1></div>
   <div class="toolbar">
     <div class="seg" role="group" aria-label="Lijst sorteren">
       <button type="button" data-view="agg" aria-pressed="${S.view==="agg"}">Per ingrediënt</button>
@@ -758,7 +788,7 @@ function vShopping(){
   </div>
   ${stockBox()}
   <div class="tablewrap"><table class="shop" id="shop-main">${body}</table></div>
-  <section><h2>Wijn voor aan tafel</h2><p class="muted" style="margin:0;font-size:.88rem">Gebaseerd op ${drinkers} wijndrinkers, ${S.C?"uit de gastenlijst":"ingesteld in de gastenbalk"}. Neem eventueel een fles per gang extra als marge.</p>
+  <section><h2>Wijn voor aan tafel${info(`Gebaseerd op ${drinkers} wijndrinkers, ${S.C?"uit de gastenlijst":"ingesteld in de gastenbalk"}. Neem eventueel een fles per gang extra als marge.`)}</h2>
   <div class="tablewrap"><table class="shop">${wine}</table></div></section>`;
 }
 
@@ -837,7 +867,7 @@ function vEdit(){
   const opts=(ALLRECIPES||[]).map(r=>`<option value="${r.id}">${esc(r.title)}</option>`).join("");
   const isOwner=EV.created_by&&ME&&EV.created_by===ME.id;
   return `<div class="crumbs"><a href="#menu">Menu</a> / Menu bewerken</div>
-  <div class="hero"><h1>Menu bewerken</h1><p class="lede">Voeg gangen toe en kies per gang recepten uit het kookboek. De boodschappenlijst en de planning rekenen alles om naar het aantal gasten. Een nieuw recept maak je eerst in het <a href="./#recepten">kookboek</a>.</p></div>
+  <div class="hero"><h1>Menu bewerken${info(`Voeg gangen toe en kies per gang recepten uit het kookboek. De boodschappenlijst en de planning rekenen alles om naar het aantal gasten. Een nieuw recept maak je eerst in het <a href="./#recepten">kookboek</a>.`)}</h1></div>
   <section><h2>Project</h2>
     <form class="form" data-act="title"><label>Naam <span class="inline"><input name="title" required maxlength="80" value="${esc(EV.title)}"><button class="btn2">Opslaan</button></span></label></form>
   </section>
@@ -953,16 +983,15 @@ function vShare(){
   const list=MEMBERS&&!MEMBERS.error?MEMBERS:[];
   const meOwner=list.some(m=>m.is_me&&m.role==="owner");
   return `<div class="crumbs"><a href="#menu">Menu</a> / Delen</div>
-  <div class="hero"><h1>Delen</h1><p class="lede">Iedereen in dit project ziet het menu, de planning en de boodschappenlijst, en kan aantallen en vinkjes aanpassen. Je persoonlijke boodschappenlijst in het kookboek blijft van jou alleen.</p></div>
+  <div class="hero"><h1>Delen${info("Iedereen in dit project ziet het menu, de planning en de boodschappenlijst, en kan aantallen en vinkjes aanpassen. Je persoonlijke boodschappenlijst in het kookboek blijft van jou alleen.")}</h1></div>
   <section><h2>Leden</h2>
     ${!MEMBERS?`<p class="muted">Leden laden…</p>`:MEMBERS.error?`<p class="err">Leden laden mislukte: ${esc(MEMBERS.error)}</p>`:
     `<ul class="list">${list.map(m=>`<li><span>${esc(shownName(m.email))}${m.is_me?" (jij)":""} <span class="muted">· ${m.role==="owner"?"eigenaar":"lid"}</span></span>${
       m.is_me&&m.role!=="owner"?`<button type="button" class="btn2 danger" data-act="leave" data-user="${m.user_id}">Project verlaten</button>`:
       meOwner&&!m.is_me?`<button type="button" class="btn2 danger" data-act="removemember" data-user="${m.user_id}" data-email="${esc(shownName(m.email))}">Weghalen</button>`:""}</li>`).join("")}</ul>`}
   </section>
-  <section><h2>Iemand toevoegen</h2>
+  <section><h2>Iemand toevoegen${info(`Heeft diegene al een account, dan staat het project meteen in diens lijst. ${RECHTEN.mag_uitnodigen?"Zo niet, dan krijg je een uitnodigingslink om zelf door te sturen: daarmee maakt diegene een account met deze gebruikersnaam.":`Heeft diegene nog geen account? Nieuwe mensen uitnodigen kan alleen ${esc(RECHTEN.beheerders&&RECHTEN.beheerders.length?RECHTEN.beheerders.join(" of "):"een beheerder")}.`} Logt iemand nog in met een e-mailadres, vul dan dat adres in.`)}</h2>
     <form class="form" data-act="share"><label>Gebruikersnaam <span class="inline"><input name="email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="254" required autocomplete="off" placeholder="naam"><button class="btn">Toevoegen</button></span></label></form>
-    <p class="muted" style="margin:0;font-size:.88rem">Heeft diegene al een account, dan staat het project meteen in diens lijst. ${RECHTEN.mag_uitnodigen?"Zo niet, dan krijg je een uitnodigingslink om zelf door te sturen: daarmee maakt diegene een account met deze gebruikersnaam.":`Heeft diegene nog geen account? Nieuwe mensen uitnodigen kan alleen ${esc(RECHTEN.beheerders&&RECHTEN.beheerders.length?RECHTEN.beheerders.join(" of "):"een beheerder")}.`} Logt iemand nog in met een e-mailadres, vul dan dat adres in.</p>
     ${LASTLINK?linkBox(LASTLINK.email,LASTLINK.token):""}
   </section>
   ${INVITES.length?`<section><h2>Uitgenodigd, nog geen account</h2><ul class="list">${INVITES.map(i=>`<li><span>${esc(shownName(i.email))} <span class="muted">· geldig tot ${new Date(i.expires_at).toLocaleDateString("nl-NL",{day:"numeric",month:"long"})}</span></span><span class="inline" style="flex:none"><button type="button" class="btn2" data-act="showlink" data-email="${esc(i.email)}" data-token="${esc(i.token)}">Link</button><button type="button" class="btn2 danger" data-act="revoke" data-id="${i.id}">Intrekken</button></span></li>`).join("")}</ul></section>`:""}`;
@@ -1012,17 +1041,14 @@ function vGuests(){
     </form></li>`
     :`<li><span><span class="lbl ${lblClass(l)}">${esc(l.name)}</span> <span class="muted" style="font-size:.85rem">${per(l)} ${per(l)===1?"gast":"gasten"}${l.role?" · "+ROLE_SHORT[l.role]:""}${l.exempt?" · betaalt niet mee":""}</span></span><button type="button" class="linkbtn" data-act="ledit" data-id="${l.id}" aria-label="Label ${esc(l.name)} wijzigen">Wijzig</button></li>`;
   return `<div class="crumbs"><a href="#menu">Menu</a> / Gasten</div>
-  <div class="hero"><h1>Gasten</h1>
-    <p class="lede">Wie komt er? Gasten hebben geen account nodig en zien dit project niet. Geef ze labels zoals vegetarisch, zwanger of drinkt; die stel je hieronder zelf in.</p>
+  <div class="hero"><h1>Gasten${info("Gasten hebben geen account nodig en zien dit project niet. Geef ze labels zoals vegetarisch, zwanger of drinkt; die stel je hieronder zelf in. "+(n?"De aantallen bovenaan (gasten, vegetarisch, zwanger, wijndrinkers) komen nu uit deze lijst, via de labels die meetellen voor de recepten.":"Zolang de lijst leeg is, vul je de aantallen bovenaan zelf in. Zodra er gasten op staan, komen ze uit de lijst."))}</h1>
     ${counts}
-    <p class="muted" style="margin:0;font-size:.88rem">${n?"De aantallen bovenaan (gasten, vegetarisch, zwanger, wijndrinkers) komen nu uit deze lijst, via de labels die meetellen voor de recepten.":"Zolang de lijst leeg is, vul je de aantallen bovenaan zelf in. Zodra er gasten op staan, komen ze uit de lijst."}</p>
   </div>
   <section><h2>Gastenlijst</h2>
     <form class="form" data-act="gadd"><label>Gasten toevoegen <span class="inline"><input name="names" required maxlength="2000" autocomplete="off" placeholder="Naam, of meerdere namen met komma's"><button class="btn">Toevoegen</button></span></label></form>
     ${n?`<ul class="glist">${GUESTS.map(guestItem).join("")}</ul>`:`<p class="empty">Nog geen gasten op de lijst.</p>`}
   </section>
-  <section><h2>Labels</h2>
-    <p class="muted" style="margin:0;font-size:.88rem">Een gast kan meerdere labels hebben. Laat een label meetellen voor de recepten, dan rekent de boodschappenlijst ermee: vegetarisch en zwanger voor de aangepaste porties, drinkt wijn voor het aantal flessen. Andere labels, zoals een allergie, zijn alleen ter informatie. Wie een label heeft met <em>betaalt niet mee</em>, valt buiten de <a href="#costs">kosten</a>.</p>
+  <section><h2>Labels${info(`Een gast kan meerdere labels hebben. Laat een label meetellen voor de recepten, dan rekent de boodschappenlijst ermee: vegetarisch en zwanger voor de aangepaste porties, drinkt wijn voor het aantal flessen. Andere labels, zoals een allergie, zijn alleen ter informatie. Wie een label heeft met <em>betaalt niet mee</em>, valt buiten de <a href="#costs">kosten</a>.`)}</h2>
     ${LABELS.length?`<ul class="list">${LABELS.map(labelItem).join("")}</ul>`:`<p class="empty">Nog geen labels. Maak er hieronder een, bijvoorbeeld Vegetarisch, Zwanger of Drinkt.</p>`}
     <form class="form comp" data-act="ladd"><strong>Nieuw label</strong>
       <label>Naam <input name="name" required maxlength="40" autocomplete="off" placeholder="Bijv. Vegetarisch"></label>
@@ -1191,14 +1217,12 @@ function vCosts(){
   const table=rows.length?`<div class="tablewrap"><table class="saldo"><thead><tr><th>Gast</th><th>Betaald</th><th>Aandeel</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.g.name)}${exemptGuest(r.g)?` <span class="muted" style="font-size:.8rem">· betaalt niet mee</span>`:""}</td><td class="money">${r.paid?euro(r.paid):"–"}</td><td class="money">${r.share?euro(r.share):"–"}</td><td class="money ${r.saldo>0?"plus":r.saldo<0?"min":""}">${saldoCell(r.saldo)}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>Totaal</td><td class="money">${euro(total)}</td><td class="money">${euro(rows.reduce((t,r)=>t+r.share,0))}</td><td></td></tr></tfoot></table></div>`:"";
   return `<div class="crumbs"><a href="#menu">Menu</a> / Kosten</div>
-  <div class="hero"><h1>Kosten</h1>
-    <p class="lede">Zet hier wat iemand voor het project heeft betaald. De app verdeelt het over de gasten en laat per gast zien hoeveel diegene nog moet betalen of terugkrijgt. Het afrekenen zelf doe je in je eigen app.</p>
+  <div class="hero"><h1>Kosten${info("Zet hier wat iemand voor het project heeft betaald. De app verdeelt het over de gasten en laat per gast zien hoeveel diegene nog moet betalen of terugkrijgt. Het afrekenen zelf doe je in je eigen app.")}</h1>
     ${EXPENSES.length?`<div class="counts"><span><b>${euro(total)}</b> totaal</span><span><b>${EXPENSES.length}</b> ${EXPENSES.length===1?"uitgave":"uitgaven"}</span><span><b>${payingN}</b> ${payingN===1?"gast betaalt":"gasten betalen"} mee</span>${exN?`<span><b>${exN}</b> niet</span>`:""}</div>`:""}
   </div>
   ${GUESTS.length?"":`<p class="empty">Zet eerst gasten op de <a href="#guests">gastenlijst</a>. Wie betaalde en wie meebetaalt, kies je uit de gasten.</p>`}
   ${loose.length?`<div class="callout" role="status"><strong>Niet alles is verdeeld.</strong> ${loose.length===1?"Eén uitgave heeft":loose.length+" uitgaven hebben"} niemand om over te verdelen, dus de saldo's tellen niet op tot nul. Kies bij die uitgave een andere verdeling, of geef gasten het label.</div>`:""}
-  ${rows.length?`<section><h2>Saldo per gast</h2>${table}
-    <p class="muted" style="margin:0;font-size:.85rem">Gelijk verdeeld over wie meebetaalt. Gasten met een label waarbij <em>betaalt niet mee</em> aan staat, betalen niets; dat stel je in bij de <a href="#guests">labels</a>.</p>
+  ${rows.length?`<section><h2>Saldo per gast${info(`Gelijk verdeeld over wie meebetaalt. Gasten met een label waarbij <em>betaalt niet mee</em> aan staat, betalen niets; dat stel je in bij de <a href="#guests">labels</a>.`)}</h2>${table}
     <div><button type="button" class="btn2" data-act="ecopy">Kopieer overzicht</button></div></section>`:""}
   ${GUESTS.length?`<section><h2>Uitgave toevoegen</h2><form class="form comp" data-act="eadd">${expenseFields(null)}<div class="inline"><button class="btn">Toevoegen</button></div></form></section>`:""}
   ${EXPENSES.length?`<section><h2>Uitgaven</h2><ul class="list">${EXPENSES.map(item).join("")}</ul></section>`:""}`;

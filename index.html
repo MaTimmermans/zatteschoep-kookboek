@@ -145,6 +145,17 @@ label small{font-weight:400;color:var(--muted)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);
   padding:10px 16px;border-radius:10px;font-weight:700;z-index:9;max-width:calc(100% - 32px)}
 .note{color:var(--muted);font-size:.85rem;margin:0}
+.info{position:relative;display:inline-block;vertical-align:middle;margin-left:.3em;line-height:1}
+.info-btn{position:relative;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--paper);color:var(--muted);font:italic 700 .8rem/1 Georgia,serif;letter-spacing:0;cursor:pointer;display:inline-grid;place-items:center}
+.info-btn::after{content:"";position:absolute;inset:-11px}
+.info-btn:hover,.info.open .info-btn{color:var(--basil);border-color:var(--basil)}
+/* position:fixed telt niet mee voor de paginabreedte (anders schuift de pagina op de telefoon opzij); de plek rekent placeInfo uit. */
+.info-pop{display:none;position:fixed;z-index:20;left:0;top:0;width:max-content;max-width:min(340px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;
+  background:var(--ink);color:var(--bg);font:400 .85rem/1.5 var(--body);letter-spacing:normal;text-transform:none;text-align:left;white-space:normal;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.info-pop::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
+.info-pop a,.info-pop strong{color:inherit}
+.info.open .info-pop{display:block}
+@media (hover:hover){.info:hover .info-pop{display:block}}
 a{color:var(--basil)}
 .status{font-size:.85rem;color:var(--muted)}
 .err{color:var(--danger)}
@@ -236,20 +247,19 @@ a{color:var(--basil)}
   </section>
 
   <section id="view-voorraad" class="stack" hidden>
-    <h2>Voorraadkast</h2>
-    <p class="note">Zet hier wat je al in huis hebt. Met een hoeveelheid erbij (500 g spaghetti, 6 eieren) kijkt de app of het genoeg is. Zonder hoeveelheid (zout, olijfolie) geldt het altijd als genoeg. Op je boodschappenlijst en bij een project streep je daarna met <strong>Verreken met voorraad</strong> af wat je niet hoeft te kopen.</p>
+    <h2>Voorraadkast<span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="Uitleg over de voorraadkast">i</button><span class="info-pop" role="note">Zet hier wat je al in huis hebt. Met een hoeveelheid erbij (500 g spaghetti, 6 eieren) kijkt de app of het genoeg is. Zonder hoeveelheid (zout, olijfolie) geldt het altijd als genoeg. Op je boodschappenlijst en bij een project streep je daarna met <strong>Verreken met voorraad</strong> af wat je niet hoeft te kopen. Je voorraadkast is alleen van jou. Verrekenen verandert je voorraad niet; pas hem zelf aan als je iets opmaakt of koopt.</span></span></h2>
     <form id="pantry-form" class="row" autocomplete="off">
       <input id="pantry-input" placeholder="Bijv. 500 g spaghetti" aria-label="Iets aan je voorraad toevoegen" enterkeyhint="done">
       <button class="primary" type="submit">Toevoegen</button>
     </form>
     <div id="pantry-wrap"></div>
-    <p class="note">Je voorraadkast is alleen van jou. Verrekenen verandert je voorraad niet; pas hem zelf aan als je iets opmaakt of koopt.</p>
   </section>
 
   <section id="view-recepten" class="stack" hidden>
     <div class="row">
       <input id="search" type="search" placeholder="Zoek op naam of ingrediënt" aria-label="Zoek in recepten">
       <button class="primary" id="new-recipe">Nieuw</button>
+      <span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="Uitleg over recepten">i</button><span class="info-pop" role="note">Recepten zijn gedeeld met iedereen die een account heeft. Tip: vraag Claude op je computer om een recept te zoeken; Claude zet het dan hier neer.</span></span>
     </div>
     <button type="button" id="cook-btn" aria-pressed="false">Wat kan ik maken met mijn voorraad?</button>
     <form id="ing-form" class="stack" style="gap:8px" autocomplete="off">
@@ -278,12 +288,10 @@ a{color:var(--basil)}
     </div>
     <p class="note" id="recipe-count" role="status"></p>
     <div id="recipe-list" class="cards"></div>
-    <p class="note">Tip: vraag Claude op je computer om een recept te zoeken. Claude zet het dan hier neer. Recepten zijn gedeeld met iedereen die een account heeft.</p>
   </section>
 
   <section id="view-menu" class="stack" hidden>
-    <h2>Menu</h2>
-    <p class="note">Je eigen menu voor een etentje thuis. Zet er de gerechten op die je gaat maken; tijdens het koken tik je een gerecht open en heb je meteen de ingrediënten en de bereiding. Alleen jij ziet je menu.</p>
+    <h2>Menu<span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="Uitleg over het menu">i</button><span class="info-pop" role="note">Je eigen menu voor een etentje thuis. Zet er de gerechten op die je gaat maken; tijdens het koken tik je een gerecht open en heb je meteen de ingrediënten en de bereiding. Alleen jij ziet je menu.</span></span></h2>
     <div id="menu-bar"></div>
     <form id="menu-form" class="row" autocomplete="off">
       <input id="menu-input" list="menu-recipes" placeholder="Zoek een recept" aria-label="Gerecht toevoegen aan je menu" enterkeyhint="done">
@@ -294,10 +302,9 @@ a{color:var(--basil)}
   </section>
 
   <section id="view-projecten" class="stack" hidden>
-    <p class="note">Een project is een diner of feest met een eigen menu, planning en boodschappenlijst. Je deelt het met de mensen die meehelpen; je eigen boodschappenlijst blijft van jou.</p>
     <div id="project-list" class="cards"></div>
     <form id="project-form" class="stack section" autocomplete="off">
-      <h2>Nieuw project</h2>
+      <h2>Nieuw project<span class="info"><button type="button" class="info-btn" aria-expanded="false" aria-label="Uitleg over projecten">i</button><span class="info-pop" role="note">Een project is een diner of feest met een eigen menu, planning, gastenlijst en boodschappenlijst. Je deelt het met de mensen die meehelpen; je eigen boodschappenlijst blijft van jou.</span></span></h2>
       <label>Naam <input id="p-title" required maxlength="80" placeholder="Bijv. Verjaardag oma"></label>
       <div class="grid2">
         <label>Datum (optioneel) <input id="p-date" type="date"></label>
@@ -374,9 +381,8 @@ a{color:var(--basil)}
     </div>
     <p class="note">Deze instellingen gelden voor dit apparaat.</p>
     <form id="invite-new" class="stack section" autocomplete="off">
-      <span class="eyebrow">Iemand uitnodigen</span>
+      <span class="eyebrow">Iemand uitnodigen<span class="info" id="inv-intro"><button type="button" class="info-btn" aria-expanded="false" aria-label="Uitleg over uitnodigen">i</button><span class="info-pop" role="note">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</span></span></span>
       <p class="note" id="inv-geen" hidden></p>
-      <p class="note" id="inv-intro">Alleen wie is uitgenodigd kan een account maken. Je krijgt een persoonlijke link die je zelf doorstuurt, bijvoorbeeld via WhatsApp. Wie de link opent, kiest zelf een gebruikersnaam en wachtwoord. De link werkt 14 dagen en maar één keer. Iemand uitnodigen voor een project doe je op de projectpagina, onder Delen.</p>
       <div class="row" id="inv-row"><input id="inv-note" type="text" maxlength="80" placeholder="Voor wie? (optioneel)" aria-label="Voor wie is de link? Optioneel, alleen jij ziet dit"><button class="primary" type="submit" id="inv-btn">Maak link</button></div>
       <div id="inv-result"></div>
       <div id="inv-list"></div>
@@ -1858,6 +1864,30 @@ a{color:var(--basil)}
     toast("Recept opgeslagen");
     await loadRecipes(); show("detail"); renderDetail();
   };
+})();
+</script>
+<script>
+/* Uitleg achter een i-knopje: tonen bij aanwijzen met de muis, of bij tikken (op de telefoon). Zie ook project.html. */
+(function(){
+  function place(w){
+    var p=w.querySelector(".info-pop"), b=w.querySelector(".info-btn").getBoundingClientRect(), vw=document.documentElement.clientWidth;
+    var pw=p.offsetWidth; if(!pw) return;
+    p.style.left=Math.max(12,Math.min(b.left,vw-12-pw))+"px";
+    var below=b.bottom+8, ph=p.offsetHeight;
+    p.style.top=(below+ph>innerHeight-8&&b.top-8-ph>8?b.top-8-ph:below)+"px";
+  }
+  function closeAll(except){ document.querySelectorAll(".info.open").forEach(function(w){ if(w!==except){ w.classList.remove("open"); w.querySelector(".info-btn").setAttribute("aria-expanded","false"); } }); }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest(".info-btn"), w=b&&b.parentElement;
+    if(e.target.closest(".info-pop")&&!e.target.closest("a")) return;
+    closeAll(w);
+    if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var on=!w.classList.contains("open"); w.classList.toggle("open",on); b.setAttribute("aria-expanded",String(on)); if(on) place(w);
+  },true);
+  document.addEventListener("mouseover",function(e){ var w=e.target.closest(".info"); if(w&&!w.contains(e.relatedTarget)) place(w); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeAll(null); });
+  addEventListener("scroll",function(){ closeAll(null); document.querySelectorAll(".info:hover").forEach(place); },{passive:true});
 })();
 </script>
 </body>
