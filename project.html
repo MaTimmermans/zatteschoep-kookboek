@@ -207,6 +207,17 @@ span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
 .lc-rood{--fg:var(--accent);--bg:var(--accent-soft)} .lc-dennen{--fg:var(--pine);--bg:var(--pine-soft)} .lc-blauw{--fg:var(--blue);--bg:var(--blue-soft)} .lc-oker{--fg:var(--oker);--bg:var(--oker-soft)}
 .counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem}
 .counts b{font-family:var(--f-mono);font-weight:500}
+/* kosten */
+.money{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.saldo{width:100%;border-collapse:collapse;font-size:.92rem}
+.saldo th{text-align:right;font:500 .72rem/1.4 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 0 8px 12px;border-bottom:1px solid var(--ink)}
+.saldo th:first-child,.saldo td:first-child{text-align:left;padding-left:0}
+.saldo td{padding:9px 0 9px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+.saldo td.plus{color:var(--veg);font-weight:600} .saldo td.min{color:var(--accent);font-weight:600}
+.saldo tfoot td{border-bottom:none;border-top:1px solid var(--ink);font-weight:600}
+.saldo .sv{font-family:var(--f-body)}
+.check{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px;font-weight:500!important}
+.check input{width:20px!important;min-height:0!important;height:20px;accent-color:var(--pine)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);
   padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
 
@@ -221,6 +232,8 @@ span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
   .numeral{font-size:1.7rem}
   .wine{grid-template-columns:1fr}
   .sync{margin-left:0}
+  .saldo{font-size:.8rem}
+  .saldo .sv{display:block;font-size:.72rem}
 }
 @media (prefers-reduced-motion:no-preference){ main{animation:in .25s ease-out} @keyframes in{from{opacity:.4}to{opacity:1}} }
 </style>
@@ -244,6 +257,7 @@ span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
     <nav class="nav" id="nav">
       <a href="#menu" data-r="menu">Menu</a>
       <a href="#guests" data-r="guests">Gasten</a>
+      <a href="#costs" data-r="costs">Kosten</a>
       <a href="#planning" data-r="planning">Planning</a>
       <a href="#equipment" data-r="equipment">Keukenspullen</a>
       <a href="#shopping" data-r="shopping">Boodschappen</a>
@@ -286,7 +300,7 @@ const ROMAN=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 /* ---------- toestand ---------- */
 let ME=null, ALLRECIPES=null, EV=null, COURSES_ALL=[], COURSES=[], COMPS=[], CHECKS=new Set(), channel=null, started=false;
 // Gastenlijst: GUESTS [{id,name,note,labels:Set(label-id)}], LABELS [{id,name,color,role,position}]. Zie supabase/gasten.sql.
-let GUESTS=[], LABELS=[];
+let GUESTS=[], LABELS=[], EXPENSES=[];   // EXPENSES [{id,desc,cents,paidBy,split,date}], zie supabase/kosten.sql
 const S={N:20,V:0,P:0,W:null,C:null,date:null,view:"agg",hideDone:false};   // C: aantallen per scope uit de gastenlijst
 try{ const p=JSON.parse(localStorage.getItem("kd-prefs")||"{}"); if(p.view==="agg"||p.view==="cmp") S.view=p.view; S.hideDone=!!p.hideDone; }catch(e){}
 const savePrefs=()=>{ try{ localStorage.setItem("kd-prefs",JSON.stringify({view:S.view,hideDone:S.hideDone})); }catch(e){} };
@@ -392,7 +406,7 @@ async function flushQueue(){
 // Het project uit de bewaarde versie tonen (zonder verbinding).
 function fromCache(){
   const c=cLoad(); if(!c) return false;
-  build(c.data.ev,c.data.courses,c.data.guests,c.data.labels); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
+  build(c.data.ev,c.data.courses,c.data.guests,c.data.labels,c.data.expenses); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
   route(); offlineSync(); return true;
 }
 
@@ -427,27 +441,31 @@ async function loadAll(){
     fetchGuests(ev.data.id)]);
   if(cr.error) throw cr.error; if(ck.error) throw ck.error;
   const checks=ck.data.map(r=>r.item_key);
-  build(ev.data,cr.data,gl.guests,gl.labels); CHECKS=applyQueue(new Set(checks));
-  cSave("",{ev:ev.data,courses:cr.data,checks,guests:gl.guests,labels:gl.labels});
+  build(ev.data,cr.data,gl.guests,gl.labels,gl.expenses); CHECKS=applyQueue(new Set(checks));
+  cSave("",{ev:ev.data,courses:cr.data,checks,guests:gl.guests,labels:gl.labels,expenses:gl.expenses});
   ME=(await sb.auth.getUser()).data.user||ME;
 }
-// Gasten met hun labels, en de labels van het project. Rijen zoals ze uit de database komen (zo gaan ze ook in de cache).
+// Gasten met hun labels, de labels en de kosten van het project. Rijen zoals ze uit de database komen (zo gaan ze ook in de cache).
 async function fetchGuests(eventId){
-  const [g,l]=await Promise.all([
+  const [g,l,x]=await Promise.all([
     sb.from("project_guests").select("id,name,note,created_at,project_guest_labels(label_id)").eq("event_id",eventId),
-    sb.from("project_labels").select("id,name,color,role,position,created_at").eq("event_id",eventId).order("position").order("created_at")]);
-  if(g.error) throw g.error; if(l.error) throw l.error;
-  return {guests:g.data,labels:l.data};
+    sb.from("project_labels").select("id,name,color,role,exempt,position,created_at").eq("event_id",eventId).order("position").order("created_at"),
+    sb.from("project_expenses").select("id,description,amount_cents,paid_by,split_label,spent_on,created_at").eq("event_id",eventId).order("created_at")]);
+  if(g.error) throw g.error; if(l.error) throw l.error; if(x.error) throw x.error;
+  return {guests:g.data,labels:l.data,expenses:x.data};
 }
-function setGuests(guests,labels){
-  LABELS=(labels||[]).map(l=>({id:l.id,name:l.name,color:l.color||"grijs",role:l.role||null,position:l.position||0}));
+function setGuests(guests,labels,expenses){
+  LABELS=(labels||[]).map(l=>({id:l.id,name:l.name,color:l.color||"grijs",role:l.role||null,exempt:!!l.exempt,position:l.position||0}));
+  // Nieuwste uitgave bovenaan: op datum, en anders op wanneer hij is ingevoerd.
+  EXPENSES=(expenses||[]).map(e=>({id:e.id,desc:e.description,cents:e.amount_cents,paidBy:e.paid_by,split:e.split_label||null,date:e.spent_on||null,at:e.created_at||""}))
+    .sort((a,b)=>(b.date||b.at.slice(0,10)).localeCompare(a.date||a.at.slice(0,10))||b.at.localeCompare(a.at));
   GUESTS=(guests||[]).map(g=>({id:g.id,name:g.name,note:g.note||"",labels:new Set((g.project_guest_labels||[]).map(x=>x.label_id))}))
     .sort((a,b)=>a.name.localeCompare(b.name,"nl",{sensitivity:"base"}));
 }
 // Terug naar het formaat van de database, om in de cache te bewaren.
 const guestRows=()=>GUESTS.map(g=>({id:g.id,name:g.name,note:g.note,project_guest_labels:[...g.labels].map(label_id=>({label_id}))}));
-function build(ev,courses,guests,labels){
-  setGuests(guests,labels);
+function build(ev,courses,guests,labels,expenses){
+  setGuests(guests,labels,expenses);
   EV=ev; applyEvent(ev,true);
   COURSES_ALL=courses.slice().sort(byPos).map(k=>({id:k.id,n:k.position,roman:ROMAN[k.position]||String(k.position),title:k.title,desc:k.description,
     portion:k.portion,weight:k.weight,wine:k.wine,parked:k.parked,placeholder:k.placeholder,
@@ -967,6 +985,7 @@ async function share(f){
 const COLORS=[["grijs","Grijs"],["groen","Groen"],["paars","Paars"],["rood","Rood"],["blauw","Blauw"],["oker","Oker"],["dennen","Donkergroen"]];
 const ROLES=[["","Telt niet mee"],["veg","Vegetarisch"],["preg","Zwanger"],["drinks","Drinkt wijn"]];
 const ROLE_SHORT={veg:"telt als vegetarisch",preg:"telt als zwanger",drinks:"telt als wijndrinker"};
+const exemptBox=on=>`<label class="check"><input type="checkbox" name="exempt" ${on?"checked":""}> Betaalt niet mee aan de kosten (bijv. de koks)</label>`;
 let EDIT_G=null, EDIT_L=null;
 const colorOpts=sel=>COLORS.map(([k,n])=>`<option value="${k}" ${k===sel?"selected":""}>${n}</option>`).join("");
 function roleOpts(sel,selfId){
@@ -988,9 +1007,10 @@ function vGuests(){
       <label>Naam <input name="name" required maxlength="40" value="${esc(l.name)}"></label>
       <label>Kleur <select name="color">${colorOpts(l.color)}</select></label>
       <label>Telt voor de recepten als <select name="role">${roleOpts(l.role,l.id)}</select></label>
+      ${exemptBox(l.exempt)}
       <div class="inline"><button class="btn2">Opslaan</button><button type="button" class="btn2" data-act="lcancel">Annuleren</button><button type="button" class="btn2 danger" data-act="ldel" data-id="${l.id}">Label verwijderen</button></div>
     </form></li>`
-    :`<li><span><span class="lbl ${lblClass(l)}">${esc(l.name)}</span> <span class="muted" style="font-size:.85rem">${per(l)} ${per(l)===1?"gast":"gasten"}${l.role?" · "+ROLE_SHORT[l.role]:""}</span></span><button type="button" class="linkbtn" data-act="ledit" data-id="${l.id}" aria-label="Label ${esc(l.name)} wijzigen">Wijzig</button></li>`;
+    :`<li><span><span class="lbl ${lblClass(l)}">${esc(l.name)}</span> <span class="muted" style="font-size:.85rem">${per(l)} ${per(l)===1?"gast":"gasten"}${l.role?" · "+ROLE_SHORT[l.role]:""}${l.exempt?" · betaalt niet mee":""}</span></span><button type="button" class="linkbtn" data-act="ledit" data-id="${l.id}" aria-label="Label ${esc(l.name)} wijzigen">Wijzig</button></li>`;
   return `<div class="crumbs"><a href="#menu">Menu</a> / Gasten</div>
   <div class="hero"><h1>Gasten</h1>
     <p class="lede">Wie komt er? Gasten hebben geen account nodig en zien dit project niet. Geef ze labels zoals vegetarisch, zwanger of drinkt; die stel je hieronder zelf in.</p>
@@ -1002,12 +1022,13 @@ function vGuests(){
     ${n?`<ul class="glist">${GUESTS.map(guestItem).join("")}</ul>`:`<p class="empty">Nog geen gasten op de lijst.</p>`}
   </section>
   <section><h2>Labels</h2>
-    <p class="muted" style="margin:0;font-size:.88rem">Een gast kan meerdere labels hebben. Laat een label meetellen voor de recepten, dan rekent de boodschappenlijst ermee: vegetarisch en zwanger voor de aangepaste porties, drinkt wijn voor het aantal flessen. Andere labels, zoals een allergie, zijn alleen ter informatie.</p>
+    <p class="muted" style="margin:0;font-size:.88rem">Een gast kan meerdere labels hebben. Laat een label meetellen voor de recepten, dan rekent de boodschappenlijst ermee: vegetarisch en zwanger voor de aangepaste porties, drinkt wijn voor het aantal flessen. Andere labels, zoals een allergie, zijn alleen ter informatie. Wie een label heeft met <em>betaalt niet mee</em>, valt buiten de <a href="#costs">kosten</a>.</p>
     ${LABELS.length?`<ul class="list">${LABELS.map(labelItem).join("")}</ul>`:`<p class="empty">Nog geen labels. Maak er hieronder een, bijvoorbeeld Vegetarisch, Zwanger of Drinkt.</p>`}
     <form class="form comp" data-act="ladd"><strong>Nieuw label</strong>
       <label>Naam <input name="name" required maxlength="40" autocomplete="off" placeholder="Bijv. Vegetarisch"></label>
       <label>Kleur <select name="color"><option value="">Vanzelf</option>${colorOpts("")}</select></label>
       <label>Telt voor de recepten als <select name="role">${roleOpts("",null)}</select></label>
+      ${exemptBox(false)}
       <div class="inline"><button class="btn2">Label toevoegen</button></div>
     </form>
   </section>`;
@@ -1016,8 +1037,8 @@ function vGuests(){
 async function reloadGuests(){
   if(!EV||offlineUser) return;
   try{
-    const gl=await fetchGuests(EV.id); setGuests(gl.guests,gl.labels);
-    cSave("",{...(cLoad()||{}).data,guests:gl.guests,labels:gl.labels});
+    const gl=await fetchGuests(EV.id); setGuests(gl.guests,gl.labels,gl.expenses);
+    cSave("",{...(cLoad()||{}).data,guests:gl.guests,labels:gl.labels,expenses:gl.expenses});
   }catch(err){ toast("Gastenlijst laden mislukte: "+(err.message||err)); return; }
   applyEvent(EV,true); route();
 }
@@ -1036,10 +1057,10 @@ function nextColor(role){
 }
 // Een nieuw-formulier leegmaken vóór het opslaan; lukt opslaan niet, dan komt de tekst terug.
 async function addWith(f,p,okMsg){
-  const vals=[...f.elements].filter(el=>el.name).map(el=>[el.name,el.value]), act=f.dataset.act;
+  const vals=[...f.elements].filter(el=>el.name).map(el=>[el.name,el.type==="checkbox"?el.checked:el.value]), act=f.dataset.act;
   f.reset();
   const ok=await guestDb(p,okMsg);
-  if(!ok){ const nf=$("app").querySelector(`form[data-act="${act}"]`)||f; vals.forEach(([n,v])=>{ if(nf.elements[n]) nf.elements[n].value=v; }); }
+  if(!ok){ const nf=$("app").querySelector(`form[data-act="${act}"]`)||f; vals.forEach(([n,v])=>{ const el=nf.elements[n]; if(el) el.type==="checkbox"?el.checked=v:el.value=v; }); }
   return ok;
 }
 async function onGuestSubmit(f){
@@ -1052,7 +1073,7 @@ async function onGuestSubmit(f){
   if(act==="ladd"){
     if(!v("name")) return;
     const role=v("role")||null, pos=Math.max(-1,...LABELS.map(l=>l.position))+1;
-    return addWith(f,sb.from("project_labels").insert({event_id:EV.id,name:v("name"),color:v("color")||nextColor(role),role,position:pos}),"Label toegevoegd");
+    return addWith(f,sb.from("project_labels").insert({event_id:EV.id,name:v("name"),color:v("color")||nextColor(role),role,exempt:f.elements.exempt.checked,position:pos}),"Label toegevoegd");
   }
   // Wijzigen: het formulier blijft open tot het opslaan gelukt is.
   if(act==="gsave"){
@@ -1062,7 +1083,7 @@ async function onGuestSubmit(f){
   }
   if(act==="lsave"){
     if(!v("name")) return;
-    if(await guestDb(sb.from("project_labels").update({name:v("name"),color:v("color"),role:v("role")||null}).eq("id",f.dataset.id))){ EDIT_L=null; route(); }
+    if(await guestDb(sb.from("project_labels").update({name:v("name"),color:v("color"),role:v("role")||null,exempt:f.elements.exempt.checked}).eq("id",f.dataset.id))){ EDIT_L=null; route(); }
     return;
   }
 }
@@ -1077,6 +1098,7 @@ async function toggleLabel(b){
     :await sb.from("project_guest_labels").delete().eq("guest_id",g.id).eq("label_id",lid);
   if(error&&error.code!=="23505"){ flip(); toast("Niet opgeslagen: "+error.message); return; }
   cSave("",{...(cLoad()||{}).data,guests:guestRows()});
+  if(EXPENSES.length&&location.hash==="#costs") route();
 }
 async function onGuestClick(b){
   const act=b.dataset.act;
@@ -1084,7 +1106,10 @@ async function onGuestClick(b){
   if(act==="gedit"){ EDIT_G=b.dataset.id; route(); const f=$("app").querySelector('form[data-act="gsave"] input'); if(f) f.focus(); return; }
   if(act==="gcancel"){ EDIT_G=null; route(); return; }
   if(act==="gdel"){
-    const g=GUESTS.find(x=>x.id===b.dataset.id); if(!g||!confirm(`${g.name} van de gastenlijst halen?`)) return;
+    const g=GUESTS.find(x=>x.id===b.dataset.id); if(!g) return;
+    const paid=EXPENSES.filter(e=>e.paidBy===g.id).length;
+    if(paid){ toast(`${g.name} heeft ${paid===1?"een uitgave":paid+" uitgaven"} betaald. Wijzig of verwijder die eerst onder Kosten.`); return; }
+    if(!confirm(`${g.name} van de gastenlijst halen?`)) return;
     EDIT_G=null; return guestDb(sb.from("project_guests").delete().eq("id",g.id),g.name+" verwijderd");
   }
   if(act==="ledit"){ EDIT_L=b.dataset.id; route(); const f=$("app").querySelector('form[data-act="lsave"] input'); if(f) f.focus(); return; }
@@ -1092,20 +1117,138 @@ async function onGuestClick(b){
   if(act==="ldel"){
     const l=LABELS.find(x=>x.id===b.dataset.id); if(!l) return;
     const k=GUESTS.filter(g=>g.labels.has(l.id)).length;
-    if(!confirm(`Label “${l.name}” verwijderen?${k?` Het verdwijnt bij ${k} ${k===1?"gast":"gasten"}.`:""}`)) return;
+    const xs=EXPENSES.filter(e=>e.split===l.id).length;
+    if(!confirm(`Label “${l.name}” verwijderen?${k?` Het verdwijnt bij ${k} ${k===1?"gast":"gasten"}.`:""}${xs?` ${xs===1?"Eén uitgave werd":xs+" uitgaven werden"} over dit label verdeeld; ${xs===1?"die wordt":"die worden"} dan over iedereen verdeeld.`:""}`)) return;
     EDIT_L=null; return guestDb(sb.from("project_labels").delete().eq("id",l.id),"Label verwijderd");
   }
 }
+/* ---------- kosten ---------- */
+// Elke uitgave wordt gelijk verdeeld over de gasten die meebetalen: iedereen, of alleen wie het verdeellabel heeft,
+// behalve gasten met een label dat "betaalt niet mee" heeft. Bedragen in centen; de losse centen gaan naar een paar gasten,
+// steeds andere per uitgave, zodat het totaal precies klopt. Saldo = betaald min aandeel. Afrekenen doe je in een eigen app.
+let EDIT_E=null;
+const euro=c=>(c/100).toLocaleString("nl-NL",{style:"currency",currency:"EUR"});
+// "12,50", "12.50", "€ 1.234,56" of "1234" naar centen; null als het geen bedrag is.
+function parseEuro(v){
+  let t=String(v||"").replace(/[€\s]/g,"").replace(/^eur/i,"");
+  if(!t) return null;
+  if(t.includes(",")&&t.includes(".")) t=t.replace(/\./g,"").replace(",",".");
+  else if(t.includes(",")) t=t.replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(t)) t=t.replace(/\./g,"");
+  if(!/^\d+(\.\d{1,2})?$/.test(t)) return null;
+  const c=Math.round(parseFloat(t)*100);
+  return c>0&&c<=10000000?c:null;
+}
+const centsText=c=>(c/100).toFixed(2).replace(".",",");
+const exemptGuest=g=>LABELS.some(l=>l.exempt&&g.labels.has(l.id));
+const sharers=e=>GUESTS.filter(g=>(!e.split||g.labels.has(e.split))&&!exemptGuest(g));
+const guestName=id=>(GUESTS.find(g=>g.id===id)||{name:"(onbekend)"}).name;
+const labelName=id=>(LABELS.find(l=>l.id===id)||{name:"?"}).name;
+function splitText(e){ const n=sharers(e).length; return (e.split?"alleen "+labelName(e.split).toLowerCase():"iedereen")+" ("+n+")"; }
+function shares(e){
+  const ps=sharers(e), n=ps.length, m=new Map(); if(!n) return m;
+  const base=Math.floor(e.cents/n), rest=e.cents-base*n;
+  const off=[...e.id].reduce((t,ch)=>t+ch.charCodeAt(0),0)%n;   // vast per uitgave, verschilt tussen uitgaven
+  ps.forEach((g,i)=>m.set(g.id,base+(((i-off+n)%n)<rest?1:0)));
+  return m;
+}
+function balances(){
+  const b=new Map(GUESTS.map(g=>[g.id,{g,paid:0,share:0}])), loose=[];
+  for(const e of EXPENSES){
+    const p=b.get(e.paidBy); if(p) p.paid+=e.cents;
+    const sh=shares(e); if(!sh.size) loose.push(e);
+    sh.forEach((c,id)=>{ b.get(id).share+=c; });
+  }
+  const rows=[...b.values()].filter(r=>r.paid||r.share).map(r=>({...r,saldo:r.paid-r.share}))
+    .sort((a,c)=>c.saldo-a.saldo||a.g.name.localeCompare(c.g.name,"nl"));
+  return {rows,loose};
+}
+const saldoText=s=>s>0?"krijgt "+euro(s)+" terug":s<0?"betaalt "+euro(-s):"staat quitte";
+const saldoCell=s=>s>0?`<span class="sv">krijgt terug </span>${euro(s)}`:s<0?`<span class="sv">betaalt </span>${euro(-s)}`:`<span class="sv">quitte</span>`;
+function guestOpts(sel){ return `<option value="">Kies wie betaalde…</option>`+GUESTS.map(g=>`<option value="${g.id}" ${g.id===sel?"selected":""}>${esc(g.name)}</option>`).join(""); }
+function splitOpts(sel){ return `<option value="">Iedereen</option>`+LABELS.map(l=>`<option value="${l.id}" ${l.id===sel?"selected":""}>Alleen: ${esc(l.name)}</option>`).join(""); }
+const shortDate=d=>new Date(d+"T12:00:00").toLocaleDateString("nl-NL",{day:"numeric",month:"short"});
+function expenseFields(e){
+  return `<label>Omschrijving <input name="desc" required maxlength="120" autocomplete="off" value="${esc(e?e.desc:"")}" placeholder="Bijv. Boodschappen, wijn, servieshuur"></label>
+    <div class="two" style="gap:10px;grid-template-columns:1fr 1fr">
+      <label>Bedrag <input name="amount" required inputmode="decimal" autocomplete="off" value="${e?centsText(e.cents):""}" placeholder="0,00"></label>
+      <label>Datum <input name="date" type="date" value="${e&&e.date?e.date:""}"></label>
+    </div>
+    <label>Betaald door <select name="paid" required>${guestOpts(e?e.paidBy:KEEP_E.paid)}</select></label>
+    <label>Verdelen over <select name="split">${splitOpts(e?e.split:KEEP_E.split)}</select></label>`;
+}
+let KEEP_E={paid:"",split:""};   // betaler en verdeling van de vorige nieuwe uitgave: handig bij een stapel bonnetjes
+function vCosts(){
+  const {rows,loose}=balances(), total=EXPENSES.reduce((t,e)=>t+e.cents,0);
+  const payingN=GUESTS.filter(g=>!exemptGuest(g)).length, exN=GUESTS.length-payingN;
+  const item=e=>{
+    if(EDIT_E===e.id) return `<li><form class="form" data-act="esave" data-id="${e.id}" style="flex:1">${expenseFields(e)}
+      <div class="inline"><button class="btn2">Opslaan</button><button type="button" class="btn2" data-act="ecancel">Annuleren</button><button type="button" class="btn2 danger" data-act="edel" data-id="${e.id}">Uitgave verwijderen</button></div></form></li>`;
+    const n=sharers(e).length;
+    return `<li><span><strong>${esc(e.desc)}</strong><br><span class="muted" style="font-size:.85rem">${esc(guestName(e.paidBy))} betaalde${e.date?" op "+shortDate(e.date):""} · verdeeld over ${esc(splitText(e))}${n?` · ${e.cents%n?"≈ ":""}${euro(Math.round(e.cents/n))} per persoon`:""}</span>${n?"":`<br><span class="err" style="font-size:.85rem">Niemand om over te verdelen: geen gasten die meebetalen${e.split?" met dit label":""}.</span>`}</span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none"><span class="money">${euro(e.cents)}</span><button type="button" class="linkbtn" data-act="eedit" data-id="${e.id}" aria-label="${esc(e.desc)} wijzigen">Wijzig</button></span></li>`;
+  };
+  const table=rows.length?`<div class="tablewrap"><table class="saldo"><thead><tr><th>Gast</th><th>Betaald</th><th>Aandeel</th><th>Saldo</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.g.name)}${exemptGuest(r.g)?` <span class="muted" style="font-size:.8rem">· betaalt niet mee</span>`:""}</td><td class="money">${r.paid?euro(r.paid):"–"}</td><td class="money">${r.share?euro(r.share):"–"}</td><td class="money ${r.saldo>0?"plus":r.saldo<0?"min":""}">${saldoCell(r.saldo)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Totaal</td><td class="money">${euro(total)}</td><td class="money">${euro(rows.reduce((t,r)=>t+r.share,0))}</td><td></td></tr></tfoot></table></div>`:"";
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Kosten</div>
+  <div class="hero"><h1>Kosten</h1>
+    <p class="lede">Zet hier wat iemand voor het project heeft betaald. De app verdeelt het over de gasten en laat per gast zien hoeveel diegene nog moet betalen of terugkrijgt. Het afrekenen zelf doe je in je eigen app.</p>
+    ${EXPENSES.length?`<div class="counts"><span><b>${euro(total)}</b> totaal</span><span><b>${EXPENSES.length}</b> ${EXPENSES.length===1?"uitgave":"uitgaven"}</span><span><b>${payingN}</b> ${payingN===1?"gast betaalt":"gasten betalen"} mee</span>${exN?`<span><b>${exN}</b> niet</span>`:""}</div>`:""}
+  </div>
+  ${GUESTS.length?"":`<p class="empty">Zet eerst gasten op de <a href="#guests">gastenlijst</a>. Wie betaalde en wie meebetaalt, kies je uit de gasten.</p>`}
+  ${loose.length?`<div class="callout" role="status"><strong>Niet alles is verdeeld.</strong> ${loose.length===1?"Eén uitgave heeft":loose.length+" uitgaven hebben"} niemand om over te verdelen, dus de saldo's tellen niet op tot nul. Kies bij die uitgave een andere verdeling, of geef gasten het label.</div>`:""}
+  ${rows.length?`<section><h2>Saldo per gast</h2>${table}
+    <p class="muted" style="margin:0;font-size:.85rem">Gelijk verdeeld over wie meebetaalt. Gasten met een label waarbij <em>betaalt niet mee</em> aan staat, betalen niets; dat stel je in bij de <a href="#guests">labels</a>.</p>
+    <div><button type="button" class="btn2" data-act="ecopy">Kopieer overzicht</button></div></section>`:""}
+  ${GUESTS.length?`<section><h2>Uitgave toevoegen</h2><form class="form comp" data-act="eadd">${expenseFields(null)}<div class="inline"><button class="btn">Toevoegen</button></div></form></section>`:""}
+  ${EXPENSES.length?`<section><h2>Uitgaven</h2><ul class="list">${EXPENSES.map(item).join("")}</ul></section>`:""}`;
+}
+function readExpense(f){
+  const v=n=>(f.elements[n]?f.elements[n].value:"").trim();
+  const cents=parseEuro(v("amount"));
+  if(!v("desc")){ toast("Vul een omschrijving in"); return null; }
+  if(cents==null){ toast("Vul een bedrag in, bijvoorbeeld 12,50"); f.elements.amount.focus(); return null; }
+  if(!v("paid")){ toast("Kies wie betaalde"); f.elements.paid.focus(); return null; }
+  return {description:v("desc"),amount_cents:cents,paid_by:v("paid"),split_label:v("split")||null,spent_on:v("date")||null};
+}
+async function onCostSubmit(f){
+  const row=readExpense(f); if(!row) return;
+  if(f.dataset.act==="eadd"){
+    KEEP_E={paid:row.paid_by,split:row.split_label||""};
+    const keep={desc:f.elements.desc.value,amount:f.elements.amount.value};
+    f.elements.desc.value=""; f.elements.amount.value="";   // betaler, verdeling en datum blijven staan
+    if(!await guestDb(sb.from("project_expenses").insert({event_id:EV.id,...row}),euro(row.amount_cents)+" toegevoegd")){
+      const nf=$("app").querySelector('form[data-act="eadd"]')||f; nf.elements.desc.value=keep.desc; nf.elements.amount.value=keep.amount;
+    } else { const nf=$("app").querySelector('form[data-act="eadd"] input[name="desc"]'); if(nf) nf.focus(); }
+    return;
+  }
+  if(await guestDb(sb.from("project_expenses").update(row).eq("id",f.dataset.id))){ EDIT_E=null; route(); }
+}
+async function onCostClick(b){
+  const act=b.dataset.act;
+  if(act==="eedit"){ EDIT_E=b.dataset.id; route(); const f=$("app").querySelector('form[data-act="esave"] input'); if(f) f.focus(); return; }
+  if(act==="ecancel"){ EDIT_E=null; route(); return; }
+  if(act==="edel"){
+    const e=EXPENSES.find(x=>x.id===b.dataset.id); if(!e||!confirm(`Uitgave “${e.desc}” (${euro(e.cents)}) verwijderen?`)) return;
+    EDIT_E=null; return guestDb(sb.from("project_expenses").delete().eq("id",e.id),"Uitgave verwijderd");
+  }
+  if(act==="ecopy"){
+    const {rows}=balances();
+    const text=`Kosten ${EV.title}: ${euro(EXPENSES.reduce((t,e)=>t+e.cents,0))} totaal\n`+rows.filter(r=>r.saldo).map(r=>`${r.g.name} ${saldoText(r.saldo)}`).join("\n");
+    try{ await navigator.clipboard.writeText(text); toast("Overzicht gekopieerd"); }catch(e){ prompt("Kopieer het overzicht:",text); }
+  }
+}
+
 // Getypte tekst in de formulieren bewaren als de pagina opnieuw wordt opgebouwd (bijv. door live bijwerken).
 function keepForms(render){
   const app=$("app"), FIELDS="form[data-act] input[name],form[data-act] select[name]";
   const key=el=>{ const f=el.form; return f?f.dataset.act+"|"+(f.dataset.id||"")+"|"+el.name:null; };
   const bkey=el=>{ const d=el.dataset; return "btn|"+d.act+"|"+(d.guest||"")+"|"+(d.label||"")+"|"+(d.id||""); };
   const vals=new Map(), a=document.activeElement;
-  app.querySelectorAll(FIELDS).forEach(el=>{ const k=key(el); if(k) vals.set(k,el.value); });
+  app.querySelectorAll(FIELDS).forEach(el=>{ const k=key(el); if(k) vals.set(k,el.type==="checkbox"?el.checked:el.value); });
   const focus=a&&app.contains(a)?(a.matches("button[data-act]")?bkey(a):a.name&&a.form?key(a):null):null;
   render();
-  app.querySelectorAll(FIELDS).forEach(el=>{ const k=key(el); if(vals.has(k)) el.value=vals.get(k); if(k===focus) el.focus(); });
+  app.querySelectorAll(FIELDS).forEach(el=>{ const k=key(el); if(vals.has(k)){ if(el.type==="checkbox") el.checked=vals.get(k); else el.value=vals.get(k); } if(k===focus) el.focus(); });
   if(focus&&focus.startsWith("btn|")){ const b=[...app.querySelectorAll("button[data-act]")].find(x=>bkey(x)===focus); if(b) b.focus(); }
 }
 
@@ -1120,6 +1263,7 @@ function route(){
   else if(h==="edit"){ html=vEdit(); nav="edit"; }
   else if(h==="share"){ html=vShare(); nav="share"; }
   else if(h==="guests"){ nav="guests"; keepForms(()=>{ $("app").innerHTML=vGuests(); }); html=null; }
+  else if(h==="costs"){ nav="costs"; keepForms(()=>{ $("app").innerHTML=vCosts(); }); html=null; }
   else if(/^course-\d+$/.test(h)){ html=vCourse(+h.split("-")[1]); }
   else if(compById(h)){ html=vComp(h); }
   else html=vMenu();
@@ -1130,10 +1274,10 @@ function route(){
 $("app").addEventListener("submit",e=>{
   const f=e.target.closest("form[data-act]"); if(!f) return;
   e.preventDefault();
-  if(f.dataset.act==="share") share(f); else if(["gadd","gsave","ladd","lsave"].includes(f.dataset.act)) onGuestSubmit(f); else onEditSubmit(f);
+  if(f.dataset.act==="share") share(f); else if(["gadd","gsave","ladd","lsave"].includes(f.dataset.act)) onGuestSubmit(f); else if(["eadd","esave"].includes(f.dataset.act)) onCostSubmit(f); else onEditSubmit(f);
 });
 $("app").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-act]"); if(b){ if(/^[gl](toggle|edit|cancel|del)$/.test(b.dataset.act)) onGuestClick(b); else onEditClick(b); return; }
+  const b=e.target.closest("button[data-act]"); if(b){ if(/^[gl](toggle|edit|cancel|del)$/.test(b.dataset.act)) onGuestClick(b); else if(/^e(edit|cancel|del|copy)$/.test(b.dataset.act)) onCostClick(b); else onEditClick(b); return; }
   const v=e.target.closest("[data-view]"); if(v){ S.view=v.dataset.view; savePrefs(); route(); return; }
   if(e.target.id==="clear"){
     const keys=[...CHECKS].filter(k=>k.startsWith("ing:")||k.startsWith("wine:"));
@@ -1187,6 +1331,7 @@ async function start(){
     .on("postgres_changes",{event:"*",schema:"public",table:"project_guests"},reloadGuestsSoon)
     .on("postgres_changes",{event:"*",schema:"public",table:"project_labels"},reloadGuestsSoon)
     .on("postgres_changes",{event:"*",schema:"public",table:"project_guest_labels"},reloadGuestsSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"project_expenses"},reloadGuestsSoon)
     .subscribe(status=>{
       if(status==="SUBSCRIBED") setSync("live","Live");
       else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED") setSync("off","Niet live");

@@ -100,6 +100,17 @@ Onder **Gasten** in een project houd je bij wie er komt. Gasten hebben geen acco
 
 Eén keer instellen: voer `supabase/gasten.sql` uit in de **SQL Editor** (na `projecten.sql`).
 
+## Kosten
+
+Onder **Kosten** in een project zet je wat iemand heeft betaald: omschrijving, bedrag, wie betaalde (een gast van de gastenlijst), eventueel een datum, en over wie het verdeeld wordt.
+
+- Een uitgave wordt gelijk verdeeld over alle gasten, of alleen over de gasten met één label. Zo verdeel je de wijn over wie Drinkt heeft.
+- Wie een label heeft waarbij **Betaalt niet mee** aan staat (bijvoorbeeld Kok), betaalt nergens aan mee. Dat zet je bij het label onder Gasten.
+- Per gast zie je wat diegene betaalde, zijn of haar aandeel, en of diegene nog moet betalen of geld terugkrijgt. De losse centen gaan naar steeds andere gasten, zodat het totaal precies klopt. Met **Kopieer overzicht** neem je de saldo's mee naar je eigen app om af te rekenen.
+- Alle leden van het project mogen kosten invoeren, wijzigen en verwijderen. Een gast die iets heeft betaald, kun je pas verwijderen als die uitgaven weg of gewijzigd zijn.
+
+Eén keer instellen: voer `supabase/kosten.sql` uit in de **SQL Editor** (na `gasten.sql`).
+
 ## Zonder internet
 
 De app werkt ook zonder bereik, bijvoorbeeld achter in de supermarkt. `sw.js` bewaart de app op je telefoon en de app bewaart je laatste boodschappenlijst, recepten, voorraad, menu's en geopende projecten. Zonder verbinding zie je bovenaan een melding met de tijd van je laatste lijst.
@@ -155,7 +166,8 @@ Hoe het in de database zit:
 - `beheerders` en `app_instellingen`: wie beheerder is, en of iedereen mag uitnodigen.
 - `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel de inlognaam (als e-mailadres), een naam (voor wie) en een project.
 - `event_checks`: de vinkjes van een project.
-- `project_labels`, `project_guests`, `project_guest_labels`: de gastenlijst van een project, de labels die je zelf instelt (met `role` veg, preg of drinks als het label meetelt voor de recepten), en welke gast welke labels heeft. Een trigger houdt de aantallen in `events` gelijk met de lijst.
+- `project_labels`, `project_guests`, `project_guest_labels`: de gastenlijst van een project, de labels die je zelf instelt (met `role` veg, preg of drinks als het label meetelt voor de recepten), en welke gast welke labels heeft. Een trigger houdt de aantallen in `events` gelijk met de lijst. `exempt` op een label betekent: betaalt niet mee aan de kosten.
+- `project_expenses`: de kosten van een project, in centen, met de betaler (een gast) en eventueel het label waarover de uitgave verdeeld wordt (leeg = iedereen).
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat. `category` is de winkelafdeling (zie `afdelingen.sql`).
 - `menus`: je menu's (per gebruiker), met een naam.
 - `menu_items`: per menu welk recept, voor hoeveel personen, volgorde en of het klaar is.
