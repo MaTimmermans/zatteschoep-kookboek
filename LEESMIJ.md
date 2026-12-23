@@ -111,6 +111,19 @@ Onder **Kosten** in een project zet je wat iemand heeft betaald: omschrijving, b
 
 Eén keer instellen: voer `supabase/kosten.sql` uit in de **SQL Editor** (na `gasten.sql`).
 
+## Planning aanpassen
+
+Onder **Planning** in een project staan de taken uit de recepten per dag. Je past ze aan voor dit project; de recepten zelf blijven hetzelfde.
+
+- **Slepen**: pak een taak aan het bolletjesrijtje (⠿) en sleep hem naar een andere plek of een andere dag. Dat werkt met de muis en met je vinger. Met het toetsenbord kies je het bolletjesrijtje en gebruik je pijltje omhoog en omlaag.
+- **Wijzig** bij een taak: kies een andere dag. Een verschoven recepttaak zet je daar ook weer terug zoals in het recept.
+- **+ Taak toevoegen** onder een dag: een eigen taak, bijvoorbeeld "Tafel dekken". Eigen taken kun je wijzigen en verwijderen.
+- **Dag toevoegen** onderaan: een lege dag, tot 14 dagen vooraf of tot 3 dagen na het diner. Een lege toegevoegde dag haal je weer weg met **Dag weghalen**.
+- Op de receptpagina en in het menu staan de taken op de dag waar je ze in de planning hebt gezet.
+- Alle leden van het project mogen de planning aanpassen.
+
+Eén keer instellen: voer `supabase/planning.sql` uit in de **SQL Editor** (na `projecten.sql`).
+
 ## Zonder internet
 
 De app werkt ook zonder bereik, bijvoorbeeld achter in de supermarkt. `sw.js` bewaart de app op je telefoon en de app bewaart je laatste boodschappenlijst, recepten, voorraad, menu's en geopende projecten. Zonder verbinding zie je bovenaan een melding met de tijd van je laatste lijst.
@@ -168,6 +181,7 @@ Hoe het in de database zit:
 - `event_checks`: de vinkjes van een project.
 - `project_labels`, `project_guests`, `project_guest_labels`: de gastenlijst van een project, de labels die je zelf instelt (met `role` veg, preg of drinks als het label meetelt voor de recepten), en welke gast welke labels heeft. Een trigger houdt de aantallen in `events` gelijk met de lijst. `exempt` op een label betekent: betaalt niet mee aan de kosten.
 - `project_expenses`: de kosten van een project, in centen, met de betaler (een gast) en eventueel het label waarover de uitgave verdeeld wordt (leeg = iedereen).
+- `event_tasks`, `event_plan_moves`, `event_plan_days`: de planning van een project. Eigen taken, recepttaken die naar een andere dag of plek zijn geschoven (de recepten veranderen niet), en toegevoegde lege dagen. Een dag is een code: `D-1` tot `D-60`, `D0-morning`, `D0-afternoon`, `D0-service`, `D+1` tot `D+30`.
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat. `category` is de winkelafdeling (zie `afdelingen.sql`).
 - `menus`: je menu's (per gebruiker), met een naam.
 - `menu_items`: per menu welk recept, voor hoeveel personen, volgorde en of het klaar is.

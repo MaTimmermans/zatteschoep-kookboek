@@ -136,6 +136,19 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
 .tasks.checkable li{grid-template-columns:1.6rem 12rem 1fr}
 .tasks li > *{min-width:0}
 .tasks li.done > :not(:first-child){opacity:.45;text-decoration:line-through}
+/* planning: slepen en eigen taken */
+.tasks.plan li{grid-template-columns:1.4rem 1.6rem 12rem minmax(0,1fr) auto;align-items:start}
+.tasks.plan li.editing,.tasks.plan li.dropzone{display:block}
+.tasks.plan li.dropzone{color:var(--muted);font-size:.85rem;border-bottom-style:dashed}
+.tasks.plan li.done > .grip,.tasks.plan li.done > input,.tasks.plan li.done > .tedit{opacity:1;text-decoration:none}
+.grip{border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-size:1.05rem;line-height:1.4;padding:0;width:1.4rem;min-height:26px;align-self:stretch;margin:-6px 0}
+.grip:hover{color:var(--ink)}
+.tedit{font-size:.8rem;padding:2px 0}
+.tasks.plan li.dragging{opacity:.3}
+.ghost{position:fixed;z-index:9;margin:0;pointer-events:none;border:0;background:var(--surface);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:0 8px}
+.ghost li{border-bottom:0!important}
+body.dragging-plan,body.dragging-plan *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.dayblock h3 .linkbtn{font:500 .8rem var(--f-body);margin-left:auto}
 .callout{background:var(--pine-soft);border-radius:10px;padding:14px 16px;font-size:.92rem}
 .callout ul{margin:6px 0 0;padding-left:1.2em}
 
@@ -239,6 +252,12 @@ span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
   .tasks li{grid-template-columns:1fr}
   .tasks.checkable li{grid-template-columns:1.6rem 1fr}
   .tasks.checkable li > :last-child{grid-column:2}
+  .tasks.checkable.plan li{grid-template-columns:1.4rem 1.6rem minmax(0,1fr) auto}
+  .tasks.checkable.plan li > .grip{grid-column:1;grid-row:1/3}
+  .tasks.checkable.plan li > input{grid-column:2;grid-row:1}
+  .tasks.checkable.plan li > a,.tasks.checkable.plan li > span.muted{grid-column:3;grid-row:1}
+  .tasks.checkable.plan li > label{grid-column:3;grid-row:2}
+  .tasks.checkable.plan li > .tedit{grid-column:4;grid-row:1}
   .course{grid-template-columns:2.2rem 1fr;gap:4px 12px}
   .numeral{font-size:1.7rem}
   .wine{grid-template-columns:1fr}
@@ -302,9 +321,16 @@ if(!SLUG){ location.replace("./#projecten"); return; }
 // Heb je in het kookboek onder Instellingen een eigen volgorde gekozen (kb-prefs.volgorde), dan geldt die hier ook.
 const CATS=(()=>{ try{ const v=JSON.parse(localStorage.getItem("kb-prefs")||"{}").volgorde; if(Array.isArray(v)&&v.length) return v.filter(x=>typeof x==="string"); }catch(e){}
   return ["Slager & visboer","Groente & kruiden","Fruit","Zuivel & eieren","Bakker","Voorraadkast","Wijn, port & bier om mee te koken","Wegwerpservies"]; })();
-const DAYS=[["D-5","5 of meer dagen vooraf",-5],["D-4","4 dagen vooraf",-4],["D-3","3 dagen vooraf",-3],["D-2","2 dagen vooraf",-2],
-  ["D-1","De dag ervoor",-1],["D0-morning","Dinerdag, ochtend",0],["D0-afternoon","Dinerdag, middag",0],["D0-service","Dinerdag, tijdens het diner",0]];
-const DAYCODE={"D-5":"D-5","D-4":"D-4","D-3":"D-3","D-2":"D-2","D-1":"D-1","D0-morning":"D0 ocht.","D0-afternoon":"D0 midd.","D0-service":"Service"};
+// Dagen in de planning: D-n (n dagen vooraf), D0-morning/-afternoon/-service (de dag zelf), D+n (n dagen erna). Zie supabase/planning.sql.
+const D0={"D0-morning":[1,"D0 ocht.","Dinerdag, ochtend"],"D0-afternoon":[2,"D0 midd.","Dinerdag, middag"],"D0-service":[3,"Service","Dinerdag, tijdens het diner"]};
+function dayInfo(d){
+  let m=/^D-(\d+)$/.exec(d); if(m){ const n=+m[1]; return {ord:-n*10,off:-n,code:"D-"+n,label:n===1?"De dag ervoor":n+" dagen vooraf"}; }
+  m=/^D\+(\d+)$/.exec(d); if(m){ const n=+m[1]; return {ord:n*10,off:n,code:"D+"+n,label:n===1?"De dag erna":n+" dagen erna"}; }
+  const z=D0[d]; return z?{ord:z[0],off:0,code:z[1],label:z[2]}:{ord:999,off:0,code:String(d),label:String(d)};
+}
+const dayCode=d=>dayInfo(d).code;
+// Dagen die je in de planning kunt kiezen of toevoegen.
+const PLAN_DAYS=[...Array.from({length:14},(_,i)=>"D-"+(14-i)),...Object.keys(D0),"D+1","D+2","D+3"];
 const SCOPE_LABEL={nonveg:"vleeseters",std:"gasten die het origineel eten",nonpreg:"gasten die niet zwanger zijn",veg:"vegetarische gasten",preg:"zwangere gasten",vp:"vegetarische en zwangere gasten",all:"gasten"};
 const ROMAN=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 
@@ -312,6 +338,8 @@ const ROMAN=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 let ME=null, ALLRECIPES=null, EV=null, COURSES_ALL=[], COURSES=[], COMPS=[], CHECKS=new Set(), channel=null, started=false;
 // Gastenlijst: GUESTS [{id,name,note,labels:Set(label-id)}], LABELS [{id,name,color,role,position}]. Zie supabase/gasten.sql.
 let GUESTS=[], LABELS=[], EXPENSES=[];   // EXPENSES [{id,desc,cents,paidBy,split,date}], zie supabase/kosten.sql
+// Planning per project: eigen taken [{id,day,pos,text}], verschoven recepttaken (plan-id -> {day,pos}) en toegevoegde dagen.
+let PLAN_TASKS=[], MOVES=new Map(), EXTRA_DAYS=new Set();
 const S={N:20,V:0,P:0,W:null,C:null,date:null,view:"agg",hideDone:false};   // C: aantallen per scope uit de gastenlijst
 try{ const p=JSON.parse(localStorage.getItem("kd-prefs")||"{}"); if(p.view==="agg"||p.view==="cmp") S.view=p.view; S.hideDone=!!p.hideDone; }catch(e){}
 const savePrefs=()=>{ try{ localStorage.setItem("kd-prefs",JSON.stringify({view:S.view,hideDone:S.hideDone})); }catch(e){} };
@@ -356,10 +384,10 @@ const UNITS={pc:["",""],bunch:["bos","bossen"],clove:["teen","tenen"],leaf:["bla
 function packHint(q,pack){ if(!pack||!q) return ""; const n=Math.ceil(q/pack.size-1e-9); return "≈ "+n+" "+(n===1?pack.name:pack.pl); }
 const compById=id=>COMPS.find(c=>c.id===id);
 const courseOf=c=>COURSES.find(k=>k.n===c.course);
-const dayLabel=d=>(DAYS.find(x=>x[0]===d)||[d,d])[1];
+const dayLabel=d=>dayInfo(d).label;
 function dayDate(d){
   if(!S.date) return "";
-  const off=(DAYS.find(x=>x[0]===d)||[0,0,0])[2], t=new Date(S.date+"T12:00:00"); t.setDate(t.getDate()+off);
+  const off=dayInfo(d).off, t=new Date(S.date+"T12:00:00"); t.setDate(t.getDate()+off);
   return t.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"});
 }
 const byPos=(a,b)=>(a.position??0)-(b.position??0);
@@ -438,7 +466,7 @@ async function flushQueue(){
 // Het project uit de bewaarde versie tonen (zonder verbinding).
 function fromCache(){
   const c=cLoad(); if(!c) return false;
-  build(c.data.ev,c.data.courses,c.data.guests,c.data.labels,c.data.expenses); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
+  build(c.data.ev,c.data.courses,c.data.guests,c.data.labels,c.data.expenses); setPlan(c.data.plan); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
   route(); offlineSync(); return true;
 }
 
@@ -467,16 +495,33 @@ async function loadAll(){
   const ev=await sb.from("events").select("*").eq("slug",SLUG).maybeSingle();
   if(ev.error) throw ev.error;
   if(!ev.data){ const e=new Error("Dit project bestaat niet, of het is niet met je gedeeld. Vraag een lid van het project om je toe te voegen via Delen."); e.noAccess=true; throw e; }
-  const [cr,ck,gl]=await Promise.all([
+  const [cr,ck,gl,pl]=await Promise.all([
     sb.from("event_courses").select("*,course_recipes(position,recipes("+RECIPE_FIELDS+"))").eq("event_id",ev.data.id).order("position"),
     sb.from("event_checks").select("item_key").eq("event_id",ev.data.id),
-    fetchGuests(ev.data.id)]);
+    fetchGuests(ev.data.id),
+    fetchPlan(ev.data.id)]);
   if(cr.error) throw cr.error; if(ck.error) throw ck.error;
   const checks=ck.data.map(r=>r.item_key);
-  build(ev.data,cr.data,gl.guests,gl.labels,gl.expenses); CHECKS=applyQueue(new Set(checks));
-  cSave("",{ev:ev.data,courses:cr.data,checks,guests:gl.guests,labels:gl.labels,expenses:gl.expenses});
+  build(ev.data,cr.data,gl.guests,gl.labels,gl.expenses); setPlan(pl); CHECKS=applyQueue(new Set(checks));
+  cSave("",{ev:ev.data,courses:cr.data,checks,guests:gl.guests,labels:gl.labels,expenses:gl.expenses,plan:pl});
   ME=(await sb.auth.getUser()).data.user||ME;
 }
+async function fetchPlan(eventId){
+  const [t,m,d]=await Promise.all([
+    sb.from("event_tasks").select("id,day,position,task").eq("event_id",eventId),
+    sb.from("event_plan_moves").select("plan_id,day,position").eq("event_id",eventId),
+    sb.from("event_plan_days").select("day").eq("event_id",eventId)]);
+  if(t.error) throw t.error; if(m.error) throw m.error; if(d.error) throw d.error;
+  return {tasks:t.data,moves:m.data,days:d.data};
+}
+function setPlan(pl){
+  pl=pl||{};
+  PLAN_TASKS=(pl.tasks||[]).map(t=>({id:t.id,day:t.day,pos:t.position,text:t.task}));
+  MOVES=new Map((pl.moves||[]).map(m=>[m.plan_id,{day:m.day,pos:m.position}]));
+  EXTRA_DAYS=new Set((pl.days||[]).map(d=>d.day));
+}
+const planRows=()=>({tasks:PLAN_TASKS.map(t=>({id:t.id,day:t.day,position:t.pos,task:t.text})),
+  moves:[...MOVES].map(([plan_id,m])=>({plan_id,day:m.day,position:m.pos})),days:[...EXTRA_DAYS].map(day=>({day}))});
 // Gasten met hun labels, de labels en de kosten van het project. Rijen zoals ze uit de database komen (zo gaan ze ook in de cache).
 async function fetchGuests(eventId){
   const [g,l,x]=await Promise.all([
@@ -637,7 +682,10 @@ function vMenu(){
       </div></article>`;}).join("")}</div>`;
 }
 
-function timeline(plan){ return `<ul class="timeline">${plan.map(p=>`<li><span class="day">${DAYCODE[p.d]||esc(p.d)}</span><span>${esc(p.t)}</span></li>`).join("")}</ul>`; }
+function timeline(plan){ return `<ul class="timeline">${plan.map(p=>`<li><span class="day">${esc(dayCode(p.d))}</span><span>${esc(p.t)}</span></li>`).join("")}</ul>`; }
+// De taken van een recept op de dag waar ze in dit project staan (misschien verschoven in de planning).
+const effDay=p=>(MOVES.get(p.id)||{}).day||p.d;
+const planOf=c=>c.plan.map(p=>({...p,d:effDay(p)})).sort((a,b)=>dayInfo(a.d).ord-dayInfo(b.d).ord);
 const yldText=c=>(c.yld[0]+" "+c.yld[1]).trim();
 const hasAdj=c=>!!(c.veg||c.preg);
 function adj(c){ return `<div class="adj"><div class="v"><b>Vegetarisch</b>${esc(c.veg)}</div><div class="p"><b>Zwanger</b>${esc(c.preg)}</div></div>`; }
@@ -654,7 +702,7 @@ function vCourse(n){
       <h3><a href="#${c.id}">${esc(c.name)} →</a></h3>
       ${c.about?`<p style="margin:0">${esc(c.about)}</p>`:""}
       ${yldText(c)?`<div class="row"><span class="k">Portie</span><div>${esc(yldText(c))}</div></div>`:""}
-      ${c.plan.length?`<div class="row"><span class="k">Wanneer</span>${timeline(c.plan)}</div>`:""}
+      ${c.plan.length?`<div class="row"><span class="k">Wanneer</span>${timeline(planOf(c))}</div>`:""}
       ${c.equip.length?`<div class="row"><span class="k">Keukenspullen</span><div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div></div>`:""}
       <div class="row"><span class="k">Hoofdingrediënten</span><div>${[...new Set(c.ing.filter(x=>x.q!=null&&!x.opt&&x.c!=="Wegwerpservies"&&!["veg","preg","vp"].includes(x.s)).map(x=>x.n))].map(esc).join(", ")}</div></div>
       ${hasAdj(c)?adj(c):""}
@@ -696,30 +744,212 @@ function vComp(id){
     <div><span class="eyebrow">Voor</span><span>${count(c.yld[2])} gasten</span></div>
     ${yldText(c)?`<div><span class="eyebrow">Portie</span><span>${esc(yldText(c))}</span></div>`:""}
     ${!yldText(c)&&c.servings?`<div><span class="eyebrow">Origineel</span><span>voor ${c.servings} personen</span></div>`:""}
-    ${c.plan.length?`<div><span class="eyebrow">Begint</span><span class="mono">${DAYCODE[c.plan[0].d]}${S.date?" · "+dayDate(c.plan[0].d):""}</span></div>`:""}
+    ${c.plan.length?`<div><span class="eyebrow">Begint</span><span class="mono">${esc(dayCode(planOf(c)[0].d))}${S.date?" · "+dayDate(planOf(c)[0].d):""}</span></div>`:""}
   </div>
   <div class="chips">${c.equip.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>
   <div class="${c.plan.length?"two":""}">
     <section><h2>Boodschappenlijst${info(`Voor ${S.N} gasten, ${S.V} vegetarisch, ${S.P} zwanger. Naar boven afgerond. Vinkjes gelden ook op de grote boodschappenlijst.`)}</h2>${ingTable(c)}</section>
-    ${c.plan.length?`<section><h2>Per dag</h2><ul class="tasks checkable">${c.plan.map(p=>`<li><input type="checkbox" id="pl-${p.id}" data-keys="plan:${p.id}" aria-label="Klaar: ${esc(p.t)}"><label for="pl-${p.id}" class="eyebrow" style="color:var(--accent);line-height:1.6">${esc(dayLabel(p.d))}${S.date?" · "+dayDate(p.d):""}</label><span>${esc(p.t)}</span></li>`).join("")}</ul></section>`:""}
+    ${c.plan.length?`<section><h2>Per dag</h2><ul class="tasks checkable">${planOf(c).map(p=>`<li><input type="checkbox" id="pl-${p.id}" data-keys="plan:${p.id}" aria-label="Klaar: ${esc(p.t)}"><label for="pl-${p.id}" class="eyebrow" style="color:var(--accent);line-height:1.6">${esc(dayLabel(p.d))}${S.date?" · "+dayDate(p.d):""}</label><span>${esc(p.t)}</span></li>`).join("")}</ul></section>`:""}
   </div>
   ${c.steps.length?`<section><h2>Bereiding</h2><ol class="steps">${steps}</ol></section>`:""}
   ${hasAdj(c)?`<section><h2>Aanpassingen</h2>${adj(c)}</section>`:""}
   <div class="pager">${prev?`<a href="#${prev.id}">← ${esc(prev.name)}</a>`:`<a href="#menu">← Menu</a>`}${next?`<a href="#${next.id}">${esc(next.name)} →</a>`:`<a href="#shopping">Boodschappenlijst →</a>`}</div>`;
 }
 
+/* ---------- planning ----------
+   De taken komen uit de recepten (recipe_plan), plus eigen taken van dit project. Schuiven, een andere dag kiezen of een taak
+   toevoegen bewaart in dit project de volgorde van de hele dag (event_plan_moves, event_tasks); de recepten zelf veranderen niet.
+   Taken zonder plek (nooit verschoven) komen na de rest, in de volgorde van het menu. */
+let EDIT_T=null, ADD_TASK=null, DRAG=null, planReloadWaiting=false;
+function planItems(){
+  const items=[]; let n=0;
+  for(const c of COMPS) for(const p of c.plan){ const m=MOVES.get(p.id); items.push({key:"plan:"+p.id,kind:"plan",id:p.id,c,text:p.t,day:m?m.day:p.d,pos:m?m.pos:null,dflt:n++,home:p.d}); }
+  for(const t of PLAN_TASKS) items.push({key:"task:"+t.id,kind:"task",id:t.id,text:t.text,day:t.day,pos:t.pos,dflt:n++});
+  return items;
+}
+const sortKey=i=>i.pos==null?100000+i.dflt:i.pos;
+function planByDay(){
+  const items=planItems(), days=new Set([...items.map(i=>i.day),...EXTRA_DAYS]);
+  return [...days].sort((a,b)=>dayInfo(a).ord-dayInfo(b).ord).map(d=>[d,items.filter(i=>i.day===d).sort((a,b)=>sortKey(a)-sortKey(b))]);
+}
+function dayOptions(sel){
+  const ds=[...new Set([...PLAN_DAYS,...planByDay().map(x=>x[0]),sel])].sort((a,b)=>dayInfo(a).ord-dayInfo(b).ord);
+  return ds.map(d=>`<option value="${d}" ${d===sel?"selected":""}>${esc(dayInfo(d).label)}${S.date?" · "+dayDate(d):""}</option>`).join("");
+}
+function planRow(it){
+  const cb=(it.kind==="plan"?"pl-":"tk-")+it.id;
+  if(EDIT_T===it.key) return `<li data-item="${it.key}" data-grp="${it.day}" class="editing"><form class="form" data-act="tsave" data-id="${it.key}">
+      ${it.kind==="task"?`<label>Taak <input name="task" required maxlength="300" value="${esc(it.text)}"></label>`:`<div><a href="#${it.c.id}">${esc(it.c.name)}</a>: ${esc(it.text)}</div>`}
+      <label>Dag <select name="day">${dayOptions(it.day)}</select></label>
+      <div class="inline"><button class="btn2">Opslaan</button><button type="button" class="btn2" data-act="tcancel">Annuleren</button>
+      ${it.kind==="task"?`<button type="button" class="btn2 danger" data-act="tdel" data-id="${it.key}">Taak verwijderen</button>`
+        :MOVES.has(it.id)?`<button type="button" class="btn2" data-act="treset" data-id="${it.key}">Terug zoals in het recept (${esc(dayInfo(it.home).label.toLowerCase())})</button>`:""}</div>
+    </form></li>`;
+  return `<li data-item="${it.key}" data-grp="${it.day}"><button type="button" class="grip" data-act="grip" data-id="${it.key}" aria-label="Verplaats: ${esc(it.text)}. Gebruik pijltje omhoog en omlaag." title="Sleep om te verplaatsen">⠿</button><input type="checkbox" id="${cb}" data-keys="${it.key}" aria-label="Klaar: ${it.kind==="plan"?esc(it.c.name)+", ":""}${esc(it.text)}">${it.kind==="plan"?`<a href="#${it.c.id}">${esc(it.c.name)}</a>`:`<span class="muted">Eigen taak</span>`}<label for="${cb}">${esc(it.text)}</label><button type="button" class="linkbtn tedit" data-act="tedit" data-id="${it.key}" aria-label="Wijzig: ${esc(it.text)}">Wijzig</button></li>`;
+}
+function dayBlock(d,items){
+  const i=dayInfo(d);
+  return `<div class="dayblock" data-day="${d}"><h3><span class="mono">${esc(i.code)}</span>${esc(i.label)}${S.date?`<span class="date">${dayDate(d)}</span>`:""}${!items.length&&EXTRA_DAYS.has(d)?`<button type="button" class="linkbtn" data-act="daydel" data-id="${d}">Dag weghalen</button>`:""}</h3>
+    <ul class="tasks checkable plan" data-day="${d}">${items.map(planRow).join("")}<li class="dropzone" ${items.length?"hidden":""}>Sleep een taak hierheen, of voeg er een toe.</li></ul>
+    ${ADD_TASK===d?`<form class="form" data-act="tadd" data-id="${d}"><div class="inline"><input name="task" required maxlength="300" autocomplete="off" placeholder="Bijv. Tafel dekken" aria-label="Nieuwe taak voor ${esc(i.label.toLowerCase())}"><button class="btn2">Toevoegen</button><button type="button" class="btn2" data-act="tcancel">Klaar</button></div></form>`
+      :`<div><button type="button" class="linkbtn" data-act="tnew" data-id="${d}">+ Taak toevoegen</button></div>`}
+    ${d==="D0-service"&&details().service_callout?`<div class="callout">${md(details().service_callout)}</div>`:""}
+  </div>`;
+}
 function vPlanning(){
-  const byDay=DAYS.map(([d,l])=>[d,l,COMPS.flatMap(c=>c.plan.filter(p=>p.d===d).map(p=>({c,p})))]).filter(x=>x[2].length);
+  const byDay=planByDay(), used=new Set(byDay.map(x=>x[0]));
+  const addOpts=PLAN_DAYS.filter(d=>!used.has(d)).map(d=>`<option value="${d}">${esc(dayInfo(d).label)}${S.date?" · "+dayDate(d):""}</option>`).join("");
   return `<div class="crumbs"><a href="#menu">Menu</a> / Planning</div>
-  <div class="hero"><span class="eyebrow">Alle onderdelen, per dag · <span data-progress="#app .tasks input"></span></span><h1>Planning${S.date?"":info("Vul bovenaan de datum van het diner in, dan staat bij elke dag de echte datum.")}</h1>
+  <div class="hero"><span class="eyebrow">Alle onderdelen, per dag · <span data-progress="#app .tasks input"></span></span><h1>Planning${info((S.date?"":"Vul bovenaan de datum van het diner in, dan staat bij elke dag de echte datum. ")+"Sleep een taak aan het bolletjesrijtje naar een andere plek of dag, of kies bij Wijzig een andere dag. Dat geldt alleen voor dit project; het recept zelf blijft hetzelfde. Eigen taken en extra dagen voeg je hieronder toe.")}</h1>
   ${details().planning_intro?`<p class="lede">${md(details().planning_intro)}</p>`:""}
   <div class="toolbar"><label><input type="checkbox" id="hide-done" ${S.hideDone?"checked":""}> Afgevinkte taken verbergen</label></div></div>
-  ${byDay.length?"":`<p class="empty">Er staan nog geen planningstaken bij de recepten van dit project.</p>`}
-  ${byDay.map(([d,l,tasks])=>`<div class="dayblock"><h3><span class="mono">${DAYCODE[d]}</span>${esc(l)}${S.date?`<span class="date">${dayDate(d)}</span>`:""}</h3>
-    <ul class="tasks checkable">${tasks.map(({c,p})=>`<li data-grp="${d}"><input type="checkbox" id="pl-${p.id}" data-keys="plan:${p.id}" aria-label="Klaar: ${esc(c.name)}, ${esc(p.t)}"><a href="#${c.id}">${esc(c.name)}</a><label for="pl-${p.id}">${esc(p.t)}</label></li>`).join("")}</ul>
-    ${d==="D0-service"&&details().service_callout?`<div class="callout">${md(details().service_callout)}</div>`:""}
-  </div>`).join("")}`;
+  ${byDay.length?"":`<p class="empty">Er staan nog geen taken in de planning. Voeg hieronder een dag toe en zet er taken in, of zet recepten met een planning in het menu.</p>`}
+  ${byDay.map(([d,items])=>dayBlock(d,items)).join("")}
+  <form class="form" data-act="dayadd"><label>Dag toevoegen <span class="inline"><select name="day" required><option value="">Kies een dag…</option>${addOpts}</select><button class="btn2">Toevoegen</button></span></label></form>`;
 }
+// Bewaarde planning bijwerken na een wijziging.
+const cachePlan=()=>cSave("",{...(cLoad()||{}).data,plan:planRows()});
+async function reloadPlan(){
+  if(!EV||offlineUser) return;
+  if(DRAG){ planReloadWaiting=true; return; }
+  try{ setPlan(await fetchPlan(EV.id)); cachePlan(); }catch(err){ toast("Planning laden mislukte: "+(err.message||err)); return; }
+  route();
+}
+let planTimer=null;
+const reloadPlanSoon=()=>{ clearTimeout(planTimer); planTimer=setTimeout(reloadPlan,300); };
+async function planDb(p){ const {error}=await p; if(error){ toast("Niet opgeslagen: "+error.message); await reloadPlan(); return false; } cachePlan(); return true; }
+function focusGrip(key){ const g=key&&[...$("app").querySelectorAll(".grip")].find(b=>b.dataset.id===key); if(g) g.focus({preventScroll:true}); }
+const newId=()=>crypto.randomUUID?crypto.randomUUID():"10000000-1000-4000-8000-100000000000".replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+// De volgorde van deze dagen uit het scherm overnemen, tonen en bewaren.
+async function commitDays(days,focusKey){
+  const moves=[], tasks=[];
+  for(const d of days){
+    const ul=$("app").querySelector(`ul.plan[data-day="${d}"]`); if(!ul) continue;
+    [...ul.querySelectorAll(":scope > li[data-item]")].forEach((li,i)=>{
+      const [k,id]=li.dataset.item.split(":");
+      if(k==="plan"){ MOVES.set(id,{day:d,pos:i}); moves.push({event_id:EV.id,plan_id:id,day:d,position:i}); }
+      else { const t=PLAN_TASKS.find(x=>x.id===id); if(t){ t.day=d; t.pos=i; tasks.push({id,event_id:EV.id,day:d,position:i,task:t.text}); } }
+    });
+  }
+  route(); focusGrip(focusKey);
+  const res=await Promise.all([moves.length?sb.from("event_plan_moves").upsert(moves,{onConflict:"event_id,plan_id"}):{error:null},
+    tasks.length?sb.from("event_tasks").upsert(tasks,{onConflict:"id"}):{error:null}]);
+  const bad=res.find(r=>r.error);
+  if(bad){ toast("Niet opgeslagen: "+bad.error.message); await reloadPlan(); return false; }
+  cachePlan(); return true;
+}
+// Een taak naar het eind van een andere dag: eerst lokaal, dan de volgorde van beide dagen bewaren.
+function itemToDay(key,day){
+  const [k,id]=key.split(":");
+  if(k==="plan"){ const old=MOVES.get(id), from=old?old.day:(planItems().find(i=>i.key===key)||{}).day; MOVES.set(id,{day,pos:900000}); return from; }
+  const t=PLAN_TASKS.find(x=>x.id===id); const from=t.day; t.day=day; t.pos=900000; return from;
+}
+async function onPlanSubmit(f){
+  const act=f.dataset.act, v=n=>(f.elements[n]?f.elements[n].value:"").trim();
+  if(act==="dayadd"){
+    const d=v("day"); if(!d) return;
+    EXTRA_DAYS.add(d); route();
+    return planDb(sb.from("event_plan_days").upsert({event_id:EV.id,day:d},{onConflict:"event_id,day",ignoreDuplicates:true}));
+  }
+  if(act==="tadd"){
+    const text=v("task"), d=f.dataset.id; if(!text) return;
+    f.elements.task.value="";
+    PLAN_TASKS.push({id:newId(),day:d,pos:900000,text}); route();
+    await commitDays([d]);
+    const inp=$("app").querySelector('form[data-act="tadd"] input'); if(inp) inp.focus();
+    return;
+  }
+  if(act==="tsave"){
+    const key=f.dataset.id, [k,id]=key.split(":"), day=v("day");
+    if(k==="task"){ const t=PLAN_TASKS.find(x=>x.id===id); if(!t) return; if(!v("task")) return; t.text=v("task"); }
+    const cur=planItems().find(i=>i.key===key); EDIT_T=null;
+    if(cur&&cur.day!==day){ const from=itemToDay(key,day); route(); return commitDays([from,day],key); }
+    route();
+    if(k==="task"){ const t=PLAN_TASKS.find(x=>x.id===id); return planDb(sb.from("event_tasks").update({task:t.text}).eq("id",id)); }
+  }
+}
+async function onPlanClick(b){
+  const act=b.dataset.act, key=b.dataset.id;
+  if(act==="tnew"){ ADD_TASK=key; EDIT_T=null; route(); const inp=$("app").querySelector('form[data-act="tadd"] input'); if(inp) inp.focus(); return; }
+  if(act==="tcancel"){ ADD_TASK=null; EDIT_T=null; route(); return; }
+  if(act==="tedit"){ EDIT_T=key; ADD_TASK=null; route(); const el=$("app").querySelector('form[data-act="tsave"] input,form[data-act="tsave"] select'); if(el) el.focus(); return; }
+  if(act==="tdel"){
+    const id=key.split(":")[1], t=PLAN_TASKS.find(x=>x.id===id); if(!t||!confirm(`Taak “${t.text}” verwijderen?`)) return;
+    PLAN_TASKS=PLAN_TASKS.filter(x=>x.id!==id); EDIT_T=null; CHECKS.delete(key); route();
+    await sb.from("event_checks").delete().eq("event_id",EV.id).eq("item_key",key);
+    return planDb(sb.from("event_tasks").delete().eq("id",id));
+  }
+  if(act==="treset"){
+    const id=key.split(":")[1]; MOVES.delete(id); EDIT_T=null; route();
+    return planDb(sb.from("event_plan_moves").delete().eq("event_id",EV.id).eq("plan_id",id));
+  }
+  if(act==="daydel"){ EXTRA_DAYS.delete(key); route(); return planDb(sb.from("event_plan_days").delete().eq("event_id",EV.id).eq("day",key)); }
+}
+/* Slepen aan het bolletjesrijtje, met muis en vinger (pointer events; HTML-slepen werkt niet op de telefoon).
+   De taak zelf schuift mee als plaatshouder; een kopie volgt de vinger. Bij de rand van het scherm scrolt de pagina mee. */
+$("app").addEventListener("pointerdown",e=>{
+  const g=e.target.closest(".grip"); if(!g||e.button>0||DRAG) return;
+  e.preventDefault();
+  const li=g.closest("li"), r=li.getBoundingClientRect();
+  const ghost=document.createElement("ul"); ghost.className="tasks checkable plan ghost"; ghost.setAttribute("aria-hidden","true");
+  const copy=li.cloneNode(true); copy.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id")); copy.querySelectorAll("[data-keys]").forEach(x=>x.removeAttribute("data-keys")); ghost.appendChild(copy);
+  Object.assign(ghost.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px"}); document.body.appendChild(ghost);
+  li.classList.add("dragging"); document.body.classList.add("dragging-plan");
+  DRAG={li,ghost,key:li.dataset.item,dy:e.clientY-r.top,x:e.clientX,y:e.clientY,y0:e.clientY,from:li.parentElement.dataset.day,moved:false,id:e.pointerId,raf:0};
+  try{ g.setPointerCapture(e.pointerId); }catch(err){}
+  DRAG.raf=requestAnimationFrame(dragScroll);
+});
+function dragOver(){
+  const {li,ghost,x,y,dy}=DRAG; ghost.style.top=(y-dy)+"px";
+  const el=document.elementFromPoint(x,y); if(!el) return;
+  const over=el.closest("#app ul.plan > li[data-item]"), block=el.closest("#app .dayblock");
+  if(over&&over!==li){ const r=over.getBoundingClientRect(); if(y<r.top+r.height/2) over.before(li); else over.after(li); }
+  else if(!over&&block){
+    const ul=block.querySelector("ul.plan"), h=block.querySelector("h3");
+    if(h&&y<h.getBoundingClientRect().bottom){ if(ul.firstElementChild!==li) ul.prepend(li); }
+    else if(li.parentElement!==ul){ ul.insertBefore(li,ul.querySelector(".dropzone")); }
+  }
+  $("app").querySelectorAll("ul.plan").forEach(u=>{ const dz=u.querySelector(".dropzone"); if(dz) dz.hidden=!!u.querySelector(":scope > li[data-item]"); });
+}
+function dragScroll(){
+  if(!DRAG) return;
+  const m=70, y=DRAG.y; let v=0;
+  if(y<m) v=-Math.ceil((m-y)/5); else if(y>innerHeight-m) v=Math.ceil((y-(innerHeight-m))/5);
+  if(v&&DRAG.moved){ scrollBy(0,v); dragOver(); }
+  DRAG.raf=requestAnimationFrame(dragScroll);
+}
+document.addEventListener("pointermove",e=>{
+  if(!DRAG||e.pointerId!==DRAG.id) return;
+  DRAG.x=e.clientX; DRAG.y=e.clientY;
+  if(Math.abs(e.clientY-DRAG.y0)>3) DRAG.moved=true;
+  if(DRAG.moved) dragOver();
+});
+function endDrag(e){
+  if(!DRAG||e.pointerId!==DRAG.id) return;
+  const d=DRAG; DRAG=null; cancelAnimationFrame(d.raf);
+  d.ghost.remove(); d.li.classList.remove("dragging"); document.body.classList.remove("dragging-plan");
+  const to=d.li.parentElement&&d.li.parentElement.dataset.day;
+  if(!d.moved) {}
+  else if(e.type==="pointercancel"||!to) route();
+  else commitDays([...new Set([d.from,to])],d.key);
+  if(planReloadWaiting){ planReloadWaiting=false; reloadPlanSoon(); }
+}
+document.addEventListener("pointerup",endDrag);
+document.addEventListener("pointercancel",endDrag);
+// Met het toetsenbord: bolletjesrijtje kiezen, dan pijltje omhoog of omlaag (ook naar de dag ervoor of erna).
+$("app").addEventListener("keydown",e=>{
+  const g=e.target.closest(".grip"); if(!g||(e.key!=="ArrowUp"&&e.key!=="ArrowDown")) return;
+  e.preventDefault();
+  const li=g.closest("li"), ul=li.parentElement, from=ul.dataset.day, up=e.key==="ArrowUp";
+  const sib=up?li.previousElementSibling:li.nextElementSibling;
+  if(sib&&sib.dataset.item){ up?sib.before(li):sib.after(li); return commitDays([from],li.dataset.item); }
+  const blocks=[...$("app").querySelectorAll(".dayblock")], i=blocks.indexOf(ul.closest(".dayblock")), next=blocks[i+(up?-1:1)];
+  if(!next) return;
+  const nul=next.querySelector("ul.plan");
+  if(up) nul.insertBefore(li,nul.querySelector(".dropzone")); else nul.prepend(li);
+  commitDays([from,nul.dataset.day],li.dataset.item);
+});
+
 
 function aggregate(){
   const m=new Map();
@@ -844,7 +1074,7 @@ function vEquipment(){
   ${(d.two_ovens||[]).length?`<div class="callout"><strong>Met maar 2 ovens</strong><ul>${d.two_ovens.map(x=>`<li>${md(x)}</li>`).join("")}</ul></div>`:""}
   </section>`:""}
   ${(d.oven_prep||[]).length?`<section><h2>Ovengebruik op de voorbereidingsdagen</h2>
-  <ul class="tasks">${d.oven_prep.map(x=>`<li><span class="mono">${DAYCODE[x.day]||esc(x.day)}${S.date?" · "+dayDate(x.day):""}</span><span>${md(x.text)}</span></li>`).join("")}</ul></section>`:""}
+  <ul class="tasks">${d.oven_prep.map(x=>`<li><span class="mono">${esc(dayCode(x.day))}${S.date?" · "+dayDate(x.day):""}</span><span>${md(x.text)}</span></li>`).join("")}</ul></section>`:""}
   ${!lists&&!plan?equipFromRecipes():""}
   ${lists?`<section><h2>Alles wat je nodig hebt</h2><div class="tablewrap"><table class="shop">${lists}</table></div></section>`:""}`;
 }
@@ -1281,7 +1511,7 @@ function route(){
   if(!EV) return;
   const h=decodeURIComponent((location.hash||"#menu").slice(1));
   let html, nav="menu";
-  if(h==="planning"){ html=vPlanning(); nav="planning"; }
+  if(h==="planning"){ nav="planning"; keepForms(()=>{ $("app").innerHTML=vPlanning(); }); html=null; }
   else if(h==="shopping"){ html=vShopping(); nav="shopping"; }
   else if(h==="equipment"){ html=vEquipment(); nav="equipment"; }
   else if(h==="edit"){ html=vEdit(); nav="edit"; }
@@ -1298,10 +1528,10 @@ function route(){
 $("app").addEventListener("submit",e=>{
   const f=e.target.closest("form[data-act]"); if(!f) return;
   e.preventDefault();
-  if(f.dataset.act==="share") share(f); else if(["gadd","gsave","ladd","lsave"].includes(f.dataset.act)) onGuestSubmit(f); else if(["eadd","esave"].includes(f.dataset.act)) onCostSubmit(f); else onEditSubmit(f);
+  if(f.dataset.act==="share") share(f); else if(["gadd","gsave","ladd","lsave"].includes(f.dataset.act)) onGuestSubmit(f); else if(["eadd","esave"].includes(f.dataset.act)) onCostSubmit(f); else if(["dayadd","tadd","tsave"].includes(f.dataset.act)) onPlanSubmit(f); else onEditSubmit(f);
 });
 $("app").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-act]"); if(b){ if(/^[gl](toggle|edit|cancel|del)$/.test(b.dataset.act)) onGuestClick(b); else if(/^e(edit|cancel|del|copy)$/.test(b.dataset.act)) onCostClick(b); else onEditClick(b); return; }
+  const b=e.target.closest("button[data-act]"); if(b){ if(/^[gl](toggle|edit|cancel|del)$/.test(b.dataset.act)) onGuestClick(b); else if(/^e(edit|cancel|del|copy)$/.test(b.dataset.act)) onCostClick(b); else if(/^(t(new|cancel|edit|del|reset)|daydel|grip)$/.test(b.dataset.act)){ if(b.dataset.act!=="grip") onPlanClick(b); } else onEditClick(b); return; }
   const v=e.target.closest("[data-view]"); if(v){ S.view=v.dataset.view; savePrefs(); route(); return; }
   if(e.target.id==="clear"){
     const keys=[...CHECKS].filter(k=>k.startsWith("ing:")||k.startsWith("wine:"));
@@ -1356,6 +1586,9 @@ async function start(){
     .on("postgres_changes",{event:"*",schema:"public",table:"project_labels"},reloadGuestsSoon)
     .on("postgres_changes",{event:"*",schema:"public",table:"project_guest_labels"},reloadGuestsSoon)
     .on("postgres_changes",{event:"*",schema:"public",table:"project_expenses"},reloadGuestsSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"event_tasks"},reloadPlanSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"event_plan_moves"},reloadPlanSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"event_plan_days"},reloadPlanSoon)
     .subscribe(status=>{
       if(status==="SUBSCRIBED") setSync("live","Live");
       else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED") setSync("off","Niet live");
