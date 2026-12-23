@@ -18,6 +18,7 @@
   --paper:#f3f5f0; --surface:#ffffff; --ink:#1b2621; --muted:#5a6a62; --line:#d7ddd3;
   --accent:#8c1d3c; --accent-soft:#f4e4e8; --pine:#24493b; --pine-soft:#e3ede7;
   --veg:#2d6a3d; --veg-soft:#e3f0e5; --preg:#6f4596; --preg-soft:#efe6f6;
+  --blue:#24508c; --blue-soft:#e3eaf5; --oker:#7d5300; --oker-soft:#f6ecd6; --grey-soft:#eceee9;
   --f-display:"DM Serif Display", Georgia, "Times New Roman", serif;
   --f-body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
@@ -26,11 +27,13 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
   --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
-  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }}
+  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138;
+  --blue:#9dbbe8; --blue-soft:#1c2636; --oker:#e2bd6e; --oker-soft:#33291a; --grey-soft:#222c27; color-scheme:dark }}
 :root[data-theme="dark"]{
   --paper:#101714; --surface:#17201c; --ink:#e5ebe4; --muted:#98a79f; --line:#2a3731;
   --accent:#e58aa1; --accent-soft:#3a1d27; --pine:#93c7ae; --pine-soft:#1c2d26;
-  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138; color-scheme:dark }
+  --veg:#8ccf9a; --veg-soft:#1b3122; --preg:#c9a6ea; --preg-soft:#2c2138;
+  --blue:#9dbbe8; --blue-soft:#1c2636; --oker:#e2bd6e; --oker-soft:#33291a; --grey-soft:#222c27; color-scheme:dark }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{padding-top:env(safe-area-inset-top,0px)}
@@ -188,6 +191,22 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
 .list li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
 .list li > span{min-width:0;overflow-wrap:anywhere}
 .btn:disabled{opacity:.5;cursor:default}
+.guests input[readonly]{background:transparent;border-style:dashed;color:var(--muted)}
+.gsrc{font-size:.82rem}
+/* gasten en labels */
+.glist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.glist > li{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ghead{display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.ghead > span{min-width:0;overflow-wrap:anywhere}
+.gname{font-weight:600}
+.lbl{--fg:var(--muted);--bg:var(--grey-soft);font:500 .82rem var(--f-body);padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;min-height:32px}
+.lbl[aria-pressed="true"],span.lbl{background:var(--bg);color:var(--fg);border-color:transparent;font-weight:600}
+span.lbl{cursor:default;display:inline-block;min-height:0;padding:2px 10px}
+.lbl[aria-pressed="true"]::before{content:"✓ "}
+.lc-grijs{--fg:var(--muted);--bg:var(--grey-soft)} .lc-groen{--fg:var(--veg);--bg:var(--veg-soft)} .lc-paars{--fg:var(--preg);--bg:var(--preg-soft)}
+.lc-rood{--fg:var(--accent);--bg:var(--accent-soft)} .lc-dennen{--fg:var(--pine);--bg:var(--pine-soft)} .lc-blauw{--fg:var(--blue);--bg:var(--blue-soft)} .lc-oker{--fg:var(--oker);--bg:var(--oker-soft)}
+.counts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.9rem}
+.counts b{font-family:var(--f-mono);font-weight:500}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);
   padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:calc(100% - 32px)}
 
@@ -224,6 +243,7 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
     <div><a class="back" href="./">← Kookboek</a><a class="brand" href="#menu" id="brand">Project</a></div>
     <nav class="nav" id="nav">
       <a href="#menu" data-r="menu">Menu</a>
+      <a href="#guests" data-r="guests">Gasten</a>
       <a href="#planning" data-r="planning">Planning</a>
       <a href="#equipment" data-r="equipment">Keukenspullen</a>
       <a href="#shopping" data-r="shopping">Boodschappen</a>
@@ -237,8 +257,9 @@ ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
     <label for="g-p">waarvan zwanger <input id="g-p" type="number" inputmode="numeric" min="0" max="60"></label>
     <label for="g-w">wijndrinkers <input id="g-w" type="number" inputmode="numeric" min="0" max="60"></label>
     <label for="g-d">diner op <input id="g-d" type="date"></label>
+    <a class="gsrc" id="g-src" href="#guests" hidden>Aantallen uit de gastenlijst</a>
     <span class="sync" id="sync" data-s="wait">Verbinden…</span>
-    <span class="note">Alle hoeveelheden en boodschappenlijsten volgen deze aantallen; het aantal wijnflessen volgt het aantal wijndrinkers. Met een datum zie je in de planning op welke dag je wat doet. Wijzigingen en vinkjes zie je meteen op al je apparaten en bij iedereen met wie je dit project deelt.</span>
+    <span class="note">Alle hoeveelheden en boodschappenlijsten volgen deze aantallen; het aantal wijnflessen volgt het aantal wijndrinkers. Staan er gasten op de <a href="#guests">gastenlijst</a>, dan komen de aantallen daaruit. Met een datum zie je in de planning op welke dag je wat doet. Wijzigingen en vinkjes zie je meteen op al je apparaten en bij iedereen met wie je dit project deelt.</span>
   </div>
   <main id="app"><h1>Project</h1><p>Project laden…</p></main>
 </div>
@@ -264,11 +285,25 @@ const ROMAN=["","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII"];
 
 /* ---------- toestand ---------- */
 let ME=null, ALLRECIPES=null, EV=null, COURSES_ALL=[], COURSES=[], COMPS=[], CHECKS=new Set(), channel=null, started=false;
-const S={N:20,V:0,P:0,W:null,date:null,view:"agg",hideDone:false};
+// Gastenlijst: GUESTS [{id,name,note,labels:Set(label-id)}], LABELS [{id,name,color,role,position}]. Zie supabase/gasten.sql.
+let GUESTS=[], LABELS=[];
+const S={N:20,V:0,P:0,W:null,C:null,date:null,view:"agg",hideDone:false};   // C: aantallen per scope uit de gastenlijst
 try{ const p=JSON.parse(localStorage.getItem("kd-prefs")||"{}"); if(p.view==="agg"||p.view==="cmp") S.view=p.view; S.hideDone=!!p.hideDone; }catch(e){}
 const savePrefs=()=>{ try{ localStorage.setItem("kd-prefs",JSON.stringify({view:S.view,hideDone:S.hideDone})); }catch(e){} };
 const wineN=()=>S.W==null?Math.max(0,S.N-S.P):Math.min(S.W,S.N);
-function count(s){ const {N,V,P}=S; return ({all:N,nonveg:N-V,veg:V,preg:P,nonpreg:N-P,std:Math.max(0,N-V-P),vp:V+P})[s] ?? N; }
+function count(s){ if(S.C) return S.C[s] ?? S.C.all; const {N,V,P}=S; return ({all:N,nonveg:N-V,veg:V,preg:P,nonpreg:N-P,std:Math.max(0,N-V-P),vp:V+P})[s] ?? N; }
+/* Met gasten op de lijst tellen we per gast: labels staan los van elkaar, dus iemand kan vegetarisch én zwanger zijn.
+   std (het origineel) = geen van beide, vp = minstens één van beide. Zonder label voor wijn: iedereen behalve zwangeren. */
+const roleLabel=r=>LABELS.find(l=>l.role===r);
+function listCounts(){
+  if(!GUESTS.length){ S.C=null; return false; }
+  const id=r=>(roleLabel(r)||{}).id, vl=id("veg"), pl=id("preg"), dl=id("drinks");
+  const N=GUESTS.length, isV=g=>!!vl&&g.labels.has(vl), isP=g=>!!pl&&g.labels.has(pl);
+  const V=GUESTS.filter(isV).length, P=GUESTS.filter(isP).length, VP=GUESTS.filter(g=>isV(g)||isP(g)).length;
+  S.C={all:N,veg:V,preg:P,nonveg:N-V,nonpreg:N-P,std:N-VP,vp:VP};
+  Object.assign(S,{N,V,P,W:dl?GUESTS.filter(g=>g.labels.has(dl)).length:null});
+  return true;
+}
 
 /* ---------- opmaak ---------- */
 const $=id=>document.getElementById(id);
@@ -357,7 +392,7 @@ async function flushQueue(){
 // Het project uit de bewaarde versie tonen (zonder verbinding).
 function fromCache(){
   const c=cLoad(); if(!c) return false;
-  build(c.data.ev,c.data.courses); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
+  build(c.data.ev,c.data.courses,c.data.guests,c.data.labels); CHECKS=applyQueue(new Set(c.data.checks)); ME=ME||storedUser();
   route(); offlineSync(); return true;
 }
 
@@ -386,16 +421,33 @@ async function loadAll(){
   const ev=await sb.from("events").select("*").eq("slug",SLUG).maybeSingle();
   if(ev.error) throw ev.error;
   if(!ev.data){ const e=new Error("Dit project bestaat niet, of het is niet met je gedeeld. Vraag een lid van het project om je toe te voegen via Delen."); e.noAccess=true; throw e; }
-  const [cr,ck]=await Promise.all([
+  const [cr,ck,gl]=await Promise.all([
     sb.from("event_courses").select("*,course_recipes(position,recipes("+RECIPE_FIELDS+"))").eq("event_id",ev.data.id).order("position"),
-    sb.from("event_checks").select("item_key").eq("event_id",ev.data.id)]);
+    sb.from("event_checks").select("item_key").eq("event_id",ev.data.id),
+    fetchGuests(ev.data.id)]);
   if(cr.error) throw cr.error; if(ck.error) throw ck.error;
   const checks=ck.data.map(r=>r.item_key);
-  build(ev.data,cr.data); CHECKS=applyQueue(new Set(checks));
-  cSave("",{ev:ev.data,courses:cr.data,checks});
+  build(ev.data,cr.data,gl.guests,gl.labels); CHECKS=applyQueue(new Set(checks));
+  cSave("",{ev:ev.data,courses:cr.data,checks,guests:gl.guests,labels:gl.labels});
   ME=(await sb.auth.getUser()).data.user||ME;
 }
-function build(ev,courses){
+// Gasten met hun labels, en de labels van het project. Rijen zoals ze uit de database komen (zo gaan ze ook in de cache).
+async function fetchGuests(eventId){
+  const [g,l]=await Promise.all([
+    sb.from("project_guests").select("id,name,note,created_at,project_guest_labels(label_id)").eq("event_id",eventId),
+    sb.from("project_labels").select("id,name,color,role,position,created_at").eq("event_id",eventId).order("position").order("created_at")]);
+  if(g.error) throw g.error; if(l.error) throw l.error;
+  return {guests:g.data,labels:l.data};
+}
+function setGuests(guests,labels){
+  LABELS=(labels||[]).map(l=>({id:l.id,name:l.name,color:l.color||"grijs",role:l.role||null,position:l.position||0}));
+  GUESTS=(guests||[]).map(g=>({id:g.id,name:g.name,note:g.note||"",labels:new Set((g.project_guest_labels||[]).map(x=>x.label_id))}))
+    .sort((a,b)=>a.name.localeCompare(b.name,"nl",{sensitivity:"base"}));
+}
+// Terug naar het formaat van de database, om in de cache te bewaren.
+const guestRows=()=>GUESTS.map(g=>({id:g.id,name:g.name,note:g.note,project_guest_labels:[...g.labels].map(label_id=>({label_id}))}));
+function build(ev,courses,guests,labels){
+  setGuests(guests,labels);
   EV=ev; applyEvent(ev,true);
   COURSES_ALL=courses.slice().sort(byPos).map(k=>({id:k.id,n:k.position,roman:ROMAN[k.position]||String(k.position),title:k.title,desc:k.description,
     portion:k.portion,weight:k.weight,wine:k.wine,parked:k.parked,placeholder:k.placeholder,
@@ -418,20 +470,30 @@ let saveTimer=null;
 function applyEvent(ev,force){
   if(!force&&(saveTimer||[gN,gV,gP,gW,gD].includes(document.activeElement))) return false;
   Object.assign(S,{N:ev.guests,V:ev.vegetarians,P:ev.pregnant,W:ev.wine_drinkers,date:ev.dinner_date});
+  listCounts();   // met een gastenlijst gaan de aantallen uit de lijst voor
   $("brand").textContent=ev.title; document.title=ev.title;
   syncInputs(); return true;
 }
-function syncInputs(){ gN.value=S.N; gV.value=S.V; gP.value=S.P; gD.value=S.date||""; if(document.activeElement!==gW) gW.value=wineN(); }
+function syncInputs(){
+  gN.value=S.N; gV.value=S.V; gP.value=S.P; gD.value=S.date||""; if(document.activeElement!==gW) gW.value=wineN();
+  // Met gasten op de lijst pas je de aantallen aan via de gastenlijst.
+  const fromList=!!S.C;
+  [gN,gV,gP,gW].forEach(el=>{ el.readOnly=fromList; el.title=fromList?"Volgt uit de gastenlijst":""; });
+  $("g-src").hidden=!fromList;
+}
 function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(async()=>{
-    const row={guests:S.N,vegetarians:S.V,pregnant:S.P,wine_drinkers:S.W,dinner_date:S.date||null,updated_at:new Date().toISOString()};
+    // Met een gastenlijst houdt de database de aantallen zelf bij; dan alleen de datum opslaan.
+    const row=S.C?{dinner_date:S.date||null,updated_at:new Date().toISOString()}
+      :{guests:S.N,vegetarians:S.V,pregnant:S.P,wine_drinkers:S.W,dinner_date:S.date||null,updated_at:new Date().toISOString()};
     const {error}=await sb.from("events").update(row).eq("id",EV.id);
     saveTimer=null;
     if(error) toast("Aantallen niet opgeslagen: "+error.message);
   },500);
 }
 function onGuests(){
+  if(S.C) return;
   const N=Math.max(1,Math.min(60,parseInt(gN.value)||1));
   let V=Math.max(0,parseInt(gV.value)||0), P=Math.max(0,parseInt(gP.value)||0);
   V=Math.min(V,N); P=Math.min(P,N-V);
@@ -439,7 +501,7 @@ function onGuests(){
   scheduleSave(); route(); if(document.activeElement!==gW) gW.value=wineN();
 }
 [gN,gV,gP].forEach(el=>{ el.addEventListener("input",onGuests); el.addEventListener("change",syncInputs); });
-gW.addEventListener("input",()=>{ const w=parseInt(gW.value); if(isNaN(w)) return; S.W=Math.max(0,Math.min(S.N,w)); scheduleSave(); route(); });
+gW.addEventListener("input",()=>{ if(S.C) return; const w=parseInt(gW.value); if(isNaN(w)) return; S.W=Math.max(0,Math.min(S.N,w)); scheduleSave(); route(); });
 gW.addEventListener("change",syncInputs);
 gD.addEventListener("change",()=>{ S.date=gD.value||null; scheduleSave(); route(); });
 
@@ -478,7 +540,7 @@ function refreshChecks(){
 }
 
 /* ---------- weergaven ---------- */
-function courseWeight(k){ const w=k.weight; if(!w) return 0; let t=w.std*S.N; if(w.vp!=null) t+=(w.vp-w.std)*(S.V+S.P); if(w.veg!=null) t+=(w.veg-w.std)*S.V; return t; }
+function courseWeight(k){ const w=k.weight; if(!w) return 0; let t=w.std*S.N; if(w.vp!=null) t+=(w.vp-w.std)*count("vp"); if(w.veg!=null) t+=(w.veg-w.std)*count("veg"); return t; }
 function weightLine(k){ const w=k.weight; if(!w) return ""; return `≈ ${w.std} g per gast${w.vp!=null?` (${w.vp} g voor vegetarische en zwangere gasten)`:""}${w.veg!=null?` (${w.veg} g voor vegetariërs)`:""} · <strong>${kg(courseWeight(k))} in totaal</strong> voor ${S.N} gasten<div class="muted" style="font-size:.85rem">${esc(w.parts||"")}</div>`; }
 const wineBottles=ml=>Math.ceil(wineN()*ml/750);
 const details=()=>EV.details||{};
@@ -678,7 +740,7 @@ function vShopping(){
   </div>
   ${stockBox()}
   <div class="tablewrap"><table class="shop" id="shop-main">${body}</table></div>
-  <section><h2>Wijn voor aan tafel</h2><p class="muted" style="margin:0;font-size:.88rem">Gebaseerd op ${drinkers} wijndrinkers, ingesteld in de gastenbalk. Neem eventueel een fles per gang extra als marge.</p>
+  <section><h2>Wijn voor aan tafel</h2><p class="muted" style="margin:0;font-size:.88rem">Gebaseerd op ${drinkers} wijndrinkers, ${S.C?"uit de gastenlijst":"ingesteld in de gastenbalk"}. Neem eventueel een fles per gang extra als marge.</p>
   <div class="tablewrap"><table class="shop">${wine}</table></div></section>`;
 }
 
@@ -900,6 +962,153 @@ async function share(f){
   MEMBERS=null; route();
 }
 
+/* ---------- gasten en labels ---------- */
+// Gasten hebben geen account; leden van het project vullen de lijst in. Labels stel je per project zelf in.
+const COLORS=[["grijs","Grijs"],["groen","Groen"],["paars","Paars"],["rood","Rood"],["blauw","Blauw"],["oker","Oker"],["dennen","Donkergroen"]];
+const ROLES=[["","Telt niet mee"],["veg","Vegetarisch"],["preg","Zwanger"],["drinks","Drinkt wijn"]];
+const ROLE_SHORT={veg:"telt als vegetarisch",preg:"telt als zwanger",drinks:"telt als wijndrinker"};
+let EDIT_G=null, EDIT_L=null;
+const colorOpts=sel=>COLORS.map(([k,n])=>`<option value="${k}" ${k===sel?"selected":""}>${n}</option>`).join("");
+function roleOpts(sel,selfId){
+  return ROLES.map(([k,n])=>{ const other=k&&LABELS.find(l=>l.role===k&&l.id!==selfId);
+    return `<option value="${k}" ${k===(sel||"")?"selected":""} ${other?"disabled":""}>${esc(n)}${other?` (al bij ${esc(other.name)})`:""}</option>`; }).join("");
+}
+const lblClass=l=>"lc-"+(COLORS.some(c=>c[0]===l.color)?l.color:"grijs");
+function vGuests(){
+  const n=GUESTS.length, per=l=>GUESTS.filter(g=>g.labels.has(l.id)).length;
+  const counts=n?`<div class="counts"><span><b>${n}</b> ${n===1?"gast":"gasten"}</span>${LABELS.map(l=>`<span><b>${per(l)}</b> ${esc(l.name.toLowerCase())}</span>`).join("")}</div>`:"";
+  const guestItem=g=>EDIT_G===g.id?`<li><form class="form" data-act="gsave" data-id="${g.id}">
+      <label>Naam <input name="name" required maxlength="80" value="${esc(g.name)}"></label>
+      <label>Notitie <input name="note" maxlength="200" value="${esc(g.note)}" placeholder="optioneel, bijv. komt na het voorgerecht"></label>
+      <div class="inline"><button class="btn2">Opslaan</button><button type="button" class="btn2" data-act="gcancel">Annuleren</button><button type="button" class="btn2 danger" data-act="gdel" data-id="${g.id}">Gast verwijderen</button></div>
+    </form></li>`
+    :`<li><div class="ghead"><span><span class="gname">${esc(g.name)}</span>${g.note?` <span class="muted">· ${esc(g.note)}</span>`:""}</span><button type="button" class="linkbtn" data-act="gedit" data-id="${g.id}" aria-label="${esc(g.name)} wijzigen">Wijzig</button></div>
+      ${LABELS.length?`<div class="chips">${LABELS.map(l=>`<button type="button" class="lbl ${lblClass(l)}" data-act="gtoggle" data-guest="${g.id}" data-label="${l.id}" aria-pressed="${g.labels.has(l.id)}" aria-label="${esc(g.name)}: ${esc(l.name)}">${esc(l.name)}</button>`).join("")}</div>`:""}</li>`;
+  const labelItem=l=>EDIT_L===l.id?`<li><form class="form" data-act="lsave" data-id="${l.id}" style="flex:1">
+      <label>Naam <input name="name" required maxlength="40" value="${esc(l.name)}"></label>
+      <label>Kleur <select name="color">${colorOpts(l.color)}</select></label>
+      <label>Telt voor de recepten als <select name="role">${roleOpts(l.role,l.id)}</select></label>
+      <div class="inline"><button class="btn2">Opslaan</button><button type="button" class="btn2" data-act="lcancel">Annuleren</button><button type="button" class="btn2 danger" data-act="ldel" data-id="${l.id}">Label verwijderen</button></div>
+    </form></li>`
+    :`<li><span><span class="lbl ${lblClass(l)}">${esc(l.name)}</span> <span class="muted" style="font-size:.85rem">${per(l)} ${per(l)===1?"gast":"gasten"}${l.role?" · "+ROLE_SHORT[l.role]:""}</span></span><button type="button" class="linkbtn" data-act="ledit" data-id="${l.id}" aria-label="Label ${esc(l.name)} wijzigen">Wijzig</button></li>`;
+  return `<div class="crumbs"><a href="#menu">Menu</a> / Gasten</div>
+  <div class="hero"><h1>Gasten</h1>
+    <p class="lede">Wie komt er? Gasten hebben geen account nodig en zien dit project niet. Geef ze labels zoals vegetarisch, zwanger of drinkt; die stel je hieronder zelf in.</p>
+    ${counts}
+    <p class="muted" style="margin:0;font-size:.88rem">${n?"De aantallen bovenaan (gasten, vegetarisch, zwanger, wijndrinkers) komen nu uit deze lijst, via de labels die meetellen voor de recepten.":"Zolang de lijst leeg is, vul je de aantallen bovenaan zelf in. Zodra er gasten op staan, komen ze uit de lijst."}</p>
+  </div>
+  <section><h2>Gastenlijst</h2>
+    <form class="form" data-act="gadd"><label>Gasten toevoegen <span class="inline"><input name="names" required maxlength="2000" autocomplete="off" placeholder="Naam, of meerdere namen met komma's"><button class="btn">Toevoegen</button></span></label></form>
+    ${n?`<ul class="glist">${GUESTS.map(guestItem).join("")}</ul>`:`<p class="empty">Nog geen gasten op de lijst.</p>`}
+  </section>
+  <section><h2>Labels</h2>
+    <p class="muted" style="margin:0;font-size:.88rem">Een gast kan meerdere labels hebben. Laat een label meetellen voor de recepten, dan rekent de boodschappenlijst ermee: vegetarisch en zwanger voor de aangepaste porties, drinkt wijn voor het aantal flessen. Andere labels, zoals een allergie, zijn alleen ter informatie.</p>
+    ${LABELS.length?`<ul class="list">${LABELS.map(labelItem).join("")}</ul>`:`<p class="empty">Nog geen labels. Maak er hieronder een, bijvoorbeeld Vegetarisch, Zwanger of Drinkt.</p>`}
+    <form class="form comp" data-act="ladd"><strong>Nieuw label</strong>
+      <label>Naam <input name="name" required maxlength="40" autocomplete="off" placeholder="Bijv. Vegetarisch"></label>
+      <label>Kleur <select name="color"><option value="">Vanzelf</option>${colorOpts("")}</select></label>
+      <label>Telt voor de recepten als <select name="role">${roleOpts("",null)}</select></label>
+      <div class="inline"><button class="btn2">Label toevoegen</button></div>
+    </form>
+  </section>`;
+}
+// Na een wijziging de lijst opnieuw ophalen (ook als iemand anders iets wijzigt, via live bijwerken).
+async function reloadGuests(){
+  if(!EV||offlineUser) return;
+  try{
+    const gl=await fetchGuests(EV.id); setGuests(gl.guests,gl.labels);
+    cSave("",{...(cLoad()||{}).data,guests:gl.guests,labels:gl.labels});
+  }catch(err){ toast("Gastenlijst laden mislukte: "+(err.message||err)); return; }
+  applyEvent(EV,true); route();
+}
+let guestTimer=null;
+const reloadGuestsSoon=()=>{ clearTimeout(guestTimer); guestTimer=setTimeout(reloadGuests,300); };
+const dupMsg=e=>e&&e.code==="23505"?(/role/.test(e.message)?"Er telt al een ander label mee voor dit doel.":"Er is al een label met deze naam."):"Niet opgeslagen: "+(e&&e.message);
+async function guestDb(p,okMsg){
+  const {error}=await p;
+  if(error){ toast(dupMsg(error)); return false; }
+  if(okMsg) toast(okMsg);
+  await reloadGuests(); return true;
+}
+function nextColor(role){
+  if(role==="veg") return "groen"; if(role==="preg") return "paars"; if(role==="drinks") return "rood";
+  return (COLORS.find(([k])=>k!=="grijs"&&!LABELS.some(l=>l.color===k))||["grijs"])[0];
+}
+// Een nieuw-formulier leegmaken vóór het opslaan; lukt opslaan niet, dan komt de tekst terug.
+async function addWith(f,p,okMsg){
+  const vals=[...f.elements].filter(el=>el.name).map(el=>[el.name,el.value]), act=f.dataset.act;
+  f.reset();
+  const ok=await guestDb(p,okMsg);
+  if(!ok){ const nf=$("app").querySelector(`form[data-act="${act}"]`)||f; vals.forEach(([n,v])=>{ if(nf.elements[n]) nf.elements[n].value=v; }); }
+  return ok;
+}
+async function onGuestSubmit(f){
+  const act=f.dataset.act, v=n=>(f.elements[n]?f.elements[n].value:"").trim();
+  if(act==="gadd"){
+    const names=[...new Set(v("names").split(/[,;\n]/).map(x=>x.trim().slice(0,80)).filter(Boolean))];
+    if(!names.length) return;
+    return addWith(f,sb.from("project_guests").insert(names.map(name=>({event_id:EV.id,name}))),names.length===1?names[0]+" toegevoegd":names.length+" gasten toegevoegd");
+  }
+  if(act==="ladd"){
+    if(!v("name")) return;
+    const role=v("role")||null, pos=Math.max(-1,...LABELS.map(l=>l.position))+1;
+    return addWith(f,sb.from("project_labels").insert({event_id:EV.id,name:v("name"),color:v("color")||nextColor(role),role,position:pos}),"Label toegevoegd");
+  }
+  // Wijzigen: het formulier blijft open tot het opslaan gelukt is.
+  if(act==="gsave"){
+    if(!v("name")) return;
+    if(await guestDb(sb.from("project_guests").update({name:v("name"),note:v("note")}).eq("id",f.dataset.id))){ EDIT_G=null; route(); }
+    return;
+  }
+  if(act==="lsave"){
+    if(!v("name")) return;
+    if(await guestDb(sb.from("project_labels").update({name:v("name"),color:v("color"),role:v("role")||null}).eq("id",f.dataset.id))){ EDIT_L=null; route(); }
+    return;
+  }
+}
+async function toggleLabel(b){
+  const g=GUESTS.find(x=>x.id===b.dataset.guest), lid=b.dataset.label; if(!g) return;
+  const on=!g.labels.has(lid), sel=`[data-guest="${g.id}"][data-label="${lid}"]`;
+  // Meteen tonen, daarna opslaan; lukt dat niet, dan terugdraaien.
+  const flip=()=>{ on===g.labels.has(lid)?g.labels.delete(lid):g.labels.add(lid); applyEvent(EV,true); route(); const el=$("app").querySelector(sel); if(el) el.focus(); };
+  if(on) g.labels.add(lid); else g.labels.delete(lid);
+  applyEvent(EV,true); route(); { const el=$("app").querySelector(sel); if(el) el.focus(); }
+  const {error}=on?await sb.from("project_guest_labels").insert({guest_id:g.id,label_id:lid})
+    :await sb.from("project_guest_labels").delete().eq("guest_id",g.id).eq("label_id",lid);
+  if(error&&error.code!=="23505"){ flip(); toast("Niet opgeslagen: "+error.message); return; }
+  cSave("",{...(cLoad()||{}).data,guests:guestRows()});
+}
+async function onGuestClick(b){
+  const act=b.dataset.act;
+  if(act==="gtoggle") return toggleLabel(b);
+  if(act==="gedit"){ EDIT_G=b.dataset.id; route(); const f=$("app").querySelector('form[data-act="gsave"] input'); if(f) f.focus(); return; }
+  if(act==="gcancel"){ EDIT_G=null; route(); return; }
+  if(act==="gdel"){
+    const g=GUESTS.find(x=>x.id===b.dataset.id); if(!g||!confirm(`${g.name} van de gastenlijst halen?`)) return;
+    EDIT_G=null; return guestDb(sb.from("project_guests").delete().eq("id",g.id),g.name+" verwijderd");
+  }
+  if(act==="ledit"){ EDIT_L=b.dataset.id; route(); const f=$("app").querySelector('form[data-act="lsave"] input'); if(f) f.focus(); return; }
+  if(act==="lcancel"){ EDIT_L=null; route(); return; }
+  if(act==="ldel"){
+    const l=LABELS.find(x=>x.id===b.dataset.id); if(!l) return;
+    const k=GUESTS.filter(g=>g.labels.has(l.id)).length;
+    if(!confirm(`Label “${l.name}” verwijderen?${k?` Het verdwijnt bij ${k} ${k===1?"gast":"gasten"}.`:""}`)) return;
+    EDIT_L=null; return guestDb(sb.from("project_labels").delete().eq("id",l.id),"Label verwijderd");
+  }
+}
+// Getypte tekst in de formulieren bewaren als de pagina opnieuw wordt opgebouwd (bijv. door live bijwerken).
+function keepForms(render){
+  const app=$("app"), FIELDS="form[data-act] input[name],form[data-act] select[name]";
+  const key=el=>{ const f=el.form; return f?f.dataset.act+"|"+(f.dataset.id||"")+"|"+el.name:null; };
+  const bkey=el=>{ const d=el.dataset; return "btn|"+d.act+"|"+(d.guest||"")+"|"+(d.label||"")+"|"+(d.id||""); };
+  const vals=new Map(), a=document.activeElement;
+  app.querySelectorAll(FIELDS).forEach(el=>{ const k=key(el); if(k) vals.set(k,el.value); });
+  const focus=a&&app.contains(a)?(a.matches("button[data-act]")?bkey(a):a.name&&a.form?key(a):null):null;
+  render();
+  app.querySelectorAll(FIELDS).forEach(el=>{ const k=key(el); if(vals.has(k)) el.value=vals.get(k); if(k===focus) el.focus(); });
+  if(focus&&focus.startsWith("btn|")){ const b=[...app.querySelectorAll("button[data-act]")].find(x=>bkey(x)===focus); if(b) b.focus(); }
+}
+
 /* ---------- router ---------- */
 function route(){
   if(!EV) return;
@@ -910,20 +1119,21 @@ function route(){
   else if(h==="equipment"){ html=vEquipment(); nav="equipment"; }
   else if(h==="edit"){ html=vEdit(); nav="edit"; }
   else if(h==="share"){ html=vShare(); nav="share"; }
+  else if(h==="guests"){ nav="guests"; keepForms(()=>{ $("app").innerHTML=vGuests(); }); html=null; }
   else if(/^course-\d+$/.test(h)){ html=vCourse(+h.split("-")[1]); }
   else if(compById(h)){ html=vComp(h); }
   else html=vMenu();
-  $("app").innerHTML=html;
+  if(html!=null) $("app").innerHTML=html;
   document.querySelectorAll("#nav a").forEach(a=>{ if(a.dataset.r===nav) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   refreshChecks();
 }
 $("app").addEventListener("submit",e=>{
   const f=e.target.closest("form[data-act]"); if(!f) return;
   e.preventDefault();
-  if(f.dataset.act==="share") share(f); else onEditSubmit(f);
+  if(f.dataset.act==="share") share(f); else if(["gadd","gsave","ladd","lsave"].includes(f.dataset.act)) onGuestSubmit(f); else onEditSubmit(f);
 });
 $("app").addEventListener("click",e=>{
-  const b=e.target.closest("button[data-act]"); if(b){ onEditClick(b); return; }
+  const b=e.target.closest("button[data-act]"); if(b){ if(/^[gl](toggle|edit|cancel|del)$/.test(b.dataset.act)) onGuestClick(b); else onEditClick(b); return; }
   const v=e.target.closest("[data-view]"); if(v){ S.view=v.dataset.view; savePrefs(); route(); return; }
   if(e.target.id==="clear"){
     const keys=[...CHECKS].filter(k=>k.startsWith("ing:")||k.startsWith("wine:"));
@@ -974,6 +1184,9 @@ async function start(){
     .on("postgres_changes",{event:"*",schema:"public",table:"recipe_ingredients"},reloadSoon)
     .on("postgres_changes",{event:"*",schema:"public",table:"recipe_plan"},reloadSoon)
     .on("postgres_changes",{event:"*",schema:"public",table:"ingredients"},reloadSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"project_guests"},reloadGuestsSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"project_labels"},reloadGuestsSoon)
+    .on("postgres_changes",{event:"*",schema:"public",table:"project_guest_labels"},reloadGuestsSoon)
     .subscribe(status=>{
       if(status==="SUBSCRIBED") setSync("live","Live");
       else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED") setSync("off","Niet live");

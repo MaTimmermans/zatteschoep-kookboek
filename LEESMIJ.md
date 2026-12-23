@@ -89,6 +89,17 @@ In **Instellingen** zet je de afdelingen in de volgorde waarin je door je superm
 
 Eén keer instellen: voer `supabase/afdelingen.sql` uit in de **SQL Editor** (na `projecten.sql`).
 
+## Gastenlijst
+
+Onder **Gasten** in een project houd je bij wie er komt. Gasten hebben geen account en zien het project niet; de leden vullen de lijst in.
+
+- Labels maak je per project zelf, bijvoorbeeld Vegetarisch, Zwanger, Drinkt of Notenallergie. Een gast kan meerdere labels hebben.
+- Bij een label kies je of het meetelt voor de recepten: **Vegetarisch** (de vegetarische porties), **Zwanger** (de porties voor zwangere gasten) of **Drinkt wijn** (het aantal flessen). Elk doel hangt aan hooguit één label. Andere labels zijn alleen ter informatie.
+- Staan er gasten op de lijst, dan komen de aantallen in de gastenbalk uit de lijst en kun je ze daar niet meer zelf invullen. Iemand die vegetarisch én zwanger is, telt bij allebei mee, en één keer bij de gerechten voor vegetarische en zwangere gasten samen. Zonder label voor wijn rekent de app met alle gasten behalve de zwangere.
+- Maak je de lijst weer leeg, dan blijven de laatste aantallen staan en vul je ze weer zelf in.
+
+Eén keer instellen: voer `supabase/gasten.sql` uit in de **SQL Editor** (na `projecten.sql`).
+
 ## Zonder internet
 
 De app werkt ook zonder bereik, bijvoorbeeld achter in de supermarkt. `sw.js` bewaart de app op je telefoon en de app bewaart je laatste boodschappenlijst, recepten, voorraad, menu's en geopende projecten. Zonder verbinding zie je bovenaan een melding met de tijd van je laatste lijst.
@@ -144,6 +155,7 @@ Hoe het in de database zit:
 - `beheerders` en `app_instellingen`: wie beheerder is, en of iedereen mag uitnodigen.
 - `invitations`: uitnodigingen, met geheime token, verloopdatum, eventueel de inlognaam (als e-mailadres), een naam (voor wie) en een project.
 - `event_checks`: de vinkjes van een project.
+- `project_labels`, `project_guests`, `project_guest_labels`: de gastenlijst van een project, de labels die je zelf instelt (met `role` veg, preg of drinks als het label meetelt voor de recepten), en welke gast welke labels heeft. Een trigger houdt de aantallen in `events` gelijk met de lijst.
 - `groceries`: je persoonlijke boodschappenlijst (per gebruiker). `in_stock` betekent: afgestreept omdat het in je voorraadkast staat. `category` is de winkelafdeling (zie `afdelingen.sql`).
 - `menus`: je menu's (per gebruiker), met een naam.
 - `menu_items`: per menu welk recept, voor hoeveel personen, volgorde en of het klaar is.
