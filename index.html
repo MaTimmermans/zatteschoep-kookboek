@@ -133,6 +133,8 @@ label small{font-weight:400;color:var(--muted)}
 .photo-dlg form{display:flex;justify-content:center}
 .photo-dlg::backdrop{background:rgba(0,0,0,.75)}
 .detail ol{padding-left:1.3em;margin:0;display:grid;gap:6px}
+/* Hoeveelheid in een bereidingsstap ("{½ tomaten}"): rekent mee met het aantal personen. */
+.step-amt{font-weight:700;color:var(--basil);white-space:nowrap}
 .pick{list-style:none;padding:10px 12px;display:grid;gap:8px}
 .pick label{display:flex;gap:10px;align-items:center;font-weight:400;font-size:1rem}
 .pick input{width:22px;height:22px;min-height:0;accent-color:var(--basil);flex:none}
@@ -426,7 +428,7 @@ a{color:var(--basil)}
       </div>
       <label>Labels <small>gescheiden door komma's, bijv. vega, pasta, doordeweeks</small><input id="f-tags"></label>
       <label>Ingrediënten <small id="f-ing-hint">één per regel, met hoeveelheid voor het aantal personen hierboven</small><textarea id="f-ingredients" rows="8" placeholder="400 g spaghetti&#10;2 teentjes knoflook"></textarea></label>
-      <label>Bereiding <small>één stap per regel</small><textarea id="f-steps" rows="8"></textarea></label>
+      <label>Bereiding <small>één stap per regel; zet een ingrediënt tussen accolades en de hoeveelheid rekent mee: {tomaten} of {½ tomaten}</small><textarea id="f-steps" rows="8"></textarea></label>
       <label>Notities <textarea id="f-notes" rows="3"></textarea></label>
       <label>Bron <small>link naar de website, optioneel</small><input id="f-source" type="url" placeholder="https://"></label>
       <div class="row">
@@ -502,9 +504,9 @@ a{color:var(--basil)}
     if (["groot","extragroot"].includes(p.tekst)) prefs.tekst = p.tekst;
   } catch(e){}
 
-  function toast(msg){
+  function toast(msg, ms){
     const t = $("toast"); t.textContent = msg; t.hidden = false;
-    clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.hidden = true; }, 2200);
+    clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.hidden = true; }, ms || 2200);
   }
   function fail(error){ toast(isNetErr(error) ? "Niet opgeslagen: geen verbinding. Probeer het opnieuw als je weer internet hebt." : "Niet opgeslagen: " + ((error && error.message) || "probeer het opnieuw")); }
 
@@ -1510,6 +1512,17 @@ a{color:var(--basil)}
     // Zelfde regel als sync_text_recipe in projecten.sql: ", optioneel", ", om te serveren" en ", om te garneren" zijn optioneel.
     return (r.ingredients || []).map((line,i)=>({ key: "t"+i, text: scaleLine(line, f), who: "", optional: /[,(]\s*(optioneel|om te serveren|om te garneren)/i.test(line) }));
   }
+  // Hoeveelheden in de bereiding ("{½ tomaten}", zie stepParts in voorraad.js): de ingrediëntregels voor N personen.
+  function stepCands(r, N, V, P){
+    const rows = (r.recipe_ingredients || []).slice().sort((a,b)=>a.position-b.position);
+    if (isStructured(r) && rows.length)
+      return rows.map(x => ({ name: (x.ingredients && x.ingredients.name) || x.label || "", label: x.label || "",
+        qty: x.qty == null ? null : x.qty * scopeCount(x.scope, N, V, P), unit: x.unit }));
+    const f = N / (r.servings || 4);
+    return (r.ingredients || []).map(line => { const p = Voorraad.parse(line); return { name: p.name, label: line, qty: p.qty == null ? null : p.qty * f, unit: p.unit }; });
+  }
+  const stepLi = (s, cands) => h("li",{}, Voorraad.stepAmounts(s, cands).map(p =>
+    typeof p === "string" ? p : p.amount ? h("strong",{class:"step-amt",text:p.text}) : p.text));
   // Welke extra aantallen een recept nodig heeft (vegetarisch, zwanger).
   function needsVP(r){
     const sc = new Set((r.recipe_ingredients || []).map(x=>x.scope));
@@ -1652,7 +1665,7 @@ a{color:var(--basil)}
             h("ul",{}, lines.map(l => h("li",{}, l.text, l.optional && !/optioneel/i.test(l.text) ? h("span",{class:"note"}," · optioneel") : null)))) : null,
           (r.equipment||[]).length ? h("p",{class:"note",text:"Keukenspullen: " + r.equipment.join(" · ")}) : null,
           (r.steps||[]).length ? h("div",{class:"stack",style:"gap:6px"}, h("span",{class:"eyebrow",text:"Bereiding"}),
-            h("ol",{}, r.steps.map(s => h("li",{text:s})))) : h("p",{class:"note",text:"Bij dit recept staat geen bereiding."}),
+            h("ol",{}, (cands => r.steps.map(s => stepLi(s, cands)))(stepCands(r, m.servings, 0, 0)))) : h("p",{class:"note",text:"Bij dit recept staat geen bereiding."}),
           r.notes ? h("p",{class:"note",style:"white-space:pre-wrap",text:r.notes}) : null,
           h("div",{class:"row",style:"flex-wrap:wrap"},
             h("button",{type:"button",onclick:()=>{ current = r.id; detailFrom = "menu"; detailMenu = m.menu_id;
@@ -1729,8 +1742,11 @@ a{color:var(--basil)}
       portion = { id: r.id, N: r.servings || 4, V: 0, P: 0, off: new Set(lines.filter(l=>l.optional).map(l=>l.key)) };
     }
     const need = needsVP(r), hasIng = (r.ingredients||[]).length > 0;
-    const pickList = h("ul",{class:"pick list"});
+    const pickList = h("ul",{class:"pick list"}), stepList = h("ol",{});
     const drawPicks = () => {
+      // De bereiding rekent mee met het aantal personen.
+      const cands = stepCands(r, portion.N, portion.V, portion.P);
+      stepList.replaceChildren(...(r.steps || []).map(s => stepLi(s, cands)));
       const lines = scaledLines(r, portion.N, portion.V, portion.P);
       pickList.replaceChildren(...lines.map(l=>{
         const id = "pick-"+l.key;
@@ -1811,7 +1827,7 @@ a{color:var(--basil)}
       (r.equipment||[]).length ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Keukenspullen"}), h("p",{style:"margin:0",text:r.equipment.join(" · ")})) : null,
       (r.steps||[]).length ? h("div",{class:"section"},
         h("span",{class:"eyebrow",text:"Bereiding"}),
-        h("ol",{}, r.steps.map(s=>h("li",{text:s})))) : null,
+        stepList) : null,
       r.notes ? h("div",{class:"section"}, h("span",{class:"eyebrow",text:"Notities"}), h("p",{style:"margin:0;white-space:pre-wrap",text:r.notes})) : null,
       reviewSection(r),
       src ? h("p",{class:"note"},"Bron: ", h("a",{href:src,target:"_blank",rel:"noopener",text:src})) : null
@@ -1861,7 +1877,10 @@ a{color:var(--basil)}
       ? "Niet opgeslagen: alleen wie dit recept maakte of een beheerder kan het aanpassen."
       : "Niet opgeslagen: " + res.error.message; return; }
     current = res.data.id; editingId = null;
-    toast("Recept opgeslagen");
+    // Een {verwijzing} in de bereiding die bij geen ingrediënt past, toont alleen de naam (zonder hoeveelheid).
+    const miss = [...new Set(Voorraad.missingRefs(data.steps, lines($("f-ingredients").value)))];
+    if (miss.length) toast("Opgeslagen, maar geen ingrediënt gevonden voor " + miss.join(", ") + ": daar staat geen hoeveelheid bij.", 6000);
+    else toast("Recept opgeslagen");
     await loadRecipes(); show("detail"); renderDetail();
   };
 })();

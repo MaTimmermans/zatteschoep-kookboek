@@ -4,7 +4,7 @@
 // Eigen bestanden: eerst het netwerk (zo zie je een nieuwe versie meteen), na 4 seconden of zonder verbinding de bewaarde versie.
 // Bibliotheek en lettertypes (vaste versies op een CDN): eerst de bewaarde versie.
 // Nieuwe bestanden toegevoegd aan de app? Zet ze in SHELL en verhoog VERSION.
-const VERSION = "kookboek-v1";
+const VERSION = "kookboek-v2";
 const SHELL = ["./", "index.html", "project.html", "config.js", "voorraad.js", "manifest.webmanifest?v=2",
   "logo.png", "app-icoon-180.png", "app-icoon-192.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"];

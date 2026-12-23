@@ -120,6 +120,8 @@ section{display:flex;flex-direction:column;gap:12px}
 .ing tr.grp.v td{color:var(--veg)} .ing tr.grp.p td{color:var(--preg)}
 ol.steps{margin:0;padding-left:1.4em;display:flex;flex-direction:column;gap:10px;max-width:68ch}
 ol.steps li::marker{font-family:var(--f-mono);color:var(--accent)}
+/* Hoeveelheid in een bereidingsstap ("{½ tomaten}"): rekent mee met het aantal gasten. */
+.step-amt{font-weight:700;color:var(--pine);white-space:nowrap}
 .tag{font:500 .7rem var(--f-mono);padding:1px 6px;border-radius:4px;margin-right:6px;white-space:nowrap}
 .tag.v{background:var(--veg-soft);color:var(--veg)} .tag.p{background:var(--preg-soft);color:var(--preg)}
 .tag.o{background:var(--pine-soft);color:var(--pine);margin:0 0 0 6px;vertical-align:middle}
@@ -734,11 +736,14 @@ function ingTable(c){
 function vComp(id){
   const c=compById(id); if(!c) return vMenu();
   const k=courseOf(c), idx=COMPS.indexOf(c), prev=COMPS[idx-1], next=COMPS[idx+1];
+  // Verwijzingen als "{½ tomaten}" worden de hoeveelheid voor het aantal gasten van deze regel.
+  const cands=c.ing.map(x=>({name:x.k||x.n,label:x.n,qty:x.q==null?null:x.q*count(x.s),unit:x.u}));
+  const stepHtml=s=>Voorraad.stepAmounts(s,cands).map(p=>typeof p==="string"?esc(p):p.amount?`<strong class="step-amt">${esc(p.text)}</strong>`:esc(p.text)).join("");
   const steps=c.steps.map(s=>{
     let tag="";
     if(/^Vegetari/.test(s)) tag=`<span class="tag v">veg</span>`;
     if(/^Zwanger/.test(s)) tag=`<span class="tag p">zwanger</span>`;
-    return `<li>${tag}${esc(s)}</li>`;}).join("");
+    return `<li>${tag}${stepHtml(s)}</li>`;}).join("");
   return `<div class="crumbs"><a href="#menu">Menu</a> / <a href="#course-${k.n}">Gang ${k.roman} · ${esc(k.title)}</a> / ${esc(c.name)}</div>
   <div class="hero"><span class="eyebrow">Recept · gang ${k.n}</span><h1>${esc(c.name)}</h1>${c.about?`<p class="lede">${esc(c.about)}</p>`:""}</div>
   <div class="facts">

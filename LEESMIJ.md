@@ -58,6 +58,24 @@ In de tab **Menu** zet je de gerechten voor een etentje thuis: een klein privé-
 
 Eén keer instellen: voer `supabase/menu.sql` uit in de **SQL Editor** (na `projecten.sql`).
 
+## Hoeveelheden in de bereiding
+
+In de bereiding kun je naar een ingrediënt verwijzen in plaats van zelf een hoeveelheid te schrijven. Zet het ingrediënt tussen accolades. De app vult dan de hoeveelheid in voor het aantal personen dat je gekozen hebt, en zet die vet. Zo hoef je tijdens het koken niet terug te scrollen naar de ingrediënten of zelf te delen.
+
+| Je schrijft | Ingrediënt | Voor 6 personen (recept) | Voor 3 personen |
+|---|---|---|---|
+| `Voeg {tomaten} toe.` | 800 g tomaten | Voeg **800 g tomaten** toe. | Voeg **400 g tomaten** toe. |
+| `Bak {½ knoflook}.` | 6 tenen knoflook | Bak **3 tenen knoflook**. | Bak **1½ tenen knoflook**. |
+| `Meng {1/6 korianderpoeder} erdoor.` | 2 el korianderpoeder | Meng **1 tl korianderpoeder** erdoor. | Meng **½ tl korianderpoeder** erdoor. |
+| `Verhit {olijfolie, voor de saus}.` | 3 el olijfolie, voor de saus | Verhit **3 el olijfolie**. | Verhit **1½ el olijfolie**. |
+
+- Een deel schrijf je vóór de naam: ½, ¼, ¾, ⅓, ⅔, ⅛, 1/3 of 0,5. Minder dan een eetlepel wordt theelepels.
+- De naam mag enkelvoud of meervoud zijn, of een deel van de naam: `{kip}` vindt "kippendijen". Wat tussen de accolades staat, komt in de tekst.
+- Staat hetzelfde ingrediënt er twee keer in (olie voor de marinade en voor de saus), kies dan met de toelichting achter de komma: `{olijfolie, voor de saus}`.
+- Hoeveelheden in de stappen zijn afgerond op een net getal (naar het dichtstbijzijnde kwart of half; gram en milliliter op 5 of 10). Het boodschappenlijstje rondt naar boven af.
+- Past een verwijzing bij geen enkel ingrediënt, dan toont de app alleen de naam. Bij het opslaan in het formulier krijg je daar een melding van.
+- Dit werkt op de receptpagina, in de tab **Menu** en op de receptpagina's van een project (daar met het aantal gasten van die regel, dus ook voor vegetarische of zwangere gasten). Een database-aanpassing is niet nodig.
+
 ## Reviews
 
 Onder elk recept kun je een review schrijven: 0 tot 5 sterren voor hoe lekker het was, 0 (heel makkelijk) tot 5 (heel moeilijk) voor hoe moeilijk, opmerkingen en tips, en eventueel een foto. Je schrijft één review per recept en kunt die later aanpassen of verwijderen. Iedereen met een account ziet alle reviews en foto's; zonder account zie je niets.
@@ -208,7 +226,15 @@ Hoe het in de database zit:
 **Daarna vraag je Claude bijvoorbeeld:**
 "Zoek een recept voor een snelle Thaise curry voor 2. Lees eerst `python kookboek.py formaat` en zet het recept dan met dat script in mijn ZatteSchoep Kookboek."
 
-Claude maakt dan een recept-JSON en voert `python kookboek.py recept recept.json` uit (of `recept -` om de JSON direct door te geven). Bestaat er al een recept met dezelfde titel, dan slaat het script het over, tenzij je `--vervang` meegeeft. Recepten uit een draaiboek, zoals het kerstdiner, vervangt het nooit.
+Claude maakt dan een recept-JSON en voert `python kookboek.py recept recept.json` uit (of `recept -` om de JSON direct door te geven). Bestaat er al een recept met dezelfde titel, dan slaat het script het over, tenzij je `--vervang` meegeeft. `--vervang` past het bestaande recept aan, zodat het op je menu's en bij de reviews blijft staan. Recepten uit een draaiboek, zoals het kerstdiner, vervangt het nooit.
+
+In de bereiding gebruikt Claude verwijzingen als `{½ tomaten}` in plaats van "de helft van de tomaten" (zie [Hoeveelheden in de bereiding](#hoeveelheden-in-de-bereiding); `formaat` legt het ook uit). Het script controleert die vóór het opslaan: past een verwijzing bij geen enkel ingrediënt, dan slaat het niets op en zegt het welke. Met `controleer` zie je de bereiding zoals de app hem toont, zonder iets op te slaan en zonder in te loggen:
+
+```
+python kookboek.py controleer recept.json
+```
+
+Een bestaand recept omzetten naar verwijzingen: vraag Claude het recept op te halen, de stappen te herschrijven en het met `--vervang` terug te zetten.
 
 Andere opdrachten:
 

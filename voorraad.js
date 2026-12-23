@@ -1,5 +1,6 @@
 // Voorraadkast: regels als "500 g spaghetti" lezen en een boodschappenlijst verrekenen met wat je in huis hebt.
-// Gebruikt door index.html (eigen lijst en de tab Voorraadkast) en project.html (boodschappen van een project).
+// Ook: hoeveelheden in de bereiding invullen ("{½ tomaten}", zie stepParts onderaan).
+// Gebruikt door index.html (eigen lijst, de tab Voorraadkast, recepten en menu) en project.html (boodschappen en recepten van een project).
 // Eenheden zijn dezelfde codes als in de database (parse_ingredient_line): g, ml, pc, clove, bunch, el, tl, blik, ...
 (function(root){
   const UNIT_WORDS = {
@@ -157,6 +158,78 @@
     });
   }
 
-  root.Voorraad = { parse, fmtAmount, lineOf, matchScore, settle, words, findIngredient };
+  // ---------- hoeveelheden in de bereiding ----------
+  // In een stap verwijst "{tomaten}" naar de ingrediëntregel met tomaten en "{½ tomaten}" naar de helft ervan.
+  // De app zet er de hoeveelheid voor het gekozen aantal personen voor: "Voeg {½ tomaten} toe" -> "Voeg 500 g tomaten toe".
+  // Twee regels met hetzelfde ingrediënt? Kies er een met de toelichting: "{olijfolie, voor de saus}" (getoond als "olijfolie").
+  // Deel: ½ ¼ ¾ ⅓ ⅔ ⅛, 1/3, 0,5 of een heel getal gevolgd door een spatie ("{2 eieren}" is twee keer de regel).
+  const STEP_FRAC = {"½":0.5, "¼":0.25, "¾":0.75, "⅓":1/3, "⅔":2/3, "⅛":0.125};
+  const STEP_REF = /\{([^{}\n]+)\}/g;
+  // "Voeg {½ tomaten} toe" -> ["Voeg ", {ref:"tomaten", name:"tomaten", frac:0.5}, " toe"]
+  function stepParts(step){
+    const s = String(step || ""), out = [];
+    let last = 0, m;
+    STEP_REF.lastIndex = 0;
+    while ((m = STEP_REF.exec(s))){
+      if (m.index > last) out.push(s.slice(last, m.index));
+      const inner = m[1].trim();
+      const f = /^(\d+\s?\/\s?\d+|\d+[.,]\d+|\d+(?=\s)|[½¼¾⅓⅔⅛])\s*(\S.*)$/.exec(inner);
+      let frac = 1, ref = inner;
+      if (f){
+        const raw = f[1].replace(/\s/g, "");
+        frac = STEP_FRAC[raw] != null ? STEP_FRAC[raw] : raw.includes("/") ? raw.split("/")[0] / raw.split("/")[1] : +raw.replace(",", ".");
+        ref = f[2];
+      }
+      out.push({ ref, name: ref.split(",")[0].trim(), frac: isFinite(frac) && frac > 0 ? frac : 1 });
+      last = STEP_REF.lastIndex;
+    }
+    if (last < s.length) out.push(s.slice(last));
+    return out;
+  }
+  // Welke ingrediëntregel bedoelt de verwijzing? cands: [{name, label}], label = de hele regel of de toelichting.
+  // Eerst dezelfde naam ("tomaat" = "Tomaten"), dan alle woorden in de regel ("olijfolie, voor de saus"),
+  // dan een deel van een woord ("kip" = "Kippendijen"). Bij gelijke stand de eerste regel. -1 = niet gevonden.
+  function findRef(ref, cands){
+    let best = -1, score = 0;
+    (cands || []).forEach((c, i) => {
+      const s = matchScore(ref, c.name) === 2 ? 3 : matchScore(ref, c.label || c.name) ? 2 : findIngredient(ref, [c.name]) ? 1 : 0;
+      if (s > score){ score = s; best = i; }
+    });
+    return best;
+  }
+  // Hoeveelheid in een stap: afgerond op het dichtstbijzijnde nette getal (een kwart onder 1, een half daarboven).
+  function fmtStep(q, unit){
+    if (unit === "el" && q < 0.9){ q *= 3; unit = "tl"; }   // ⅓ el = 1 tl
+    if (unit === "g" || unit === "ml"){
+      if (q >= 1000) return trimNum(Math.round(q / 50) * 50 / 1000) + (unit === "g" ? " kg" : " L");
+      return (q < 10 ? Math.max(1, Math.round(q)) : q < 100 ? Math.round(q / 5) * 5 : Math.round(q / 10) * 10) + " " + unit;
+    }
+    const r = q < 1 ? Math.max(0.25, Math.round(q * 4) / 4) : Math.round(q * 2) / 2, whole = Math.floor(r), part = r - whole;
+    const p = part === 0.25 ? "¼" : part === 0.5 ? "½" : part === 0.75 ? "¾" : "";
+    const names = UNIT_NAMES[unit] || [unit, unit];
+    return (whole || !p ? String(whole) : "") + p + (names[0] ? " " + (r <= 1 ? names[0] : names[1]) : "");
+  }
+  // Een stap met ingevulde hoeveelheden. cands: [{name, label, qty, unit}], qty al omgerekend (null = naar smaak).
+  // Geeft tekststukken en {text, amount} (een hoeveelheid om op te laten vallen) of {text, missing} (geen regel gevonden).
+  function stepAmounts(step, cands){
+    return stepParts(step).map(p => {
+      if (typeof p === "string") return p;
+      const i = findRef(p.ref, cands);
+      if (i < 0) return { text: p.name, missing: true };
+      const c = cands[i];
+      if (c.qty == null || !(c.qty > 0)) return { text: p.name };
+      return { text: fmtStep(c.qty * p.frac, c.unit) + " " + p.name, amount: true };
+    });
+  }
+  // De verwijzingen in de stappen die bij geen enkele ingrediëntregel passen, bijv. om te waarschuwen bij het opslaan.
+  function missingRefs(steps, lines){
+    const cands = (lines || []).map(line => ({ name: parse(line).name, label: line }));
+    const out = [];
+    for (const step of steps || []) for (const p of stepParts(step))
+      if (typeof p !== "string" && findRef(p.ref, cands) < 0) out.push("{" + p.ref + "}");
+    return out;
+  }
+
+  root.Voorraad = { parse, fmtAmount, lineOf, matchScore, settle, words, findIngredient, stepParts, findRef, fmtStep, stepAmounts, missingRefs };
   if (typeof module !== "undefined") module.exports = root.Voorraad;
 })(typeof window !== "undefined" ? window : globalThis);
